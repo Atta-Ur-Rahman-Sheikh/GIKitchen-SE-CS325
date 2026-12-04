@@ -1,0 +1,65 @@
+// SAMPLE DATA for the prototype. Prices are rough PKR estimates and shop names
+// are placeholders until the Data Lead collects real campus data.
+//
+// unit: how quantities are written in recipes ('pc', 'slice', 'g', 'ml', 'tsp', 'tbsp', 'bag', 'bunch')
+// grams: weight of one unit, used for nutrition (g/ml units are 1)
+// pack: { qty, price } -> what you actually buy; cost per unit = price / qty
+// n: nutrition per 100 g { kcal, protein, carbs, fat } (approximate)
+
+export const SHOPS = [
+  { id: 'tuck', name: 'Hostel Tuck Shop', where: 'Ground floor, near the hostel gate', hours: '8am – 1am', sprite: 'shop' },
+  { id: 'store', name: 'Campus General Store', where: 'Main market', hours: '9am – 11pm', sprite: 'packet' },
+  { id: 'veg', name: 'Fruit & Veg Stall', where: 'Main market, next to the store', hours: '10am – 9pm', sprite: 'tomato' },
+  { id: 'cafe', name: 'Café Corner', where: 'Near the academic block', hours: '8am – 10pm', sprite: 'cup' },
+  { id: 'bakery', name: 'Bakery Counter', where: 'Main market', hours: '9am – 10pm', sprite: 'bread' },
+];
+
+const d = (s) => s; // dates kept as ISO strings
+
+export const INGREDIENTS = [
+  { id: 'egg', name: 'Egg', sprite: 'egg', cat: 'Dairy & eggs', unit: 'pc', grams: 50, pack: { qty: 12, price: 420 }, n: { kcal: 143, protein: 13, carbs: 1, fat: 10 }, at: [['tuck', 480, d('2026-11-28'), true], ['store', 420, d('2026-11-30'), true]] },
+  { id: 'bread', name: 'Bread', sprite: 'bread', cat: 'Bakery', unit: 'slice', grams: 25, pack: { qty: 10, price: 200 }, n: { kcal: 265, protein: 9, carbs: 49, fat: 3 }, at: [['bakery', 200, d('2026-12-01'), true], ['tuck', 220, d('2026-11-25'), true]] },
+  { id: 'noodles', name: 'Instant noodles', sprite: 'noodles', cat: 'Packets', unit: 'pc', grams: 70, pack: { qty: 1, price: 80 }, n: { kcal: 440, protein: 9, carbs: 60, fat: 18 }, at: [['tuck', 85, d('2026-12-02'), true], ['store', 80, d('2026-11-29'), true]] },
+  { id: 'rice', name: 'Rice', sprite: 'rice', cat: 'Grains', unit: 'g', grams: 1, pack: { qty: 1000, price: 400 }, n: { kcal: 365, protein: 7, carbs: 80, fat: 1 }, at: [['store', 400, d('2026-11-20'), true]] },
+  { id: 'daal', name: 'Masoor daal', sprite: 'daal', cat: 'Grains', unit: 'g', grams: 1, pack: { qty: 1000, price: 450 }, n: { kcal: 350, protein: 25, carbs: 60, fat: 1 }, at: [['store', 450, d('2026-11-18'), true]] },
+  { id: 'chana', name: 'Boiled chickpeas (tin)', sprite: 'chana', cat: 'Packets', unit: 'g', grams: 1, pack: { qty: 400, price: 320 }, n: { kcal: 164, protein: 9, carbs: 27, fat: 3 }, at: [['store', 320, d('2026-11-27'), true]] },
+  { id: 'oats', name: 'Oats', sprite: 'oats', cat: 'Grains', unit: 'g', grams: 1, pack: { qty: 500, price: 550 }, n: { kcal: 389, protein: 17, carbs: 66, fat: 7 }, at: [['store', 550, d('2026-11-22'), true]] },
+  { id: 'potato', name: 'Potato', sprite: 'potato', cat: 'Fruit & veg', unit: 'pc', grams: 150, pack: { qty: 7, price: 150 }, n: { kcal: 77, protein: 2, carbs: 17, fat: 0 }, at: [['veg', 150, d('2026-12-01'), true]] },
+  { id: 'tomato', name: 'Tomato', sprite: 'tomato', cat: 'Fruit & veg', unit: 'pc', grams: 100, pack: { qty: 10, price: 200 }, n: { kcal: 18, protein: 1, carbs: 4, fat: 0 }, at: [['veg', 200, d('2026-12-02'), true]] },
+  { id: 'onion', name: 'Onion', sprite: 'onion', cat: 'Fruit & veg', unit: 'pc', grams: 100, pack: { qty: 10, price: 180 }, n: { kcal: 40, protein: 1, carbs: 9, fat: 0 }, at: [['veg', 180, d('2026-12-02'), true], ['store', 200, d('2026-11-26'), false]] },
+  { id: 'garlic', name: 'Garlic', sprite: 'garlic', cat: 'Fruit & veg', unit: 'pc', grams: 5, pack: { qty: 20, price: 60 }, n: { kcal: 149, protein: 6, carbs: 33, fat: 0 }, at: [['veg', 60, d('2026-11-30'), true]] },
+  { id: 'chilli', name: 'Green chilli', sprite: 'chilli', cat: 'Fruit & veg', unit: 'pc', grams: 5, pack: { qty: 20, price: 40 }, n: { kcal: 40, protein: 2, carbs: 9, fat: 0 }, at: [['veg', 40, d('2026-12-02'), true]] },
+  { id: 'coriander', name: 'Fresh coriander', sprite: 'coriander', cat: 'Fruit & veg', unit: 'bunch', grams: 30, pack: { qty: 1, price: 30 }, n: { kcal: 23, protein: 2, carbs: 4, fat: 0 }, at: [['veg', 30, d('2026-12-02'), true]] },
+  { id: 'lemon', name: 'Lemon', sprite: 'lemon', cat: 'Fruit & veg', unit: 'pc', grams: 60, pack: { qty: 4, price: 120 }, n: { kcal: 29, protein: 1, carbs: 9, fat: 0 }, at: [['veg', 120, d('2026-11-29'), true]] },
+  { id: 'cucumber', name: 'Cucumber', sprite: 'cucumber', cat: 'Fruit & veg', unit: 'pc', grams: 150, pack: { qty: 4, price: 160 }, n: { kcal: 15, protein: 1, carbs: 4, fat: 0 }, at: [['veg', 160, d('2026-11-28'), true]] },
+  { id: 'banana', name: 'Banana', sprite: 'banana', cat: 'Fruit & veg', unit: 'pc', grams: 120, pack: { qty: 12, price: 240 }, n: { kcal: 89, protein: 1, carbs: 23, fat: 0 }, at: [['veg', 240, d('2026-12-01'), true], ['tuck', 300, d('2026-11-27'), true]] },
+  { id: 'apple', name: 'Apple', sprite: 'apple', cat: 'Fruit & veg', unit: 'pc', grams: 180, pack: { qty: 6, price: 400 }, n: { kcal: 52, protein: 0, carbs: 14, fat: 0 }, at: [['veg', 400, d('2026-11-30'), true]] },
+  { id: 'peas', name: 'Frozen peas', sprite: 'peas', cat: 'Fruit & veg', unit: 'g', grams: 1, pack: { qty: 400, price: 350 }, n: { kcal: 81, protein: 5, carbs: 14, fat: 0 }, at: [['store', 350, d('2026-11-15'), false]] },
+  { id: 'cheese', name: 'Cheese slice', sprite: 'cheese', cat: 'Dairy & eggs', unit: 'slice', grams: 20, pack: { qty: 10, price: 600 }, n: { kcal: 350, protein: 20, carbs: 2, fat: 28 }, at: [['store', 600, d('2026-11-28'), true]] },
+  { id: 'milk', name: 'Milk', sprite: 'milk', cat: 'Dairy & eggs', unit: 'ml', grams: 1, pack: { qty: 1000, price: 230 }, n: { kcal: 61, protein: 3, carbs: 5, fat: 3 }, at: [['tuck', 240, d('2026-12-02'), true], ['store', 230, d('2026-12-01'), true]] },
+  { id: 'yogurt', name: 'Yogurt', sprite: 'yogurt', cat: 'Dairy & eggs', unit: 'g', grams: 1, pack: { qty: 500, price: 150 }, n: { kcal: 61, protein: 4, carbs: 5, fat: 3 }, at: [['store', 150, d('2026-12-01'), true]] },
+  { id: 'butter', name: 'Butter', sprite: 'butter', cat: 'Dairy & eggs', unit: 'tbsp', grams: 14, pack: { qty: 14, price: 400 }, n: { kcal: 717, protein: 1, carbs: 0, fat: 81 }, at: [['store', 400, d('2026-11-24'), true]] },
+  { id: 'chicken', name: 'Boiled chicken (shredded)', sprite: 'drumstick', cat: 'Meat', unit: 'g', grams: 1, pack: { qty: 250, price: 380 }, n: { kcal: 165, protein: 31, carbs: 0, fat: 4 }, at: [['cafe', 380, d('2026-11-26'), true]] },
+  { id: 'oil', name: 'Cooking oil', sprite: 'oil', cat: 'Basics', unit: 'tbsp', grams: 14, pack: { qty: 70, price: 600 }, n: { kcal: 884, protein: 0, carbs: 0, fat: 100 }, at: [['store', 600, d('2026-11-10'), true]] },
+  { id: 'salt', name: 'Salt', sprite: 'salt', cat: 'Basics', unit: 'tsp', grams: 6, pack: { qty: 160, price: 60 }, n: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, at: [['store', 60, d('2026-11-10'), true], ['tuck', 70, d('2026-11-20'), true]] },
+  { id: 'redchilli', name: 'Red chilli powder', sprite: 'spice', cat: 'Basics', unit: 'tsp', grams: 3, pack: { qty: 65, price: 300 }, n: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, at: [['store', 300, d('2026-11-10'), true]] },
+  { id: 'turmeric', name: 'Turmeric', sprite: 'turmeric', cat: 'Basics', unit: 'tsp', grams: 3, pack: { qty: 65, price: 250 }, n: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, at: [['store', 250, d('2026-11-10'), true]] },
+  { id: 'chaatmasala', name: 'Chaat masala', sprite: 'spice', cat: 'Basics', unit: 'tsp', grams: 3, pack: { qty: 33, price: 200 }, n: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, at: [['store', 200, d('2026-11-12'), true]] },
+  { id: 'sugar', name: 'Sugar', sprite: 'sugar', cat: 'Basics', unit: 'tsp', grams: 4, pack: { qty: 250, price: 170 }, n: { kcal: 387, protein: 0, carbs: 100, fat: 0 }, at: [['store', 170, d('2026-11-14'), true], ['tuck', 190, d('2026-11-21'), true]] },
+  { id: 'tea', name: 'Tea leaves', sprite: 'tea', cat: 'Drinks', unit: 'tsp', grams: 2, pack: { qty: 100, price: 500 }, n: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, at: [['tuck', 500, d('2026-11-30'), true]] },
+  { id: 'coffee', name: 'Instant coffee', sprite: 'coffee', cat: 'Drinks', unit: 'tsp', grams: 2, pack: { qty: 25, price: 450 }, n: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, at: [['store', 450, d('2026-11-23'), true]] },
+  { id: 'honey', name: 'Honey', sprite: 'honey', cat: 'Spreads', unit: 'tbsp', grams: 21, pack: { qty: 12, price: 600 }, n: { kcal: 304, protein: 0, carbs: 82, fat: 0 }, at: [['store', 600, d('2026-11-19'), true]] },
+  { id: 'peanutbutter', name: 'Peanut butter', sprite: 'peanutbutter', cat: 'Spreads', unit: 'tbsp', grams: 16, pack: { qty: 21, price: 900 }, n: { kcal: 588, protein: 25, carbs: 20, fat: 50 }, at: [['store', 900, d('2026-11-25'), true]] },
+  { id: 'jam', name: 'Jam', sprite: 'jam', cat: 'Spreads', unit: 'tbsp', grams: 20, pack: { qty: 22, price: 500 }, n: { kcal: 250, protein: 0, carbs: 63, fat: 0 }, at: [['store', 500, d('2026-11-25'), true]] },
+  { id: 'ketchup', name: 'Ketchup', sprite: 'ketchup', cat: 'Spreads', unit: 'tbsp', grams: 17, pack: { qty: 29, price: 350 }, n: { kcal: 112, protein: 1, carbs: 26, fat: 0 }, at: [['tuck', 350, d('2026-11-28'), true]] },
+  { id: 'soysauce', name: 'Soy sauce', sprite: 'soysauce', cat: 'Spreads', unit: 'tbsp', grams: 16, pack: { qty: 20, price: 300 }, n: { kcal: 53, protein: 8, carbs: 5, fat: 0 }, at: [['store', 300, d('2026-11-16'), true]] },
+  { id: 'chocolate', name: 'Chocolate bar', sprite: 'chocolate', cat: 'Snacks', unit: 'pc', grams: 40, pack: { qty: 1, price: 150 }, n: { kcal: 535, protein: 7, carbs: 59, fat: 30 }, at: [['tuck', 150, d('2026-12-02'), true]] },
+  { id: 'biscuits', name: 'Biscuits', sprite: 'biscuits', cat: 'Snacks', unit: 'pc', grams: 60, pack: { qty: 1, price: 60 }, n: { kcal: 480, protein: 6, carbs: 68, fat: 20 }, at: [['tuck', 60, d('2026-12-02'), true]] },
+  { id: 'water', name: 'Water', sprite: 'water', cat: 'Basics', unit: 'ml', grams: 1, pack: { qty: 1000, price: 0 }, n: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, at: [], always: true },
+].map((i) => ({
+  ...i,
+  at: i.at.map(([shop, price, confirmed, inStock]) => ({ shop, price, confirmed, inStock })),
+}));
+
+export const ING = Object.fromEntries(INGREDIENTS.map((i) => [i.id, i]));
+export const SHOP = Object.fromEntries(SHOPS.map((s) => [s.id, s]));
