@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# User photos uploaded to the local API
+server/uploads/*
+!server/uploads/.gitkeep

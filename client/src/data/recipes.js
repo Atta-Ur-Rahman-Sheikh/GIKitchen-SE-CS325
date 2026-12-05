@@ -1,0 +1,256 @@
+// Sample recipes, written for the prototype. Quantities are for `servings`.
+// cleanup / skill are 1 (easy) to 3 (hard) and feed the Effort Index.
+
+export const RECIPES = [
+  {
+    id: 'kettle-egg-noodles', title: 'Kettle Egg Noodles', sprite: 'noodles', author: 'bilal', colour: '#ffe9a8',
+    desc: 'Instant noodles with a soft egg and lemon.',
+    meal: 'Dinner', prep: 2, cook: 6, servings: 1, appliances: ['kettle'], utensils: ['Mug or steel bowl', 'Fork', 'Plate to cover'],
+    cleanup: 1, skill: 1, tags: ['late-night', 'budget', 'quick', 'kettle-only', 'exam-week'],
+    ingredients: [
+      { id: 'noodles', qty: 1 }, { id: 'egg', qty: 1 }, { id: 'water', qty: 400 },
+      { id: 'chilli', qty: 1, note: 'chopped', optional: true }, { id: 'lemon', qty: 0.25, optional: true },
+    ],
+    steps: [
+      { text: 'Boil the water in the kettle. Break the noodle cake into a deep mug or steel bowl.', sprite: 'kettle' },
+      { text: 'Pour boiling water over the noodles until just covered. Cover with a plate for 3 minutes.', tip: 'A plate on top keeps the heat in.' },
+      { text: 'Crack the egg into the middle, pour a little more boiling water around it, and cover again for 3 minutes.', sprite: 'egg' },
+      { text: 'Drain most of the water, stir in the tastemaker, chilli and lemon.', sprite: 'lemon' },
+    ],
+    notes: 'The egg will be soft and runny. For a firmer egg, whisk it into the hot noodles instead.',
+    created: '2026-11-30',
+  },
+  {
+    id: 'rice-cooker-pulao', title: 'One-Pot Rice Cooker Pulao', sprite: 'ricecooker', author: 'hamza', colour: '#fff1d6',
+    desc: 'Matar pulao made start to finish in the rice cooker.',
+    meal: 'Lunch', prep: 10, cook: 25, servings: 2, appliances: ['ricecooker'], utensils: ['Measuring cup', 'Knife', 'Spoon'],
+    cleanup: 2, skill: 2, tags: ['desi', 'one-pot', 'vegetarian', 'comfort'],
+    ingredients: [
+      { id: 'rice', qty: 200 }, { id: 'peas', qty: 100 }, { id: 'onion', qty: 1, note: 'thinly sliced' },
+      { id: 'oil', qty: 2 }, { id: 'salt', qty: 1 }, { id: 'garlic', qty: 2, note: 'crushed' }, { id: 'water', qty: 400 },
+    ],
+    steps: [
+      { text: 'Rinse the rice 2–3 times until the water runs mostly clear. Soak it for 10 minutes if you can.', sprite: 'rice' },
+      { text: 'Set the cooker to "cook", add oil and onion, and fry with the lid open for 5 minutes until golden.', sprite: 'onion', tip: 'Keep stirring. The bottom heats fast.' },
+      { text: 'Add garlic, peas, salt and the drained rice. Stir for a minute.', sprite: 'peas' },
+      { text: 'Pour in the water, close the lid and let the cooker switch to "warm" on its own.', sprite: 'ricecooker' },
+      { text: 'Leave it on "warm" for 10 more minutes, then fluff with a fork.' },
+    ],
+    notes: 'Use the same cup for rice and water: 1 cup rice to 2 cups water works in most cookers.',
+    created: '2026-11-28',
+  },
+  {
+    id: 'cheese-toastie', title: 'Sandwich-Maker Cheese Toastie', sprite: 'cheese', author: 'zara', colour: '#fff4c2',
+    desc: 'Crispy toast with melted cheese.',
+    meal: 'Snack', prep: 3, cook: 4, servings: 1, appliances: ['sandwichmaker'], utensils: ['Knife', 'Plate'],
+    cleanup: 1, skill: 1, tags: ['vegetarian', 'quick', 'budget', 'comfort'],
+    ingredients: [
+      { id: 'bread', qty: 2 }, { id: 'cheese', qty: 2 }, { id: 'butter', qty: 0.5 },
+      { id: 'tomato', qty: 0.5, note: 'thin slices', optional: true }, { id: 'redchilli', qty: 0.25, optional: true },
+    ],
+    steps: [
+      { text: 'Plug in the sandwich maker to preheat.', sprite: 'sandwichmaker' },
+      { text: 'Butter the outside of both bread slices.', sprite: 'butter' },
+      { text: 'Put cheese, tomato and a pinch of chilli between the slices, butter side out.', sprite: 'cheese' },
+      { text: 'Toast for 3–4 minutes until golden. Let it sit for 1 minute before cutting.', tip: 'The cheese is lava. Wait.' },
+    ],
+    notes: '',
+    created: '2026-12-01',
+  },
+  {
+    id: 'doodh-patti', title: 'Kettle Doodh Patti Chai', sprite: 'tea', author: 'sana', colour: '#f3dcc0',
+    desc: 'Milky chai made in the kettle.',
+    meal: 'Drink', prep: 1, cook: 5, servings: 1, appliances: ['kettle'], utensils: ['Mug', 'Strainer or tea bag'],
+    cleanup: 1, skill: 1, tags: ['vegetarian', 'quick', 'kettle-only', 'exam-week', 'budget'],
+    ingredients: [
+      { id: 'milk', qty: 150 }, { id: 'tea', qty: 1.5 }, { id: 'sugar', qty: 2 }, { id: 'water', qty: 100 },
+    ],
+    steps: [
+      { text: 'Boil water and milk together in the kettle. Watch it, because milk boils over fast!', sprite: 'kettle', tip: 'Only do this if your kettle is easy to clean. Many people keep a separate "milk kettle".' },
+      { text: 'Add tea leaves and sugar to a mug, pour over the hot milk and steep for 3 minutes.', sprite: 'tea' },
+      { text: 'Strain and enjoy.', sprite: 'cup' },
+    ],
+    notes: 'A cardamom pod crushed into the mug makes it 10× better.',
+    created: '2026-11-25',
+  },
+  {
+    id: 'banana-oats', title: 'Honey Banana Oats', sprite: 'oats', author: 'usman', colour: '#f6e7cf',
+    desc: 'Quick oats with banana and honey.',
+    meal: 'Breakfast', prep: 2, cook: 4, servings: 1, appliances: ['kettle'], utensils: ['Bowl', 'Spoon', 'Plate to cover'],
+    cleanup: 1, skill: 1, tags: ['breakfast', 'vegetarian', 'kettle-only', 'high-protein', 'sweet'],
+    ingredients: [
+      { id: 'oats', qty: 50 }, { id: 'banana', qty: 1 }, { id: 'honey', qty: 1 },
+      { id: 'peanutbutter', qty: 1, optional: true }, { id: 'water', qty: 150 },
+    ],
+    steps: [
+      { text: 'Put oats in a bowl and pour boiling water over them. Cover for 4 minutes.', sprite: 'oats' },
+      { text: 'Slice the banana on top, drizzle honey and add a spoon of peanut butter.', sprite: 'banana' },
+    ],
+    notes: 'Use hot milk instead of water for creamier oats.',
+    created: '2026-11-27',
+  },
+  {
+    id: 'chana-chaat', title: 'No-Cook Chana Chaat', sprite: 'chana', author: 'zara', colour: '#f9e2b8',
+    desc: 'Tangy chickpea salad, no cooking.',
+    meal: 'Snack', prep: 10, cook: 0, servings: 2, appliances: ['none'], utensils: ['Bowl', 'Knife', 'Spoon'],
+    cleanup: 1, skill: 1, tags: ['no-cook', 'vegetarian', 'spicy', 'desi', 'high-protein'],
+    ingredients: [
+      { id: 'chana', qty: 400 }, { id: 'onion', qty: 1, note: 'finely chopped' }, { id: 'tomato', qty: 1, note: 'chopped' },
+      { id: 'cucumber', qty: 0.5, optional: true }, { id: 'chilli', qty: 1 }, { id: 'lemon', qty: 1 },
+      { id: 'chaatmasala', qty: 1 }, { id: 'coriander', qty: 0.5, optional: true },
+    ],
+    steps: [
+      { text: 'Drain and rinse the chickpeas.', sprite: 'chana' },
+      { text: 'Finely chop the onion, tomato, cucumber and chilli.', sprite: 'onion' },
+      { text: 'Mix everything with lemon juice and chaat masala. Taste and add more masala.', sprite: 'lemon' },
+    ],
+    notes: 'Add a spoon of yogurt and some crushed biscuits on top for "dahi chana".',
+    created: '2026-11-22',
+  },
+  {
+    id: 'mug-cake', title: '2-Minute Chocolate Mug Cake', sprite: 'chocolate', author: 'ayesha', colour: '#ead2c5',
+    desc: 'Soft chocolate cake from crushed biscuits.',
+    meal: 'Dessert', prep: 3, cook: 2, servings: 1, appliances: ['microwave'], utensils: ['Large microwave-safe mug', 'Fork'],
+    cleanup: 1, skill: 1, tags: ['sweet', 'quick', 'vegetarian', 'late-night'],
+    ingredients: [
+      { id: 'biscuits', qty: 1, note: 'crushed to powder' }, { id: 'milk', qty: 60 }, { id: 'chocolate', qty: 0.5 },
+      { id: 'sugar', qty: 1, optional: true },
+    ],
+    steps: [
+      { text: 'Crush the biscuits into fine crumbs inside the mug.', sprite: 'biscuits' },
+      { text: 'Stir in the milk until smooth like batter. Push chocolate pieces into the middle.', sprite: 'milk' },
+      { text: 'Microwave on high for 90 seconds. It should rise and be just set on top.', sprite: 'microwave', tip: 'Microwaves vary, so check at 60 seconds.' },
+    ],
+    notes: 'Chocolate biscuits work best. Plain ones need a spoon of cocoa or more chocolate.',
+    created: '2026-11-29',
+  },
+  {
+    id: 'rice-cooker-daal', title: 'Lazy Rice Cooker Daal', sprite: 'daal', author: 'hamza', colour: '#ffeeb0',
+    desc: 'Simple masoor daal in the rice cooker.',
+    meal: 'Dinner', prep: 5, cook: 30, servings: 2, appliances: ['ricecooker'], utensils: ['Spoon', 'Knife', 'Bowl'],
+    cleanup: 2, skill: 1, tags: ['desi', 'vegetarian', 'one-pot', 'budget', 'comfort', 'high-protein'],
+    ingredients: [
+      { id: 'daal', qty: 150 }, { id: 'onion', qty: 1 }, { id: 'tomato', qty: 1 }, { id: 'garlic', qty: 2 },
+      { id: 'turmeric', qty: 0.5 }, { id: 'redchilli', qty: 0.5 }, { id: 'salt', qty: 1 }, { id: 'oil', qty: 1 }, { id: 'water', qty: 600 },
+    ],
+    steps: [
+      { text: 'Rinse the daal well.', sprite: 'daal' },
+      { text: 'Add everything to the rice cooker and stir.', sprite: 'ricecooker' },
+      { text: 'Cook until it clicks to "warm", stir, then cook once more if it is still thin.', tip: 'Leave the lid slightly open so it does not foam over.' },
+      { text: 'Mash a little with a spoon and top with coriander.', sprite: 'coriander' },
+    ],
+    notes: 'Eat with bread, or cook rice first and keep it warm in a lunchbox.',
+    created: '2026-11-20',
+  },
+  {
+    id: 'egg-fried-rice', title: 'Egg Fried Rice (Pan)', sprite: 'pan', author: 'usman', colour: '#fff0c4',
+    desc: 'A good use for leftover rice.',
+    meal: 'Dinner', prep: 5, cook: 10, servings: 1, appliances: ['pan'], utensils: ['Spatula', 'Knife', 'Plate'],
+    cleanup: 2, skill: 2, tags: ['high-protein', 'quick', 'one-pot'],
+    ingredients: [
+      { id: 'rice', qty: 100, note: 'cooked & cold, about 1 bowl' }, { id: 'egg', qty: 2 }, { id: 'onion', qty: 0.5 },
+      { id: 'soysauce', qty: 1 }, { id: 'oil', qty: 1 }, { id: 'peas', qty: 50, optional: true }, { id: 'salt', qty: 0.25 },
+    ],
+    steps: [
+      { text: 'Heat oil in the pan and fry onion for 2 minutes.', sprite: 'onion' },
+      { text: 'Push the onion aside, scramble the eggs in the space.', sprite: 'egg' },
+      { text: 'Add the cold rice and peas, break up clumps and fry for 4 minutes.', sprite: 'rice' },
+      { text: 'Splash in soy sauce, toss and serve.', sprite: 'soysauce' },
+    ],
+    notes: 'Cold rice is key, because fresh rice turns mushy.',
+    created: '2026-11-26',
+  },
+  {
+    id: 'pb-banana-toast', title: 'PB Banana Toast', sprite: 'peanutbutter', author: 'usman', colour: '#f3dcc0',
+    desc: 'Peanut butter and banana, toasted.',
+    meal: 'Breakfast', prep: 2, cook: 3, servings: 1, appliances: ['sandwichmaker'], utensils: ['Knife'],
+    cleanup: 1, skill: 1, tags: ['breakfast', 'high-protein', 'sweet', 'quick', 'vegetarian'],
+    ingredients: [{ id: 'bread', qty: 2 }, { id: 'peanutbutter', qty: 1.5 }, { id: 'banana', qty: 1 }, { id: 'honey', qty: 0.5, optional: true }],
+    steps: [
+      { text: 'Spread peanut butter on both slices.', sprite: 'peanutbutter' },
+      { text: 'Layer banana slices, close and toast for 3 minutes.', sprite: 'banana' },
+    ],
+    notes: '',
+    created: '2026-11-18',
+  },
+  {
+    id: 'kettle-boiled-eggs', title: 'Kettle Boiled Eggs', sprite: 'egg', author: 'usman', colour: '#fdf3dc',
+    desc: 'Boiled eggs without a stove.',
+    meal: 'Breakfast', prep: 1, cook: 12, servings: 1, appliances: ['kettle'], utensils: ['Spoon', 'Bowl of cold water'],
+    cleanup: 1, skill: 1, tags: ['high-protein', 'budget', 'kettle-only', 'breakfast'],
+    ingredients: [{ id: 'egg', qty: 2 }, { id: 'water', qty: 500 }, { id: 'salt', qty: 0.25 }, { id: 'redchilli', qty: 0.25, optional: true }],
+    steps: [
+      { text: 'Gently place eggs in the kettle and cover with water.', sprite: 'egg', tip: 'Only in kettles with a hidden heating element.' },
+      { text: 'Boil, wait 2 minutes, then boil again. Repeat 3 times (about 12 minutes).', sprite: 'kettle' },
+      { text: 'Move to cold water, peel and sprinkle salt and chilli.', sprite: 'salt' },
+    ],
+    notes: '',
+    created: '2026-11-15',
+  },
+  {
+    id: 'fruit-chaat', title: 'Corridor Fruit Chaat', sprite: 'apple', author: 'zara', colour: '#ffe0d6',
+    desc: 'Chopped fruit with chaat masala.',
+    meal: 'Snack', prep: 10, cook: 0, servings: 3, appliances: ['none'], utensils: ['Big bowl', 'Knife'],
+    cleanup: 1, skill: 1, tags: ['no-cook', 'vegetarian', 'sweet', 'desi'],
+    ingredients: [{ id: 'apple', qty: 2 }, { id: 'banana', qty: 2 }, { id: 'lemon', qty: 1 }, { id: 'chaatmasala', qty: 1 }, { id: 'sugar', qty: 2, optional: true }],
+    steps: [
+      { text: 'Chop all the fruit into bite-sized pieces.', sprite: 'apple' },
+      { text: 'Toss with lemon, chaat masala and sugar. Chill if you have a fridge.', sprite: 'lemon' },
+    ],
+    notes: 'Add any fruit from the stall: guava and oranges are great in winter.',
+    created: '2026-11-10',
+  },
+  {
+    id: 'chicken-mayo-sandwich', title: 'Chicken Tikka Toastie', sprite: 'drumstick', author: 'bilal', colour: '#ffe2c4',
+    desc: 'Spicy chicken and yogurt, toasted.',
+    meal: 'Lunch', prep: 5, cook: 4, servings: 1, appliances: ['sandwichmaker'], utensils: ['Bowl', 'Spoon', 'Knife'],
+    cleanup: 1, skill: 1, tags: ['high-protein', 'spicy', 'quick'],
+    ingredients: [
+      { id: 'bread', qty: 2 }, { id: 'chicken', qty: 80 }, { id: 'yogurt', qty: 30 }, { id: 'redchilli', qty: 0.5 },
+      { id: 'salt', qty: 0.25 }, { id: 'cheese', qty: 1, optional: true }, { id: 'ketchup', qty: 1, optional: true },
+    ],
+    steps: [
+      { text: 'Mix chicken, yogurt, chilli and salt in a bowl.', sprite: 'drumstick' },
+      { text: 'Fill the bread, add cheese and toast for 4 minutes.', sprite: 'sandwichmaker' },
+    ],
+    notes: '',
+    created: '2026-11-24',
+  },
+  {
+    id: 'aloo-rice-cooker', title: 'Rice Cooker Masala Aloo', sprite: 'potato', author: 'hamza', colour: '#f7e3c3',
+    desc: 'Spiced potatoes, good with bread.',
+    meal: 'Dinner', prep: 10, cook: 25, servings: 2, appliances: ['ricecooker'], utensils: ['Knife', 'Spoon'],
+    cleanup: 2, skill: 2, tags: ['desi', 'vegetarian', 'comfort', 'spicy', 'budget'],
+    ingredients: [
+      { id: 'potato', qty: 3 }, { id: 'onion', qty: 1 }, { id: 'tomato', qty: 1 }, { id: 'oil', qty: 2 },
+      { id: 'turmeric', qty: 0.5 }, { id: 'redchilli', qty: 1 }, { id: 'salt', qty: 1 }, { id: 'water', qty: 150 },
+    ],
+    steps: [
+      { text: 'Cube the potatoes small so they cook evenly.', sprite: 'potato' },
+      { text: 'Fry onion in oil on "cook" for 5 minutes, then add tomato and spices.', sprite: 'onion' },
+      { text: 'Add potatoes and water, close and cook until it clicks to "warm".', sprite: 'ricecooker' },
+      { text: 'Check a potato with a fork. Cook again for a few minutes if it is still hard.' },
+    ],
+    notes: '',
+    created: '2026-11-12',
+  },
+];
+
+export const SEED_REVIEWS = [
+  { id: 'r1', recipe: 'kettle-egg-noodles', user: 'usman', stars: 5, text: 'Never thought of covering it with a plate. Game changer.', madeIt: true, photo: 'noodles', date: '2026-12-01' },
+  { id: 'r2', recipe: 'kettle-egg-noodles', user: 'sana', stars: 4, text: 'Added a slice of cheese at the end. 10/10 for exam week.', madeIt: true, photo: null, date: '2026-12-02' },
+  { id: 'r3', recipe: 'rice-cooker-pulao', user: 'bilal', stars: 5, text: 'My roommate thought I ordered from somewhere.', madeIt: true, photo: 'rice', date: '2026-11-29' },
+  { id: 'r4', recipe: 'cheese-toastie', user: 'ayesha', stars: 5, text: 'Simple and perfect.', madeIt: true, photo: 'cheese', date: '2026-12-02' },
+  { id: 'r5', recipe: 'doodh-patti', user: 'hamza', stars: 4, text: 'Milk boiled over once, but the chai was good.', madeIt: true, photo: null, date: '2026-11-27' },
+  { id: 'r6', recipe: 'mug-cake', user: 'zara', stars: 5, text: 'Took 70 seconds in the common room microwave.', madeIt: true, photo: 'chocolate', date: '2026-11-30' },
+  { id: 'r7', recipe: 'chana-chaat', user: 'sana', stars: 4, text: 'Made a huge bowl for the corridor.', madeIt: true, photo: 'chana', date: '2026-11-23' },
+  { id: 'r8', recipe: 'rice-cooker-daal', user: 'zara', stars: 5, text: 'Tastes like home.', madeIt: true, photo: 'daal', date: '2026-11-21' },
+  { id: 'r9', recipe: 'banana-oats', user: 'bilal', stars: 3, text: 'Good, but needs more honey for me.', madeIt: true, photo: null, date: '2026-11-28' },
+  { id: 'r10', recipe: 'egg-fried-rice', user: 'hamza', stars: 5, text: 'Used pulao leftovers. Elite.', madeIt: true, photo: 'pan', date: '2026-11-27' },
+];
+
+export const SEED_QUESTIONS = [
+  { id: 'q1', recipe: 'kettle-egg-noodles', user: 'zara', text: 'Will this work with cup noodles?', date: '2026-12-01', answers: [{ user: 'bilal', text: 'Yes! Just crack the egg in after 1 minute.', date: '2026-12-01' }] },
+  { id: 'q2', recipe: 'rice-cooker-pulao', user: 'sana', text: 'Can I use fresh peas from the stall?', date: '2026-11-29', answers: [] },
+  { id: 'q3', recipe: 'doodh-patti', user: 'usman', text: 'How do you clean milk out of the kettle?', date: '2026-11-26', answers: [{ user: 'sana', text: 'Boil water with a lemon slice and the residue comes right off.', date: '2026-11-26' }] },
+];
