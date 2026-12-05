@@ -20,6 +20,7 @@ export default function Explore() {
   const [maxCost, setMaxCost] = useState(400);
   const [veg, setVeg] = useState(false);
   const [sort, setSort] = useState('popular');
+  const [showFilters, setShowFilters] = useState(false);
   const tags = params.getAll('tag');
 
   const toggleTag = (t) => {
@@ -51,27 +52,32 @@ export default function Explore() {
     return rows.sort(sorters[sort]);
   }, [recipes, reviews, q, meal, appliance, maxTime, maxEffort, maxCost, veg, tags, sort]);
 
+  const active = [meal, appliance, maxTime < 60, maxEffort < 5, maxCost < 400, veg].filter(Boolean).length;
   const reset = () => { setQ(''); setMeal(''); setAppliance(''); setMaxTime(60); setMaxEffort(5); setMaxCost(400); setVeg(false); setParams([]); };
 
   return (
     <>
-      <h1 className="row" style={{ gap: 12 }}><Sprite name="star" size={48} /> Explore recipes</h1>
+      <div className="page-head"><Sprite name="star" size={44} /><h1>Explore</h1></div>
       <section className="pixel panel" style={{ marginBottom: 24 }}>
         <div className="row" style={{ alignItems: 'stretch' }}>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, ingredient or tag…" aria-label="Search recipes" style={{ flex: 1, minWidth: 220 }} />
-          <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by" style={{ width: 190 }}>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search recipes or ingredients" aria-label="Search recipes" style={{ flex: 1, minWidth: 220 }} />
+          <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by" style={{ width: 160 }}>
             <option value="popular">Most loved</option>
             <option value="effort">Least effort</option>
             <option value="time">Quickest</option>
             <option value="cost">Cheapest</option>
             <option value="newest">Newest</option>
           </select>
+          <button type="button" className="btn white filters-toggle" aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)}>
+            Filters{active ? ` (${active})` : ''}
+          </button>
         </div>
-        <div className="chips" style={{ marginTop: 14 }}>
+        <div className="tag-scroll" style={{ marginTop: 14 }}>
           {TAGS.map((t) => (
             <button key={t} className={`chip ${tags.includes(t) ? 'on' : ''}`} onClick={() => toggleTag(t)} aria-pressed={tags.includes(t)}>#{t}</button>
           ))}
         </div>
+        {showFilters && (
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 14, marginTop: 16 }}>
           <label className="field"><span>Meal</span>
             <select value={meal} onChange={(e) => setMeal(e.target.value)}><option value="">Any</option>{MEAL_TYPES.map((m) => <option key={m}>{m}</option>)}</select>
@@ -89,18 +95,21 @@ export default function Explore() {
             <input type="range" min={50} max={400} step={10} value={maxCost} onChange={(e) => setMaxCost(+e.target.value)} style={{ width: '100%' }} />
           </label>
           <label className="field row" style={{ gap: 8, alignSelf: 'center' }}>
-            <input type="checkbox" checked={veg} onChange={(e) => setVeg(e.target.checked)} /> Vegetarian only
+            <input type="checkbox" checked={veg} onChange={(e) => setVeg(e.target.checked)} /> Vegetarian
           </label>
         </div>
-        <div className="row between">
-          <span className="small muted">{list.length} recipe{list.length === 1 ? '' : 's'} found</span>
-          <button className="btn sm white" onClick={reset}>Reset filters</button>
-        </div>
+        )}
+        {(active > 0 || tags.length > 0 || q) && (
+          <div className="row between" style={{ marginTop: 10 }}>
+            <span className="small muted">{list.length} result{list.length === 1 ? '' : 's'}</span>
+            <button className="text-btn" onClick={reset}>Clear</button>
+          </div>
+        )}
       </section>
       {list.length ? (
         <div className="grid">{list.map((r) => <RecipeCard key={r.id} recipe={r} />)}</div>
       ) : (
-        <div className="empty pixel"><Sprite name="pot" size={70} /><p>No recipes match. Loosen a filter, or <a href="#/add">share one yourself</a>!</p></div>
+        <div className="empty pixel"><Sprite name="pot" size={70} /><p>No matches.</p></div>
       )}
     </>
   );

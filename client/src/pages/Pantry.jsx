@@ -30,41 +30,37 @@ export default function Pantry() {
 
   return (
     <>
-      <h1 className="row" style={{ gap: 12 }}><Sprite name="pot" size={48} /> What can I cook?</h1>
-      <p className="muted" style={{ maxWidth: 640 }}>Your pantry is saved to your account, so next time you only need to update what changed.</p>
+      <div className="page-head"><Sprite name="pot" size={44} /><h1>What can I cook?</h1></div>
 
-      <div className="two-col" style={{ marginTop: 20 }}>
+      <div className="two-col">
         <div className="stack">
           <section className="pixel panel">
-            <h2><Sprite name="kettle" size={28} /> 1. My appliances</h2>
+            <h2>Appliances</h2>
             <div className="appliance-grid">
               {APPLIANCES.map((a) => {
                 const on = appliances.includes(a.id) || a.id === 'none';
                 return (
                   <button key={a.id} type="button" className={`appliance ${on ? 'on' : ''}`} aria-pressed={on}
-                    disabled={a.id === 'none'} title={a.id === 'none' ? 'No-appliance recipes are always shown' : undefined}
+                    disabled={a.id === 'none'} title={a.id === 'none' ? 'Always included' : a.rulesNote ? 'Check your hostel rules' : undefined}
                     onClick={() => toggleAppliance(a.id)}>
                     <Sprite name={a.sprite} size={46} />
                     {a.name}
-                    <small>{a.blurb}</small>
                   </button>
                 );
               })}
             </div>
-            <p className="hint">No-cook recipes always show. Only use appliances your hostel allows.</p>
           </section>
 
           <section className="pixel panel">
-            <h2><Sprite name="hand" size={28} /> 2. My ingredients</h2>
+            <h2>Ingredients</h2>
             <IngredientPicker exclude={pantry} onPick={(i) => { togglePantry(i.id); notify(`${i.name} added to pantry`, i.sprite); }} />
             <div className="chips" style={{ margin: '12px 0' }}>
-              <span className="small muted">Quick add:</span>
-              {QUICK.filter((id) => !pantry.includes(id)).slice(0, 9).map((id) => (
-                <button key={id} className="chip" onClick={() => togglePantry(id)}><Sprite name={ING[id].sprite} size={18} /> {ING[id].name}</button>
+              {QUICK.filter((id) => !pantry.includes(id)).slice(0, 6).map((id) => (
+                <button key={id} className="chip" onClick={() => togglePantry(id)}>+ {ING[id].name}</button>
               ))}
             </div>
             <div className="pantry-shelf" aria-label="Your pantry">
-              {pantry.length === 0 && <span className="muted small">Your shelf is empty. Search above to add items.</span>}
+              {pantry.length === 0 && <span className="muted small">Empty shelf</span>}
               {pantry.map((id) => ING[id] && (
                 <span key={id} className="pantry-item">
                   <Sprite name={ING[id].sprite} size={26} /> {ING[id].name}
@@ -72,7 +68,7 @@ export default function Pantry() {
                 </span>
               ))}
             </div>
-            {pantry.length > 0 && <button className="btn white sm" style={{ marginTop: 12 }} onClick={() => setPantry([])}>Clear shelf</button>}
+            {pantry.length > 0 && <button className="text-btn" style={{ marginTop: 10 }} onClick={() => setPantry([])}>Clear all</button>}
           </section>
 
           <section>
@@ -89,7 +85,7 @@ export default function Pantry() {
             ) : (
               <div className="empty pixel">
                 <Sprite name={view === 'ready' ? 'egg' : 'tomato'} size={64} />
-                <p>{view === 'ready' ? 'Nothing fully matches yet. Check "Almost there" or add more ingredients.' : 'No near-misses. Try adding an appliance!'}</p>
+                <p>{view === 'ready' ? 'Nothing yet. Add a few more ingredients.' : 'Nothing close. Try adding an appliance.'}</p>
               </div>
             )}
           </section>
@@ -97,30 +93,24 @@ export default function Pantry() {
 
         <aside className="stack" style={{ position: 'sticky', top: 86 }}>
           <section className="pixel panel">
-            <h2><Sprite name="shop" size={28} /> Shopping list</h2>
-            <p className="small muted">Buying these gets you closest to new recipes:</p>
-            {shopping.length === 0 && <p className="small">Nothing to buy. You're all set!</p>}
+            <h2>Worth buying</h2>
+            {shopping.length === 0 && <p className="small muted">Nothing needed.</p>}
             <ul className="ing-list">
-              {shopping.slice(0, 8).map(({ ing, unlocks }) => {
+              {shopping.slice(0, 5).map(({ ing, unlocks }) => {
                 const best = [...ing.at].filter((a) => a.inStock).sort((a, b) => a.price - b.price)[0];
                 return (
                   <li key={ing.id}>
                     <Sprite name={ing.sprite} size={28} />
                     <div>
                       <b>{ing.name}</b>
-                      <div className="small muted">{best ? `${SHOP[best.shop].name} · ~Rs ${best.price}` : 'Not seen in stock recently'}</div>
-                      <div className="small">Used in {unlocks.length} recipe{unlocks.length > 1 ? 's' : ''} you can almost make</div>
+                      <div className="small muted">{best ? `${SHOP[best.shop].name} · Rs ${best.price}` : 'Out of stock'} · {unlocks.length} recipe{unlocks.length > 1 ? 's' : ''}</div>
                     </div>
                     <button className="btn sm green have" onClick={() => { togglePantry(ing.id); notify(`Got ${ing.name}!`, ing.sprite); }} aria-label={`I bought ${ing.name}`}>Got it</button>
                   </li>
                 );
               })}
             </ul>
-            <Link to="/guide" className="btn white sm" style={{ marginTop: 10 }}>Open campus guide</Link>
-          </section>
-          <section className="pixel panel" style={{ background: 'var(--sky)' }}>
-            <h3><Sprite name="sparkle" size={22} /> Tip</h3>
-            <p className="small" style={{ margin: 0 }}>Results are ranked by match %, so full matches come first, then lower effort. Recipes needing an appliance you don't have never show up.</p>
+            <Link to="/guide" className="link small" style={{ display: 'inline-block', marginTop: 10 }}>All shops →</Link>
           </section>
         </aside>
       </div>

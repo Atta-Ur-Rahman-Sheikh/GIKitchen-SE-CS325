@@ -52,8 +52,8 @@ export default function AddRecipe() {
     return (
       <div className="empty pixel" style={{ maxWidth: 620, margin: '20px auto' }}>
         <Sprite name="sparkle" size={90} className="float" />
-        <h1>Recipe submitted!</h1>
-        <p>A student moderator will review it before it goes live, usually within a day. You'll see its status on your profile.</p>
+        <h1>Submitted!</h1>
+        <p className="muted">A moderator will check it soon.</p>
         <div className="row" style={{ justifyContent: 'center' }}>
           <Link to="/me" className="btn">View my recipes ({submitted.length})</Link>
           <button className="btn white" onClick={() => { setF(blank()); setSent(false); }}>Add another</button>
@@ -64,8 +64,7 @@ export default function AddRecipe() {
 
   return (
     <>
-      <h1 className="row" style={{ gap: 12 }}><Sprite name="sparkle" size={48} /> Share a recipe</h1>
-      <p className="muted" style={{ maxWidth: 640 }}>Teach the next batch your hostel hacks. Write it in your own words. Recipes are checked by a moderator before they're published.</p>
+      <div className="page-head"><Sprite name="sparkle" size={44} /><h1>Share a recipe</h1></div>
       {errors.length > 0 && (
         <div className="notice" role="alert" style={{ marginBottom: 16 }}>
           <Sprite name="tomato" size={22} />
@@ -73,12 +72,12 @@ export default function AddRecipe() {
         </div>
       )}
 
-      <form className="two-col" onSubmit={submit} style={{ marginTop: 16 }}>
+      <form className="two-col" onSubmit={submit}>
         <div className="stack">
           <section className="pixel panel">
-            <h2>The basics</h2>
+            <h2>Basics</h2>
             <label className="field"><span>Recipe name *</span><input type="text" value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="e.g. Kettle Masala Oats" /></label>
-            <label className="field"><span>Short description</span><textarea value={f.desc} onChange={(e) => set('desc', e.target.value)} placeholder="Why should someone try it?" /></label>
+            <label className="field"><span>Short description</span><textarea value={f.desc} onChange={(e) => set('desc', e.target.value)} placeholder="One line about it" /></label>
             <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 12 }}>
               <label className="field"><span>Meal</span><select value={f.meal} onChange={(e) => set('meal', e.target.value)}>{MEAL_TYPES.map((m) => <option key={m}>{m}</option>)}</select></label>
               <label className="field"><span>Prep (min)</span><input type="number" min={0} max={180} value={f.prep} onChange={(e) => set('prep', e.target.value)} /></label>
@@ -96,7 +95,7 @@ export default function AddRecipe() {
           </section>
 
           <section className="pixel panel">
-            <h2>Appliances & utensils</h2>
+            <h2>Appliances</h2>
             <div className="appliance-grid">
               {APPLIANCES.map((a) => (
                 <button type="button" key={a.id} className={`appliance ${f.appliances.includes(a.id) ? 'on' : ''}`} aria-pressed={f.appliances.includes(a.id)} onClick={() => toggle('appliances', a.id)}>
@@ -104,13 +103,12 @@ export default function AddRecipe() {
                 </button>
               ))}
             </div>
-            <label className="field" style={{ marginTop: 14 }}><span>Utensils</span><input type="text" value={f.utensils} onChange={(e) => set('utensils', e.target.value)} placeholder="Mug, spoon, plate to cover (separate with commas)" /></label>
+            <label className="field" style={{ marginTop: 14 }}><span>Utensils</span><input type="text" value={f.utensils} onChange={(e) => set('utensils', e.target.value)} placeholder="Mug, spoon, plate" /></label>
           </section>
 
           <section className="pixel panel">
-            <h2>Ingredients *</h2>
+            <h2>Ingredients</h2>
             <IngredientPicker exclude={f.ingredients.map((i) => i.id)} placeholder="Search and add an ingredient…" onPick={(i) => set('ingredients', [...f.ingredients, { id: i.id, qty: i.unit === 'g' || i.unit === 'ml' ? 100 : 1, note: '', optional: false }])} />
-            <p className="hint">Can't find it? Ingredients you add are reviewed and added to the campus guide.</p>
             <ul className="ing-list" style={{ marginTop: 10 }}>
               {f.ingredients.map((i, idx) => {
                 const ing = ING[i.id];
@@ -130,15 +128,15 @@ export default function AddRecipe() {
           </section>
 
           <section className="pixel panel">
-            <h2>Steps *</h2>
+            <h2>Steps</h2>
             {f.steps.map((s, idx) => (
               <div key={idx} className="step-edit">
                 <span className="num">{idx + 1}</span>
                 <div>
                   <textarea value={s.text} onChange={(e) => setStep(idx, { text: e.target.value })} placeholder={idx === 0 ? 'e.g. Boil water in the kettle…' : 'Next step…'} aria-label={`Step ${idx + 1}`} style={{ minHeight: 60 }} />
-                  <input type="text" value={s.tip} onChange={(e) => setStep(idx, { tip: e.target.value })} placeholder="Optional tip or note for this step" style={{ marginTop: 6, padding: '6px 10px' }} aria-label={`Tip for step ${idx + 1}`} />
+                  <input type="text" value={s.tip} onChange={(e) => setStep(idx, { tip: e.target.value })} placeholder="Tip (optional)" style={{ marginTop: 6, padding: '6px 10px' }} aria-label={`Tip for step ${idx + 1}`} />
                   <div className="row" style={{ marginTop: 6 }}>
-                    <label className="upload"><Sprite name="camera" size={16} /> {s.photo ? 'Change photo' : 'Step photo (optional)'}
+                    <label className="upload"><Sprite name="camera" size={16} /> {s.photo ? 'Change photo' : 'Add photo'}
                       <input type="file" accept="image/*" onChange={(e) => { const file = e.target.files?.[0]; if (file) { const r = new FileReader(); r.onload = () => setStep(idx, { photo: r.result }); r.readAsDataURL(file); } }} />
                     </label>
                     {s.photo && <img src={s.photo} alt="" className="thumb" />}
@@ -155,13 +153,13 @@ export default function AddRecipe() {
             <div className="chips">
               {TAGS.map((t) => <button type="button" key={t} className={`chip ${f.tags.includes(t) ? 'on' : ''}`} aria-pressed={f.tags.includes(t)} onClick={() => toggle('tags', t)}>#{t}</button>)}
             </div>
-            <label className="field" style={{ marginTop: 14 }}><span>Cook's notes</span><textarea value={f.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Variations, swaps, things that went wrong the first time…" /></label>
+            <label className="field" style={{ marginTop: 14 }}><span>Notes</span><textarea value={f.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Swaps, variations…" /></label>
           </section>
         </div>
 
         <aside className="stack" style={{ position: 'sticky', top: 86 }}>
           <section className="pixel panel">
-            <h2>Card preview</h2>
+            <h2>Preview</h2>
             <div style={{ background: f.colour, border: '3px solid var(--ink)', height: 130, display: 'grid', placeItems: 'center' }}>
               <Sprite name={f.sprite} size={84} />
             </div>
@@ -171,7 +169,7 @@ export default function AddRecipe() {
               <span><Sprite name="coin" size={16} /> Rs {f.ingredients.length ? costPerServing({ ...preview, servings: +f.servings || 1 }) : 0}/serving</span>
             </div>
             <div className="row" style={{ marginTop: 6 }}><EffortFlames score={effort.score} size={16} /> <span className="small">{effort.label}</span></div>
-            <p className="small px" style={{ marginTop: 14 }}>Cover icon</p>
+            <p className="small px" style={{ marginTop: 14 }}>Icon</p>
             <div className="chips">
               {COVERS.map((c) => (
                 <button type="button" key={c} className={`chip ${f.sprite === c ? 'on' : ''}`} style={{ padding: 3 }} onClick={() => set('sprite', c)} aria-label={`Cover ${c}`}><Sprite name={c} size={26} /></button>
@@ -183,7 +181,6 @@ export default function AddRecipe() {
             </div>
           </section>
           <button className="btn red" style={{ width: 'calc(100% - 6px)' }}><Sprite name="sparkle" size={22} /> Submit for review</button>
-          <p className="hint center">Effort and cost are calculated automatically.</p>
         </aside>
       </form>
     </>

@@ -15,6 +15,16 @@ function readImage(file, cb) {
   r.readAsDataURL(file);
 }
 
+function FragmentRow({ p }) {
+  return (
+    <>
+      <span className="px">{p.label}</span>
+      <span className="meter" title={p.note}><i style={{ width: `${p.value * 20}%` }} /></span>
+      <span className="small muted">{p.note}</span>
+    </>
+  );
+}
+
 function ReviewForm({ recipeId }) {
   const { addReview, notify } = useStore();
   const [stars, setStars] = useState(0);
@@ -30,12 +40,11 @@ function ReviewForm({ recipeId }) {
   };
   return (
     <form onSubmit={submit} className="pixel panel" style={{ background: 'var(--cream)', marginBottom: 16 }}>
-      <h3>Rate this recipe</h3>
       <div className="row" style={{ marginBottom: 10 }}>
         <Stars value={stars} onChange={setStars} size={30} />
         <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={madeIt} onChange={(e) => setMadeIt(e.target.checked)} /> I made this!</label>
       </div>
-      <textarea placeholder="How did it go? Any tips for others?" value={text} onChange={(e) => setText(e.target.value)} aria-label="Review" />
+      <textarea placeholder="How did it go?" value={text} onChange={(e) => setText(e.target.value)} aria-label="Review" />
       <div className="row between" style={{ marginTop: 10 }}>
         <label className="upload">
           <Sprite name="camera" size={18} /> {photo ? 'Change photo' : 'Add a photo'}
@@ -56,10 +65,10 @@ function Questions({ recipeId }) {
   return (
     <>
       <form className="row" style={{ marginBottom: 16 }} onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; addQuestion(recipeId, text.trim()); setText(''); notify('Question posted', 'sparkle'); }}>
-        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask the cook or the community a question…" aria-label="Your question" style={{ flex: 1, minWidth: 200 }} />
+        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask a question…" aria-label="Your question" style={{ flex: 1, minWidth: 200 }} />
         <button className="btn blue">Ask</button>
       </form>
-      {list.length === 0 && <p className="muted">No questions yet. Ask the first one!</p>}
+      {list.length === 0 && <p className="muted small">No questions yet.</p>}
       {list.map((q) => (
         <div key={q.id} className="review">
           <Avatar userId={q.user} />
@@ -70,7 +79,7 @@ function Questions({ recipeId }) {
               <div key={i} className="answer"><b className="px">@{(USERS[a.user] || USERS.me).handle}:</b> {a.text}</div>
             ))}
             <form className="row" style={{ marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); const t = (reply[q.id] || '').trim(); if (!t) return; addAnswer(q.id, t); setReply({ ...reply, [q.id]: '' }); }}>
-              <input type="text" value={reply[q.id] || ''} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} placeholder="Write an answer…" aria-label="Answer" style={{ flex: 1, minWidth: 160, padding: '6px 10px' }} />
+              <input type="text" value={reply[q.id] || ''} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} placeholder="Reply…" aria-label="Answer" style={{ flex: 1, minWidth: 160, padding: '6px 10px' }} />
               <button className="btn sm white">Reply</button>
             </form>
           </div>
@@ -124,13 +133,13 @@ function RecipeView() {
         </div>
         <div>
           <div className="chips" style={{ marginBottom: 8 }}>
-            {recipe.tags.map((t) => <Link key={t} to={`/explore?tag=${t}`} className="tag mint" style={{ textDecoration: 'none' }}>#{t}</Link>)}
+            {recipe.tags.slice(0, 4).map((t) => <Link key={t} to={`/explore?tag=${t}`} className="tag mint" style={{ textDecoration: 'none' }}>#{t}</Link>)}
           </div>
           <h1 style={{ marginBottom: 8 }}>{recipe.title}</h1>
           <p style={{ fontSize: '1.08rem' }}>{recipe.desc}</p>
           <div className="row small">
-            <Avatar userId={recipe.author} size={30} /> <span>by <b className="px">@{author.handle}</b> · {author.hostel} · {daysAgo(recipe.created)}</span>
-            <span className="row" style={{ gap: 4 }}><Stars value={avgRating(rs)} size={16} /> {avgRating(rs) || '-'} ({rs.length})</span>
+            <Avatar userId={recipe.author} size={30} /> <span>by <b className="px">@{author.handle}</b></span>
+            {rs.length > 0 && <span className="row" style={{ gap: 4 }}><Stars value={avgRating(rs)} size={16} /> ({rs.length})</span>}
           </div>
           <div className="stats">
             <div className="stat"><Sprite name="clock" size={22} /><b>{recipe.prep}m</b><small>Prep</small></div>
@@ -143,7 +152,7 @@ function RecipeView() {
               <Sprite name="heart" size={20} /> {fav ? 'Saved' : 'Save'}
             </button>
             <button className="btn" onClick={() => setSharing(true)}><Sprite name="camera" size={20} /> Share card</button>
-            <button className="btn white sm" onClick={() => setReporting(true)}>Report an error</button>
+
           </div>
         </div>
       </section>
@@ -184,19 +193,18 @@ function RecipeView() {
               {recipe.utensils.map((u) => <span key={u} className="tag lilac">{u}</span>)}
             </div>
             {recipe.appliances.some((a) => APPLIANCE[a].rulesNote) && (
-              <div className="notice" style={{ marginTop: 12 }}><Sprite name="flame" size={20} /> This uses an appliance that may not be allowed in hostel rooms. Check your hostel's rules.</div>
+              <div className="notice" style={{ marginTop: 12 }}>Check your hostel allows this appliance.</div>
             )}
           </section>
 
           <section className="pixel panel">
             <h2><Sprite name="pot" size={26} /> Steps</h2>
-            <p className="small muted">Tap a step to tick it off as you cook.</p>
             <ol className="steps">
               {recipe.steps.map((s, idx) => (
-                <li key={idx} className={done.includes(idx) ? 'done' : ''} onClick={() => setDone((d) => (d.includes(idx) ? d.filter((x) => x !== idx) : [...d, idx]))} style={{ cursor: 'pointer' }}>
+                <li key={idx} className={done.includes(idx) ? 'done' : ''} title="Click to mark done" onClick={() => setDone((d) => (d.includes(idx) ? d.filter((x) => x !== idx) : [...d, idx]))}>
                   <div>
                     <p style={{ margin: 0 }}>{s.text}</p>
-                    {s.tip && <div className="tip"><Sprite name="sparkle" size={18} /> <span><b>Tip:</b> {s.tip}</span></div>}
+                    {s.tip && <div className="tip"><Sprite name="sparkle" size={18} /> <span>{s.tip}</span></div>}
                   </div>
                   <div className="step-pic">
                     {s.photo ? <img src={s.photo} alt={`Step ${idx + 1}`} /> : <Sprite name={s.sprite || recipe.sprite} size={50} />}
@@ -207,7 +215,7 @@ function RecipeView() {
             {done.length === recipe.steps.length && (
               <div className="banner" style={{ marginTop: 14, border: '3px solid var(--ink)' }}>
                 <Sprite name="chefhat" size={48} />
-                <div className="grow"><b className="px" style={{ fontSize: '1.2rem' }}>All done! Enjoy your meal.</b><br /><span className="small">Leave a review with a photo to earn the First Cook badge.</span></div>
+                <div className="grow"><b className="px" style={{ fontSize: '1.2rem' }}>Done! Enjoy.</b></div>
                 <button className="btn red" onClick={() => setSharing(true)}>Share it!</button>
               </div>
             )}
@@ -215,16 +223,15 @@ function RecipeView() {
 
           {recipe.notes && (
             <section className="pixel panel" style={{ background: 'var(--sky)' }}>
-              <h3><Sprite name="chefhat" size={22} /> Cook's notes</h3>
+              <h3>Notes from @{author.handle}</h3>
               <p style={{ margin: 0 }}>{recipe.notes}</p>
             </section>
           )}
 
-          <section className="pixel panel" style={{ background: 'var(--cream)' }}>
-            <h3><Sprite name="sparkle" size={22} /> My private notes</h3>
-            <textarea value={notes[recipe.id] || ''} onChange={(e) => setNote(recipe.id, e.target.value)} placeholder="Only you can see this, e.g. 'added extra chilli, use less water next time'" aria-label="My private notes" />
-            <p className="hint">Saved automatically.</p>
-          </section>
+          <details className="pixel panel" style={{ background: 'var(--cream)' }} open={!!notes[recipe.id]}>
+            <summary className="px" style={{ cursor: 'pointer', fontSize: '1.1rem' }}>My notes <span className="small muted">(only you)</span></summary>
+            <textarea style={{ marginTop: 10 }} value={notes[recipe.id] || ''} onChange={(e) => setNote(recipe.id, e.target.value)} placeholder="e.g. less water next time" aria-label="My notes" />
+          </details>
 
           <section className="pixel panel">
             <div className="tabs" role="tablist">
@@ -234,7 +241,7 @@ function RecipeView() {
             {tab === 'reviews' ? (
               <>
                 <ReviewForm recipeId={recipe.id} />
-                {rs.length === 0 && <p className="muted">No reviews yet. Be the first!</p>}
+                {rs.length === 0 && <p className="muted small">No reviews yet.</p>}
                 {rs.map((r) => (
                   <div key={r.id} className="review">
                     <Avatar userId={r.user} />
@@ -261,20 +268,17 @@ function RecipeView() {
 
         <aside className="stack">
           <section className="pixel panel">
-            <h2><Sprite name="flame" size={24} /> Effort Index</h2>
-            <div className="row" style={{ marginBottom: 10 }}><EffortFlames score={effort.score} size={26} /> <b className="px" style={{ fontSize: '1.2rem' }}>{effort.label}</b></div>
-            <table className="table">
-              <tbody>
-                {effort.parts.map((p) => (
-                  <tr key={p.key}><th>{p.label}</th><td>{p.note}</td><td style={{ width: 60 }}><b className="px">{p.value}/5</b></td></tr>
-                ))}
-              </tbody>
-            </table>
+            <h2>Effort</h2>
+            <div className="row" style={{ marginBottom: 12 }}><EffortFlames score={effort.score} size={24} /> <b className="px">{effort.label}</b></div>
+            <div className="effort-mini">
+              {effort.parts.map((p) => (
+                <FragmentRow key={p.key} p={p} />
+              ))}
+            </div>
           </section>
 
           <section className="pixel panel">
-            <h2><Sprite name="apple" size={24} /> Nutrition</h2>
-            <p className="small muted">Per serving, approximate</p>
+            <h2>Nutrition <span className="small muted" style={{ fontFamily: 'var(--font-body)' }}>per serving</span></h2>
             <div className="pie-wrap">
               <PieChart data={pie} />
               <div>
@@ -284,12 +288,12 @@ function RecipeView() {
                 </ul>
               </div>
             </div>
-            <p className="disclaimer">Estimated from typical ingredient values. Not dietary or medical advice.</p>
+            <p className="disclaimer">Rough estimate, not dietary advice.</p>
           </section>
 
           <section className="pixel panel">
-            <h2><Sprite name="shop" size={24} /> Where to buy</h2>
-            {missing.length === 0 ? <p className="small">You have everything you need!</p> : (
+            <h2>Where to buy</h2>
+            {missing.length === 0 ? <p className="small muted">You have everything.</p> : (
               <ul className="ing-list">
                 {missing.map((i) => {
                   const ing = ING[i.id];
@@ -300,7 +304,7 @@ function RecipeView() {
                       <div>
                         <b>{ing.name}</b>
                         <div className="small muted">
-                          {best ? <>{SHOP[best.shop].name} · ~Rs {best.price} · <span className={best.inStock ? 'stock-in' : 'stock-out'}>{best.inStock ? 'in stock' : 'out of stock'}</span></> : 'No shop info yet'}
+                          {best ? <>{SHOP[best.shop].name} · Rs {best.price}{!best.inStock && <span className="stock-out"> · out</span>}</> : 'Unknown'}
                         </div>
                       </div>
                     </li>
@@ -308,16 +312,15 @@ function RecipeView() {
                 })}
               </ul>
             )}
-            <Link to="/guide" className="btn sm white" style={{ marginTop: 8 }}>Campus guide</Link>
           </section>
+          <button className="text-btn" onClick={() => setReporting(true)}>Report a problem with this recipe</button>
         </aside>
       </div>
 
       {sharing && <ShareCard recipe={recipe} onClose={() => setSharing(false)} />}
       {reporting && (
         <Modal label="Report an error" onClose={() => setReporting(false)}>
-          <h2>Report an error</h2>
-          <p className="small muted">Wrong quantity, unsafe step, copied content? A moderator will check it.</p>
+          <h2>Report a problem</h2>
           <textarea value={reportText} onChange={(e) => setReportText(e.target.value)} placeholder="What's wrong?" aria-label="Report details" />
           <div className="row" style={{ marginTop: 12 }}>
             <button className="btn red" onClick={() => { if (!reportText.trim()) return; report({ kind: 'recipe', target: recipe.id, text: reportText }); setReportText(''); setReporting(false); notify('Thanks! Sent to moderators', 'sparkle'); }}>Send report</button>

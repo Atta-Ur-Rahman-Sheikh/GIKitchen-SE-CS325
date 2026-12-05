@@ -11,7 +11,7 @@ export const APPLIANCES = [
 export const APPLIANCE = Object.fromEntries(APPLIANCES.map((a) => [a.id, a]));
 
 export const TAGS = [
-  'vegetarian', 'high-protein', 'budget', 'under-15-min', 'late-night', 'exam-week',
+  'vegetarian', 'high-protein', 'budget', 'quick', 'late-night', 'exam-week',
   'breakfast', 'sweet', 'spicy', 'desi', 'one-pot', 'no-cook', 'kettle-only', 'comfort',
 ];
 

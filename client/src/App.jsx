@@ -12,12 +12,12 @@ import Profile from './pages/Profile.jsx';
 import Moderate from './pages/Moderate.jsx';
 
 const NAV = [
-  { to: '/', label: 'Home', short: 'Home', sprite: 'ricecooker', end: true },
-  { to: '/pantry', label: 'What can I cook?', short: 'Pantry', sprite: 'pot' },
-  { to: '/explore', label: 'Explore', short: 'Explore', sprite: 'star' },
-  { to: '/add', label: 'Share recipe', short: 'Share', sprite: 'sparkle' },
-  { to: '/guide', label: 'Campus guide', short: 'Shops', sprite: 'shop' },
-  { to: '/me', label: 'Me', short: 'Me', sprite: 'chefhat' },
+  { to: '/', label: 'Home', sprite: 'ricecooker', end: true },
+  { to: '/pantry', label: 'Cook', sprite: 'pot' },
+  { to: '/explore', label: 'Explore', sprite: 'star' },
+  { to: '/add', label: 'Share', sprite: 'sparkle' },
+  { to: '/guide', label: 'Shops', sprite: 'shop' },
+  { to: '/me', label: 'Me', sprite: 'chefhat' },
 ];
 
 function ScrollTop() {
@@ -40,8 +40,7 @@ export default function App() {
             {NAV.map((n) => (
               <NavLink key={n.to} to={n.to} end={n.end}>
                 <Sprite name={n.sprite} size={22} />
-                <span className="label-long">{n.label}</span>
-                <span className="label-short">{n.short}</span>
+                <span>{n.label}</span>
               </NavLink>
             ))}
           </nav>
@@ -61,7 +60,7 @@ export default function App() {
             <Route path="*" element={
               <div className="empty pixel">
                 <Sprite name="pot" size={80} />
-                <h2>Nothing cooking here</h2>
+                <h2>Page not found</h2>
                 <Link className="btn" to="/">Back to the kitchen</Link>
               </div>
             } />
@@ -70,8 +69,8 @@ export default function App() {
       </main>
       <footer className="foot">
         <div className="container row between">
-          <span className="row" style={{ gap: 8 }}><Sprite name="ricecooker" size={24} /> <b className="px">GIKitchen</b> · made with chai by Group 11, CS325</span>
-          <span className="muted small">Prototype with sample data. Prices and shops are placeholders. <Link to="/moderate">Moderator view</Link></span>
+          <span className="row small" style={{ gap: 8 }}><Sprite name="ricecooker" size={20} /> GIKitchen · CS325 Group 11</span>
+          <Link to="/moderate" className="small muted">Moderator</Link>
         </div>
       </footer>
       <Toast />
