@@ -1,37 +1,57 @@
 import { Link } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
-import { Avatar, RecipeCard, Stars } from '../components/ui.jsx';
+import { Avatar, RatingPill, RecipeCard } from '../components/ui.jsx';
 import { useStore } from '../state/store.jsx';
-import { CHALLENGE, USERS } from '../data/meta.js';
+import { CHALLENGE } from '../data/meta.js';
+import { isPhoto } from '../lib/api.js';
 import { avgRating, daysAgo, rankMatches } from '../lib/recipeMath.js';
+
+// Sprites have empty rows at the bottom; pull them down so they sit on surfaces.
+function Prop({ name, size, gap = 2, className = '' }) {
+  return <Sprite name={name} size={size} className={className} style={{ marginBottom: -(size * gap) / 16 }} />;
+}
 
 function HeroScene() {
   return (
-    <div className="hero-scene" aria-hidden="true">
-      <div className="shelf" style={{ top: 110 }} />
-      <div className="shelf" style={{ top: 250 }} />
-      <div className="item float" style={{ left: '6%', top: 38 }}><Sprite name="kettle" size={72} /></div>
-      <div className="item float d1" style={{ left: '34%', top: 46 }}><Sprite name="noodles" size={64} /></div>
-      <div className="item float d2" style={{ left: '58%', top: 50 }}><Sprite name="honey" size={60} /></div>
-      <div className="item float d3" style={{ left: '80%', top: 48 }}><Sprite name="tomato" size={60} /></div>
-      <div className="item" style={{ left: '8%', top: 136 }}>
-        <span className="steam" style={{ left: 44, top: 6 }} />
-        <span className="steam" style={{ left: 64, top: 0, animationDelay: '.8s' }} />
-        <span className="steam" style={{ left: 54, top: 10, animationDelay: '1.6s' }} />
-        <Sprite name="ricecooker" size={118} />
+    <div className="room" aria-hidden="true">
+      <div className="room-window">
+        <span className="sun" />
+        <span className="cloud" style={{ left: 14, top: 40 }} />
+        <span className="cloud" style={{ left: 62, top: 22, width: 30 }} />
       </div>
-      <div className="item" style={{ left: '44%', top: 140 }}>
-        <div className="speech small">Hungry?</div>
+
+      <div className="room-shelf">
+        <div className="shelf-items">
+          <Prop name="honey" size={44} />
+          <Prop name="spice" size={44} />
+          <Prop name="noodles" size={46} />
+          <Prop name="tomato" size={40} gap={3} />
+        </div>
+        <div className="shelf-board" />
       </div>
-      <div className="item float d1" style={{ left: '50%', top: 196 }}><Sprite name="egg" size={52} /></div>
-      <div className="item float d2" style={{ left: '68%', top: 192 }}><Sprite name="bread" size={56} /></div>
-      <div className="item float" style={{ left: '84%', top: 196 }}><Sprite name="tea" size={52} /></div>
+
+      <div className="desk">
+        <div className="desk-items">
+          <Prop name="kettle" size={70} />
+          <div className="mascot">
+            <div className="speech-up">Let's cook!</div>
+            <span className="steam" style={{ left: '42%', top: 4 }} />
+            <span className="steam" style={{ left: '56%', top: 0, animationDelay: '.8s' }} />
+            <span className="steam" style={{ left: '49%', top: 8, animationDelay: '1.6s' }} />
+            <Prop name="ricecooker" size={112} gap={1} className="bob" />
+          </div>
+          <Prop name="daal" size={56} />
+          <Prop name="tea" size={46} gap={1} />
+        </div>
+        <div className="desk-top" />
+        <div className="desk-front"><span /><span /></div>
+      </div>
     </div>
   );
 }
 
 export default function Home() {
-  const { recipes, reviews, pantrySet, applianceSet } = useStore();
+  const { recipes, reviews, pantrySet, applianceSet, userOf } = useStore();
   const ready = rankMatches(recipes, pantrySet, applianceSet).filter((m) => m.status !== 'far').slice(0, 3);
   const popular = [...recipes]
     .map((r) => ({ r, score: avgRating(reviews.filter((x) => x.recipe === r.id)) * 10 + reviews.filter((x) => x.recipe === r.id).length }))
@@ -77,11 +97,11 @@ export default function Home() {
           {feed.map((rv) => {
             const recipe = recipes.find((r) => r.id === rv.recipe);
             if (!recipe) return null;
-            const u = USERS[rv.user] || USERS.me;
+            const u = userOf(rv.user);
             return (
               <Link key={rv.id} to={`/recipe/${recipe.id}`} className="card pixel">
                 <div className="card-art" style={{ background: u.colour }}>
-                  {rv.photo?.startsWith('data:') ? (
+                  {isPhoto(rv.photo) ? (
                     <img src={rv.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   ) : (
                     <Sprite name={rv.photo || recipe.sprite} size={84} />
@@ -96,7 +116,7 @@ export default function Home() {
                   <p className="small" style={{ margin: '4px 0 0' }}>{rv.text}</p>
                   <div className="card-foot">
                     <span className="small muted">{recipe.title}</span>
-                    <Stars value={rv.stars} size={14} />
+                    <RatingPill value={rv.stars} count={1} />
                   </div>
                 </div>
               </Link>

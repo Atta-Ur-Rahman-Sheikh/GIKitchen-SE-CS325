@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
 import { INGREDIENTS } from '../data/ingredients.js';
-import { USERS, APPLIANCE } from '../data/meta.js';
+import { APPLIANCE } from '../data/meta.js';
 import { avgRating, costPerServing, effortIndex } from '../lib/recipeMath.js';
 import { useStore } from '../state/store.jsx';
 
@@ -12,6 +12,27 @@ export function EffortFlames({ score, size = 18, label = true }) {
     <span className="effort" title={`Effort ${score} of 5`} aria-label={`Effort ${score} of 5`}>
       {[1, 2, 3, 4, 5].map((n) => <Sprite key={n} name="flame" size={size} className={n > score ? 'off' : ''} />)}
       {label && <span className="sr-only">Effort {score} of 5</span>}
+    </span>
+  );
+}
+
+const EFFORT_TONE = ['', 'mint', 'mint', 'butter', 'peach', 'pink'];
+
+/** Effort as a readable pill: flame + label, coloured by difficulty. */
+export function EffortPill({ effort }) {
+  return (
+    <span className={`pill ${EFFORT_TONE[effort.score]}`} title={`Effort ${effort.score} of 5`}>
+      <Sprite name="flame" size={18} /> {effort.label}
+    </span>
+  );
+}
+
+/** Rating as one star + number, so it stays legible at card size. */
+export function RatingPill({ value, count }) {
+  if (!count) return <span className="pill plain">New</span>;
+  return (
+    <span className="pill plain" title={`${value} out of 5 from ${count} review${count > 1 ? 's' : ''}`}>
+      <Sprite name="star" size={18} /> <b>{value.toFixed(1)}</b>{count > 1 && <span className="muted">({count})</span>}
     </span>
   );
 }
@@ -39,7 +60,8 @@ export function Stars({ value, size = 18, onChange }) {
 }
 
 export function Avatar({ userId, size = 36 }) {
-  const u = USERS[userId] || USERS.me;
+  const { userOf } = useStore();
+  const u = userOf(userId);
   return (
     <span className="avatar" style={{ width: size, height: size, background: u.colour }} title={u.name}>
       <Sprite name={u.sprite} size={size * 0.7} />
@@ -48,7 +70,8 @@ export function Avatar({ userId, size = 36 }) {
 }
 
 export function UserLink({ userId }) {
-  const u = USERS[userId] || USERS.me;
+  const { userOf } = useStore();
+  const u = userOf(userId);
   return <span className="px">@{u.handle}</span>;
 }
 
@@ -56,7 +79,7 @@ export function Toast() {
   const { toast } = useStore();
   if (!toast) return null;
   return (
-    <div className="toast pixel" role="status" key={toast.id}>
+    <div className={`toast pixel ${toast.kind === 'error' ? 'error' : ''}`} role={toast.kind === 'error' ? 'alert' : 'status'} key={toast.id}>
       <Sprite name={toast.sprite} size={28} /> {toast.msg}
     </div>
   );
@@ -79,6 +102,91 @@ export function Modal({ onClose, children, label }) {
   );
 }
 
+/** Recipe cover: the uploaded photo if there is one (and it loads), otherwise the pixel icon. */
+export function RecipeArt({ recipe, size = 84, className = '' }) {
+  const [broken, setBroken] = useState(false);
+  if (recipe.cover && !broken) {
+    return <img src={recipe.cover} alt={recipe.title} className={`cover-img ${className}`} onError={() => setBroken(true)} />;
+  }
+  return <Sprite name={recipe.sprite} size={size} title={recipe.title} className={className} />;
+}
+
+/** Full-screen photo viewer with arrows, swipe-free keyboard nav and Esc to close. */
+export function Lightbox({ images, index, onIndex, onClose }) {
+  const img = images[index];
+  const many = images.length > 1;
+  const go = (d) => onIndex((index + d + images.length) % images.length);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [index]);
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+      if (many && e.key === 'ArrowRight') go(1);
+      if (many && e.key === 'ArrowLeft') go(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  });
+  if (!img) return null;
+  return createPortal(
+    <div className="lightbox" role="dialog" aria-modal="true" aria-label={img.caption || 'Photo'} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <button type="button" className="btn white sm lb-close" onClick={onClose} aria-label="Close photo">✕</button>
+      {many && <button type="button" className="btn white lb-nav prev" onClick={() => go(-1)} aria-label="Previous photo">‹</button>}
+      <figure className="lb-figure">
+        {failed
+          ? <div className="lb-failed pixel"><Sprite name="camera" size={48} /><p>This photo couldn't be loaded.</p></div>
+          : <img src={img.src} alt={img.caption || ''} onError={() => setFailed(true)} />}
+        {(img.caption || many) && (
+          <figcaption>
+            {many && <b className="lb-count">{index + 1}/{images.length}</b>}
+            {img.title && <span className="px">{img.title}</span>}
+            {img.caption && <span>{img.caption}</span>}
+          </figcaption>
+        )}
+      </figure>
+      {many && <button type="button" className="btn white lb-nav next" onClick={() => go(1)} aria-label="Next photo">›</button>}
+    </div>,
+    document.body,
+  );
+}
+
+/** "Are you sure?" dialog for destructive actions. */
+export function ConfirmDialog({ title, children, confirmLabel = 'Delete', onConfirm, onCancel, busy = false }) {
+  const cancelRef = useRef(null);
+  useEffect(() => { cancelRef.current?.focus(); }, []);
+  return (
+    <Modal onClose={onCancel} label={title}>
+      <div className="confirm">
+        <Sprite name="tomato" size={48} />
+        <h2>{title}</h2>
+        <div className="muted">{children}</div>
+        <div className="row confirm-actions">
+          <button type="button" className="btn white" ref={cancelRef} onClick={onCancel} disabled={busy}>Keep it</button>
+          <button type="button" className="btn red" onClick={onConfirm} disabled={busy}>{busy ? 'Working…' : confirmLabel}</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/** Shown in place of a page that needs an account. */
+export function LoginPrompt({ sprite = 'chefhat', title = 'Log in to continue', children }) {
+  const next = encodeURIComponent(window.location.hash.replace(/^#/, '') || '/');
+  return (
+    <div className="empty pixel login-prompt">
+      <Sprite name={sprite} size={72} className="float" />
+      <h2>{title}</h2>
+      {children && <p className="muted">{children}</p>}
+      <div className="row" style={{ justifyContent: 'center' }}>
+        <Link className="btn red" to={`/login?next=${next}`}>Log in</Link>
+        <Link className="btn white" to={`/login?mode=signup&next=${next}`}>Create account</Link>
+      </div>
+    </div>
+  );
+}
+
 export function RecipeCard({ recipe, match }) {
   const { reviews, favourites, toggleFav } = useStore();
   const rs = reviews.filter((r) => r.recipe === recipe.id);
@@ -87,7 +195,7 @@ export function RecipeCard({ recipe, match }) {
   return (
     <Link to={`/recipe/${recipe.id}`} className="card pixel">
       <div className="card-art" style={{ background: recipe.colour }}>
-        <Sprite name={recipe.sprite} size={84} title={recipe.title} />
+        <RecipeArt recipe={recipe} size={84} />
         <button
           className="btn white icon sm corner"
           aria-label={fav ? 'Remove from favourites' : 'Save to favourites'}
@@ -109,10 +217,8 @@ export function RecipeCard({ recipe, match }) {
           </div>
         )}
         <div className="card-foot">
-          <EffortFlames score={effort.score} size={16} />
-          <span className="row" style={{ gap: 4 }}>
-            <Stars value={avgRating(rs)} size={14} /> <small className="muted">({rs.length})</small>
-          </span>
+          <EffortPill effort={effort} />
+          <RatingPill value={avgRating(rs)} count={rs.length} />
         </div>
       </div>
     </Link>

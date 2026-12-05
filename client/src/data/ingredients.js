@@ -7,18 +7,19 @@
 // n: nutrition per 100 g { kcal, protein, carbs, fat } (approximate)
 
 export const SHOPS = [
-  { id: 'tuck', name: 'Hostel Tuck Shop', where: 'Ground floor, near the hostel gate', hours: '8am – 1am', sprite: 'shop' },
-  { id: 'store', name: 'Campus General Store', where: 'Main market', hours: '9am – 11pm', sprite: 'packet' },
-  { id: 'veg', name: 'Fruit & Veg Stall', where: 'Main market, next to the store', hours: '10am – 9pm', sprite: 'tomato' },
-  { id: 'cafe', name: 'Café Corner', where: 'Near the academic block', hours: '8am – 10pm', sprite: 'cup' },
-  { id: 'bakery', name: 'Bakery Counter', where: 'Main market', hours: '9am – 10pm', sprite: 'bread' },
+  { id: 'tuck', name: 'Upper General Store', where: 'Upper campus', hours: '8am – 1am', sprite: 'shop' },
+  { id: 'store', name: 'Lower General Store', where: 'Lower campus', hours: '9am – 11pm', sprite: 'packet' },
+  { id: 'veg', name: 'Fruit & Veg Shop', where: 'Lower campus, next to the store', hours: '10am – 9pm', sprite: 'tomato' },
+  { id: 'cafe', name: 'Cafe', where: 'Near the academic block', hours: '8am – 10pm', sprite: 'cup' },
 ];
 
 const d = (s) => s; // dates kept as ISO strings
 
+const SHOP_IDS = new Set(SHOPS.map((s) => s.id));
+
 export const INGREDIENTS = [
   { id: 'egg', name: 'Egg', sprite: 'egg', cat: 'Dairy & eggs', unit: 'pc', grams: 50, pack: { qty: 12, price: 420 }, n: { kcal: 143, protein: 13, carbs: 1, fat: 10 }, at: [['tuck', 480, d('2026-11-28'), true], ['store', 420, d('2026-11-30'), true]] },
-  { id: 'bread', name: 'Bread', sprite: 'bread', cat: 'Bakery', unit: 'slice', grams: 25, pack: { qty: 10, price: 200 }, n: { kcal: 265, protein: 9, carbs: 49, fat: 3 }, at: [['bakery', 200, d('2026-12-01'), true], ['tuck', 220, d('2026-11-25'), true]] },
+  { id: 'bread', name: 'Bread', sprite: 'bread', cat: 'Bakery', unit: 'slice', grams: 25, pack: { qty: 10, price: 200 }, n: { kcal: 265, protein: 9, carbs: 49, fat: 3 }, at: [['tuck', 220, d('2026-11-25'), true]] },
   { id: 'noodles', name: 'Instant noodles', sprite: 'noodles', cat: 'Packets', unit: 'pc', grams: 70, pack: { qty: 1, price: 80 }, n: { kcal: 440, protein: 9, carbs: 60, fat: 18 }, at: [['tuck', 85, d('2026-12-02'), true], ['store', 80, d('2026-11-29'), true]] },
   { id: 'rice', name: 'Rice', sprite: 'rice', cat: 'Grains', unit: 'g', grams: 1, pack: { qty: 1000, price: 400 }, n: { kcal: 365, protein: 7, carbs: 80, fat: 1 }, at: [['store', 400, d('2026-11-20'), true]] },
   { id: 'daal', name: 'Masoor daal', sprite: 'daal', cat: 'Grains', unit: 'g', grams: 1, pack: { qty: 1000, price: 450 }, n: { kcal: 350, protein: 25, carbs: 60, fat: 1 }, at: [['store', 450, d('2026-11-18'), true]] },
@@ -58,8 +59,16 @@ export const INGREDIENTS = [
   { id: 'water', name: 'Water', sprite: 'water', cat: 'Basics', unit: 'ml', grams: 1, pack: { qty: 1000, price: 0 }, n: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, at: [], always: true },
 ].map((i) => ({
   ...i,
-  at: i.at.map(([shop, price, confirmed, inStock]) => ({ shop, price, confirmed, inStock })),
+  at: i.at.filter(([shop]) => SHOP_IDS.has(shop)).map(([shop, price, confirmed, inStock]) => ({ shop, price, confirmed, inStock })),
 }));
 
 export const ING = Object.fromEntries(INGREDIENTS.map((i) => [i.id, i]));
 export const SHOP = Object.fromEntries(SHOPS.map((s) => [s.id, s]));
+
+/** Replace the sample prices with the latest ones from the server (rows: {ingredient, shop, price, inStock, confirmed}). */
+export function applyPrices(rows) {
+  if (!Array.isArray(rows)) return;
+  const by = {};
+  for (const r of rows) if (ING[r.ingredient] && SHOP_IDS.has(r.shop)) (by[r.ingredient] ||= []).push({ shop: r.shop, price: r.price, confirmed: r.confirmed, inStock: r.inStock });
+  for (const ing of INGREDIENTS) ing.at = by[ing.id] || [];
+}

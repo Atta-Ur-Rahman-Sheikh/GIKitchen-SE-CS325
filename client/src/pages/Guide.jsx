@@ -5,8 +5,60 @@ import { useStore } from '../state/store.jsx';
 import { INGREDIENTS, SHOP, SHOPS } from '../data/ingredients.js';
 import { daysAgo } from '../lib/recipeMath.js';
 
+function UpdateModal({ ing, onClose }) {
+  const { report, notify } = useStore();
+  const [shopId, setShopId] = useState(ing.at[0]?.shop || SHOPS[0].id);
+  const [price, setPrice] = useState('');
+  const [inStock, setInStock] = useState(true);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const current = ing.at.find((a) => a.shop === shopId);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (price !== '' && (!Number.isInteger(+price) || +price < 0 || +price > 100000)) return setError('Enter the price as a whole number of rupees.');
+    if (price === '' && !current && inStock) return setError('Add the price you saw, since this shop has none on record.');
+    setBusy(true);
+    try {
+      await report({ kind: 'availability', target: ing.id, shop: shopId, price: price === '' ? null : +price, inStock });
+      notify('Thanks! A moderator will check it', 'coin');
+      onClose();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal label={`Update ${ing.name}`} onClose={onClose}>
+      <h2 className="row" style={{ gap: 8 }}><Sprite name={ing.sprite} size={32} /> Update {ing.name}</h2>
+      <form onSubmit={submit} noValidate>
+        <label className="field"><span>Shop</span>
+          <select value={shopId} onChange={(e) => { setShopId(e.target.value); setError(''); }}>{SHOPS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+          {current && <span className="hint">On record: Rs {current.price}, {current.inStock ? 'in stock' : 'out of stock'}, checked {daysAgo(current.confirmed)}</span>}
+        </label>
+        <label className="field"><span>Price you saw (Rs)</span>
+          <input type="number" inputMode="numeric" min={0} value={price} onChange={(e) => { setPrice(e.target.value); setError(''); }}
+            placeholder={current ? `Leave empty to keep Rs ${current.price}` : 'e.g. 85'} className={error ? 'invalid' : undefined} />
+        </label>
+        <fieldset className="field" style={{ border: 0, padding: 0 }}>
+          <span>Stock</span>
+          <div className="chips">
+            <button type="button" className={`chip ${inStock ? 'on' : ''}`} aria-pressed={inStock} onClick={() => setInStock(true)}>In stock</button>
+            <button type="button" className={`chip ${!inStock ? 'on' : ''}`} aria-pressed={!inStock} onClick={() => setInStock(false)}>Out of stock</button>
+          </div>
+        </fieldset>
+        {error && <span className="field-error" role="alert"><Sprite name="tomato" size={14} /> {error}</span>}
+        <div className="row" style={{ marginTop: 12 }}>
+          <button className="btn green" disabled={busy}>{busy ? 'Sending…' : 'Send update'}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 export default function Guide() {
-  const { report, notify, togglePantry, pantry } = useStore();
+  const { notify, togglePantry, pantry, requireLogin } = useStore();
   const [q, setQ] = useState('');
   const [shop, setShop] = useState('');
   const [cat, setCat] = useState('');
@@ -60,7 +112,7 @@ export default function Guide() {
                   ) : <td colSpan={4} className="muted small">Unknown</td>}
                   {idx === 0 && (
                     <td rowSpan={arr.length} style={{ whiteSpace: 'nowrap' }}>
-                      <button className="btn sm white" onClick={() => setReporting(i)}>Update</button>
+                      <button className="btn sm white" onClick={() => requireLogin('send price updates') && setReporting(i)}>Update</button>
                       <button className="btn sm" onClick={() => { togglePantry(i.id); notify(pantry.includes(i.id) ? `Removed ${i.name}` : `${i.name} added to pantry`, i.sprite); }}>
                         {pantry.includes(i.id) ? '✓ Have' : '+ Pantry'}
                       </button>
@@ -73,27 +125,7 @@ export default function Guide() {
         </div>
       </section>
 
-      {reporting && (
-        <Modal label="Update availability" onClose={() => setReporting(null)}>
-          <h2 className="row" style={{ gap: 8 }}><Sprite name={reporting.sprite} size={32} /> Update {reporting.name}</h2>
-          <form onSubmit={(e) => {
-            e.preventDefault();
-            const fd = new FormData(e.currentTarget);
-            report({ kind: 'availability', target: reporting.id, shop: fd.get('shop'), price: fd.get('price'), inStock: fd.get('stock') === 'in' });
-            setReporting(null);
-            notify('Thanks! Sent for review', 'coin');
-          }}>
-            <label className="field"><span>Shop</span><select name="shop">{SHOPS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-            <label className="field"><span>Price you saw (Rs)</span><input type="number" name="price" min={0} placeholder="e.g. 85" /></label>
-            <fieldset className="field" style={{ border: 0, padding: 0 }}>
-              <span>Stock</span>
-              <label className="row small" style={{ gap: 6 }}><input type="radio" name="stock" value="in" defaultChecked /> In stock</label>
-              <label className="row small" style={{ gap: 6 }}><input type="radio" name="stock" value="out" /> Out of stock</label>
-            </fieldset>
-            <button className="btn green">Send update</button>
-          </form>
-        </Modal>
-      )}
+      {reporting && <UpdateModal ing={reporting} onClose={() => setReporting(null)} />}
     </>
   );
 }
