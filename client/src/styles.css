@@ -326,3 +326,32 @@ footer.foot { border-top: var(--px) solid var(--ink); background: var(--cream); 
 }
 /* Pixelify's "5" reads like "S", so numbers use the body font */
 .stat b, .ing-list .qty, .scaler b, .table td b.px, .steps li::before, .step-edit .num, .num-font { font-family: var(--font-body); font-weight: 800; }
+
+/* ---------- Declutter pass ---------- */
+.lead { font-size: 1.15rem; color: var(--ink-soft); margin-bottom: 20px; }
+.link { font-family: var(--font-px); text-decoration: none; color: var(--tomato-dk); }
+.link:hover { text-decoration: underline; }
+.text-btn { background: none; border: 0; padding: 0; cursor: pointer; font-size: .875rem; color: var(--ink-soft); text-decoration: underline; }
+.text-btn:hover { color: var(--ink); }
+.banner { padding: 14px 18px; gap: 14px; }
+.banner:hover { transform: translate(-1px, -2px); }
+.hero { padding: 40px 34px; }
+.section { margin: 44px 0; }
+.section-title h2 { font-size: 1.5rem; }
+.card-art { height: 120px; }
+.filters-toggle[aria-expanded=true] { background: var(--butter); }
+.tag-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.tag-scroll .chip { flex-shrink: 0; }
+.steps li { cursor: pointer; }
+.steps li::before { transition: background .1s; }
+.steps li.done::before { content: '✓'; background: var(--leaf); }
+.steps li:hover::before { background: var(--cream); }
+.steps li.done:hover::before { background: var(--leaf); }
+.page-head { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.page-head h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.4rem); }
+.effort-mini { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; font-size: .9rem; }
+.effort-mini .meter { height: 8px; background: var(--cream); border: 2px solid var(--ink); position: relative; }
+.effort-mini .meter i { position: absolute; inset: 0 auto 0 0; background: var(--tomato); }
+.missing-line { color: var(--tomato-dk); }
+.missing-line b { color: var(--ink); font-weight: 700; }
+@media (max-width: 560px) { .hero-scene { display: none; } .hero { padding: 26px 20px; } }

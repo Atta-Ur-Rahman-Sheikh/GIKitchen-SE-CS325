@@ -13,12 +13,11 @@ export default function Moderate() {
 
   return (
     <>
-      <h1 className="row" style={{ gap: 12 }}><Sprite name="chefhat" size={48} /> Moderator queue</h1>
-      <div className="notice" style={{ marginBottom: 20 }}><Sprite name="sparkle" size={20} /> Demo view. In the real app only Moderators and Admins can open this page.</div>
+      <div className="page-head"><Sprite name="chefhat" size={44} /><h1>Moderation</h1></div>
 
       <section className="section">
-        <h2>Recipes waiting ({queue.length})</h2>
-        {queue.length === 0 && <div className="empty pixel"><Sprite name="sparkle" size={60} /><p>Queue is empty. <Link to="/add">Submit a recipe</Link> to try the workflow.</p></div>}
+        <h2>Waiting ({queue.length})</h2>
+        {queue.length === 0 && <div className="empty pixel"><Sprite name="sparkle" size={60} /><p className="muted">All caught up.</p></div>}
         <div className="stack">
           {queue.map((r) => (
             <article key={r.id} className="pixel panel">
@@ -43,7 +42,7 @@ export default function Moderate() {
                   <ol className="small">{r.steps.map((s, i) => <li key={i}>{s.text}</li>)}</ol>
                 </div>
               </div>
-              <input type="text" placeholder="Reason (required to reject)" value={reasons[r.id] || ''} onChange={(e) => setReasons({ ...reasons, [r.id]: e.target.value })} aria-label="Rejection reason" />
+              <input type="text" placeholder="Reason for rejecting" value={reasons[r.id] || ''} onChange={(e) => setReasons({ ...reasons, [r.id]: e.target.value })} aria-label="Rejection reason" />
               <div className="row" style={{ marginTop: 10 }}>
                 <button className="btn green" onClick={() => { moderate(r.id, 'approved'); notify('Approved and published!', 'sparkle'); }}>Approve</button>
                 <button className="btn red" onClick={() => {

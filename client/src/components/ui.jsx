@@ -95,26 +95,17 @@ export function RecipeCard({ recipe, match }) {
         >
           <Sprite name="heart" size={18} className={fav ? '' : 'off'} style={fav ? undefined : { opacity: 0.3, filter: 'grayscale(1)' }} />
         </button>
-        <span className="badge-l chips">
-          {recipe.appliances.map((a) => (
-            <span key={a} className="tag" title={APPLIANCE[a]?.name} style={{ background: 'var(--paper)', padding: '0 3px', display: 'inline-flex' }}>
-              <Sprite name={APPLIANCE[a]?.sprite} size={20} />
-            </span>
-          ))}
-        </span>
       </div>
       <div className="card-body">
         <h3>{recipe.title}</h3>
         <div className="card-meta">
+          <span><Sprite name={APPLIANCE[recipe.appliances[0]]?.sprite} size={16} /> {APPLIANCE[recipe.appliances[0]]?.name}</span>
           <span><Sprite name="clock" size={16} /> {recipe.prep + recipe.cook} min</span>
-          <span><Sprite name="coin" size={16} /> Rs {costPerServing(recipe)}/serving</span>
+          <span>Rs {costPerServing(recipe)}</span>
         </div>
-        {match && (
-          <div>
-            <div className={`bar ${match.status}`}><i style={{ width: `${match.pct}%` }} /></div>
-            <div className="small" style={{ marginTop: 4 }}>
-              {match.status === 'ready' ? <b>You can cook this now!</b> : <>Missing: <b>{match.missing.map((m) => INGREDIENTS.find((i) => i.id === m.id)?.name).join(', ')}</b></>}
-            </div>
+        {match && match.status !== 'ready' && (
+          <div className="small missing-line">
+            Need: <b>{match.missing.map((m) => INGREDIENTS.find((i) => i.id === m.id)?.name).join(', ')}</b>
           </div>
         )}
         <div className="card-foot">

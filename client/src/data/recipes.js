@@ -4,16 +4,16 @@
 export const RECIPES = [
   {
     id: 'kettle-egg-noodles', title: 'Kettle Egg Noodles', sprite: 'noodles', author: 'bilal', colour: '#ffe9a8',
-    desc: 'The classic 2am exam fuel, upgraded with a soft egg and a squeeze of lemon.',
+    desc: 'Instant noodles with a soft egg and lemon.',
     meal: 'Dinner', prep: 2, cook: 6, servings: 1, appliances: ['kettle'], utensils: ['Mug or steel bowl', 'Fork', 'Plate to cover'],
-    cleanup: 1, skill: 1, tags: ['late-night', 'budget', 'under-15-min', 'kettle-only', 'exam-week'],
+    cleanup: 1, skill: 1, tags: ['late-night', 'budget', 'quick', 'kettle-only', 'exam-week'],
     ingredients: [
       { id: 'noodles', qty: 1 }, { id: 'egg', qty: 1 }, { id: 'water', qty: 400 },
       { id: 'chilli', qty: 1, note: 'chopped', optional: true }, { id: 'lemon', qty: 0.25, optional: true },
     ],
     steps: [
       { text: 'Boil the water in the kettle. Break the noodle cake into a deep mug or steel bowl.', sprite: 'kettle' },
-      { text: 'Pour boiling water over the noodles until just covered. Cover with a plate for 3 minutes.', tip: 'A plate on top keeps the heat in. This is the whole trick.' },
+      { text: 'Pour boiling water over the noodles until just covered. Cover with a plate for 3 minutes.', tip: 'A plate on top keeps the heat in.' },
       { text: 'Crack the egg into the middle, pour a little more boiling water around it, and cover again for 3 minutes.', sprite: 'egg' },
       { text: 'Drain most of the water, stir in the tastemaker, chilli and lemon.', sprite: 'lemon' },
     ],
@@ -22,7 +22,7 @@ export const RECIPES = [
   },
   {
     id: 'rice-cooker-pulao', title: 'One-Pot Rice Cooker Pulao', sprite: 'ricecooker', author: 'hamza', colour: '#fff1d6',
-    desc: 'Fluffy matar pulao that cooks itself while you finish your assignment.',
+    desc: 'Matar pulao made start to finish in the rice cooker.',
     meal: 'Lunch', prep: 10, cook: 25, servings: 2, appliances: ['ricecooker'], utensils: ['Measuring cup', 'Knife', 'Spoon'],
     cleanup: 2, skill: 2, tags: ['desi', 'one-pot', 'vegetarian', 'comfort'],
     ingredients: [
@@ -41,9 +41,9 @@ export const RECIPES = [
   },
   {
     id: 'cheese-toastie', title: 'Sandwich-Maker Cheese Toastie', sprite: 'cheese', author: 'zara', colour: '#fff4c2',
-    desc: 'Crispy, melty, golden. Ready faster than a delivery rider can find your hostel.',
+    desc: 'Crispy toast with melted cheese.',
     meal: 'Snack', prep: 3, cook: 4, servings: 1, appliances: ['sandwichmaker'], utensils: ['Knife', 'Plate'],
-    cleanup: 1, skill: 1, tags: ['vegetarian', 'under-15-min', 'budget', 'comfort'],
+    cleanup: 1, skill: 1, tags: ['vegetarian', 'quick', 'budget', 'comfort'],
     ingredients: [
       { id: 'bread', qty: 2 }, { id: 'cheese', qty: 2 }, { id: 'butter', qty: 0.5 },
       { id: 'tomato', qty: 0.5, note: 'thin slices', optional: true }, { id: 'redchilli', qty: 0.25, optional: true },
@@ -59,9 +59,9 @@ export const RECIPES = [
   },
   {
     id: 'doodh-patti', title: 'Kettle Doodh Patti Chai', sprite: 'tea', author: 'sana', colour: '#f3dcc0',
-    desc: 'Strong, milky chai without a stove. It fixes most problems.',
+    desc: 'Milky chai made in the kettle.',
     meal: 'Drink', prep: 1, cook: 5, servings: 1, appliances: ['kettle'], utensils: ['Mug', 'Strainer or tea bag'],
-    cleanup: 1, skill: 1, tags: ['vegetarian', 'under-15-min', 'kettle-only', 'exam-week', 'budget'],
+    cleanup: 1, skill: 1, tags: ['vegetarian', 'quick', 'kettle-only', 'exam-week', 'budget'],
     ingredients: [
       { id: 'milk', qty: 150 }, { id: 'tea', qty: 1.5 }, { id: 'sugar', qty: 2 }, { id: 'water', qty: 100 },
     ],
@@ -75,7 +75,7 @@ export const RECIPES = [
   },
   {
     id: 'banana-oats', title: 'Honey Banana Oats', sprite: 'oats', author: 'usman', colour: '#f6e7cf',
-    desc: 'Warm, filling breakfast before an 8am. High protein if you add peanut butter.',
+    desc: 'Quick oats with banana and honey.',
     meal: 'Breakfast', prep: 2, cook: 4, servings: 1, appliances: ['kettle'], utensils: ['Bowl', 'Spoon', 'Plate to cover'],
     cleanup: 1, skill: 1, tags: ['breakfast', 'vegetarian', 'kettle-only', 'high-protein', 'sweet'],
     ingredients: [
@@ -91,7 +91,7 @@ export const RECIPES = [
   },
   {
     id: 'chana-chaat', title: 'No-Cook Chana Chaat', sprite: 'chana', author: 'zara', colour: '#f9e2b8',
-    desc: 'Tangy, spicy, zero appliances. Perfect for iftar-style sharing with your corridor.',
+    desc: 'Tangy chickpea salad, no cooking.',
     meal: 'Snack', prep: 10, cook: 0, servings: 2, appliances: ['none'], utensils: ['Bowl', 'Knife', 'Spoon'],
     cleanup: 1, skill: 1, tags: ['no-cook', 'vegetarian', 'spicy', 'desi', 'high-protein'],
     ingredients: [
@@ -101,7 +101,7 @@ export const RECIPES = [
     ],
     steps: [
       { text: 'Drain and rinse the chickpeas.', sprite: 'chana' },
-      { text: 'Chop onion, tomato, cucumber and chilli as small as your patience allows.', sprite: 'onion' },
+      { text: 'Finely chop the onion, tomato, cucumber and chilli.', sprite: 'onion' },
       { text: 'Mix everything with lemon juice and chaat masala. Taste and add more masala.', sprite: 'lemon' },
     ],
     notes: 'Add a spoon of yogurt and some crushed biscuits on top for "dahi chana".',
@@ -109,9 +109,9 @@ export const RECIPES = [
   },
   {
     id: 'mug-cake', title: '2-Minute Chocolate Mug Cake', sprite: 'chocolate', author: 'ayesha', colour: '#ead2c5',
-    desc: 'A gooey chocolate cake in a mug. Dangerous to know about.',
+    desc: 'Soft chocolate cake from crushed biscuits.',
     meal: 'Dessert', prep: 3, cook: 2, servings: 1, appliances: ['microwave'], utensils: ['Large microwave-safe mug', 'Fork'],
-    cleanup: 1, skill: 1, tags: ['sweet', 'under-15-min', 'vegetarian', 'late-night'],
+    cleanup: 1, skill: 1, tags: ['sweet', 'quick', 'vegetarian', 'late-night'],
     ingredients: [
       { id: 'biscuits', qty: 1, note: 'crushed to powder' }, { id: 'milk', qty: 60 }, { id: 'chocolate', qty: 0.5 },
       { id: 'sugar', qty: 1, optional: true },
@@ -126,7 +126,7 @@ export const RECIPES = [
   },
   {
     id: 'rice-cooker-daal', title: 'Lazy Rice Cooker Daal', sprite: 'daal', author: 'hamza', colour: '#ffeeb0',
-    desc: 'Comforting masoor daal. Dump it in, press the button, walk away.',
+    desc: 'Simple masoor daal in the rice cooker.',
     meal: 'Dinner', prep: 5, cook: 30, servings: 2, appliances: ['ricecooker'], utensils: ['Spoon', 'Knife', 'Bowl'],
     cleanup: 2, skill: 1, tags: ['desi', 'vegetarian', 'one-pot', 'budget', 'comfort', 'high-protein'],
     ingredients: [
@@ -144,9 +144,9 @@ export const RECIPES = [
   },
   {
     id: 'egg-fried-rice', title: 'Egg Fried Rice (Pan)', sprite: 'pan', author: 'usman', colour: '#fff0c4',
-    desc: 'Uses leftover rice. Quick, filling and high in protein.',
+    desc: 'A good use for leftover rice.',
     meal: 'Dinner', prep: 5, cook: 10, servings: 1, appliances: ['pan'], utensils: ['Spatula', 'Knife', 'Plate'],
-    cleanup: 2, skill: 2, tags: ['high-protein', 'under-15-min', 'one-pot'],
+    cleanup: 2, skill: 2, tags: ['high-protein', 'quick', 'one-pot'],
     ingredients: [
       { id: 'rice', qty: 100, note: 'cooked & cold, about 1 bowl' }, { id: 'egg', qty: 2 }, { id: 'onion', qty: 0.5 },
       { id: 'soysauce', qty: 1 }, { id: 'oil', qty: 1 }, { id: 'peas', qty: 50, optional: true }, { id: 'salt', qty: 0.25 },
@@ -162,9 +162,9 @@ export const RECIPES = [
   },
   {
     id: 'pb-banana-toast', title: 'PB Banana Toast', sprite: 'peanutbutter', author: 'usman', colour: '#f3dcc0',
-    desc: 'Toasted in the sandwich maker, or just eaten as it is if you are in a rush.',
+    desc: 'Peanut butter and banana, toasted.',
     meal: 'Breakfast', prep: 2, cook: 3, servings: 1, appliances: ['sandwichmaker'], utensils: ['Knife'],
-    cleanup: 1, skill: 1, tags: ['breakfast', 'high-protein', 'sweet', 'under-15-min', 'vegetarian'],
+    cleanup: 1, skill: 1, tags: ['breakfast', 'high-protein', 'sweet', 'quick', 'vegetarian'],
     ingredients: [{ id: 'bread', qty: 2 }, { id: 'peanutbutter', qty: 1.5 }, { id: 'banana', qty: 1 }, { id: 'honey', qty: 0.5, optional: true }],
     steps: [
       { text: 'Spread peanut butter on both slices.', sprite: 'peanutbutter' },
@@ -175,7 +175,7 @@ export const RECIPES = [
   },
   {
     id: 'kettle-boiled-eggs', title: 'Kettle Boiled Eggs', sprite: 'egg', author: 'usman', colour: '#fdf3dc',
-    desc: 'Yes, you can boil eggs in a kettle. Protein on a budget.',
+    desc: 'Boiled eggs without a stove.',
     meal: 'Breakfast', prep: 1, cook: 12, servings: 1, appliances: ['kettle'], utensils: ['Spoon', 'Bowl of cold water'],
     cleanup: 1, skill: 1, tags: ['high-protein', 'budget', 'kettle-only', 'breakfast'],
     ingredients: [{ id: 'egg', qty: 2 }, { id: 'water', qty: 500 }, { id: 'salt', qty: 0.25 }, { id: 'redchilli', qty: 0.25, optional: true }],
@@ -189,7 +189,7 @@ export const RECIPES = [
   },
   {
     id: 'fruit-chaat', title: 'Corridor Fruit Chaat', sprite: 'apple', author: 'zara', colour: '#ffe0d6',
-    desc: 'Sweet, tangy and good for sharing. Everyone brings one fruit.',
+    desc: 'Chopped fruit with chaat masala.',
     meal: 'Snack', prep: 10, cook: 0, servings: 3, appliances: ['none'], utensils: ['Big bowl', 'Knife'],
     cleanup: 1, skill: 1, tags: ['no-cook', 'vegetarian', 'sweet', 'desi'],
     ingredients: [{ id: 'apple', qty: 2 }, { id: 'banana', qty: 2 }, { id: 'lemon', qty: 1 }, { id: 'chaatmasala', qty: 1 }, { id: 'sugar', qty: 2, optional: true }],
@@ -202,9 +202,9 @@ export const RECIPES = [
   },
   {
     id: 'chicken-mayo-sandwich', title: 'Chicken Tikka Toastie', sprite: 'drumstick', author: 'bilal', colour: '#ffe2c4',
-    desc: 'Shredded chicken, yogurt-chilli sauce and toasted bread. Café quality in your room.',
+    desc: 'Spicy chicken and yogurt, toasted.',
     meal: 'Lunch', prep: 5, cook: 4, servings: 1, appliances: ['sandwichmaker'], utensils: ['Bowl', 'Spoon', 'Knife'],
-    cleanup: 1, skill: 1, tags: ['high-protein', 'spicy', 'under-15-min'],
+    cleanup: 1, skill: 1, tags: ['high-protein', 'spicy', 'quick'],
     ingredients: [
       { id: 'bread', qty: 2 }, { id: 'chicken', qty: 80 }, { id: 'yogurt', qty: 30 }, { id: 'redchilli', qty: 0.5 },
       { id: 'salt', qty: 0.25 }, { id: 'cheese', qty: 1, optional: true }, { id: 'ketchup', qty: 1, optional: true },
@@ -218,7 +218,7 @@ export const RECIPES = [
   },
   {
     id: 'aloo-rice-cooker', title: 'Rice Cooker Masala Aloo', sprite: 'potato', author: 'hamza', colour: '#f7e3c3',
-    desc: 'Soft spiced potatoes. Eat with bread for a proper desi dinner.',
+    desc: 'Spiced potatoes, good with bread.',
     meal: 'Dinner', prep: 10, cook: 25, servings: 2, appliances: ['ricecooker'], utensils: ['Knife', 'Spoon'],
     cleanup: 2, skill: 2, tags: ['desi', 'vegetarian', 'comfort', 'spicy', 'budget'],
     ingredients: [
