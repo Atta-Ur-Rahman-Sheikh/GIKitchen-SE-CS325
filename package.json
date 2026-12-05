@@ -1,0 +1,19 @@
+{
+  "name": "gikitchen",
+  "private": true,
+  "version": "1.0.0",
+  "description": "GIKitchen: a cozy campus recipe community for GIKI hostelites (CS325 Group 11).",
+  "scripts": {
+    "setup": "npm install && npm install --prefix server && npm install --prefix client",
+    "db": "docker compose up -d --wait",
+    "db:stop": "docker compose stop",
+    "seed": "npm run seed --prefix server",
+    "dev": "concurrently -k -n api,web -c yellow,cyan \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "test": "npm test --prefix server",
+    "build": "npm run build --prefix client",
+    "start": "npm run build && npm start --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

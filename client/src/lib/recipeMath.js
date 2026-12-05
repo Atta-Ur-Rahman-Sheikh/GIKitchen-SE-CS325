@@ -85,7 +85,11 @@ export function avgRating(reviews) {
 }
 
 export function daysAgo(iso) {
-  const diff = Math.round((new Date() - new Date(iso)) / 86400000);
+  // Compare calendar days in local time ('2026-12-05' means that day here, not UTC midnight).
+  const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const now = new Date();
+  const diff = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(y, m - 1, d)) / 86400000);
   if (diff <= 0) return 'today';
   if (diff === 1) return 'yesterday';
   if (diff < 7) return `${diff} days ago`;

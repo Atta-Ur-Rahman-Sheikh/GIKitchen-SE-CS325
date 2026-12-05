@@ -8,6 +8,23 @@ import { ING } from '../data/ingredients.js';
 import { avgRating, costPerServing, effortIndex } from '../lib/recipeMath.js';
 
 const MEAT = new Set(['chicken']);
+const EFFORT = ['', 'Super easy', 'Easy', 'Medium', 'Takes effort', 'Project'];
+
+function ChoiceChip({ on, onClick, children }) {
+  return <button type="button" className={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={onClick}>{children}</button>;
+}
+
+function PixelRange({ label, value, min, max, step, onChange, show, ends }) {
+  const pct = ((value - min) / (max - min)) * 100;
+  return (
+    <label className="filter-box">
+      <div className="filter-box-head"><span>{label}</span><b>{show(value)}</b></div>
+      <input type="range" className="px-range" min={min} max={max} step={step} value={value}
+        onChange={(e) => onChange(+e.target.value)} style={{ '--pct': `${pct}%` }} aria-valuetext={show(value)} />
+      <div className="range-ends"><span>{ends[0]}</span><span>{ends[1]}</span></div>
+    </label>
+  );
+}
 
 export default function Explore() {
   const { recipes, reviews } = useStore();
@@ -21,6 +38,7 @@ export default function Explore() {
   const [veg, setVeg] = useState(false);
   const [sort, setSort] = useState('popular');
   const [showFilters, setShowFilters] = useState(false);
+  const [allTags, setAllTags] = useState(false);
   const tags = params.getAll('tag');
 
   const toggleTag = (t) => {
@@ -72,32 +90,58 @@ export default function Explore() {
             Filters{active ? ` (${active})` : ''}
           </button>
         </div>
-        <div className="tag-scroll" style={{ marginTop: 14 }}>
-          {TAGS.map((t) => (
-            <button key={t} className={`chip ${tags.includes(t) ? 'on' : ''}`} onClick={() => toggleTag(t)} aria-pressed={tags.includes(t)}>#{t}</button>
+        <div className="tag-wrap">
+          {TAGS.filter((t, i) => allTags || i < 7 || tags.includes(t)).map((t) => (
+            <button key={t} type="button" className={`chip ${tags.includes(t) ? 'on' : ''}`} onClick={() => toggleTag(t)} aria-pressed={tags.includes(t)}>#{t}</button>
           ))}
+          <button type="button" className="chip more-chip" onClick={() => setAllTags((v) => !v)} aria-expanded={allTags}>
+            {allTags ? 'Less' : `+${TAGS.length - 7} more`}
+          </button>
         </div>
         {showFilters && (
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 14, marginTop: 16 }}>
-          <label className="field"><span>Meal</span>
-            <select value={meal} onChange={(e) => setMeal(e.target.value)}><option value="">Any</option>{MEAL_TYPES.map((m) => <option key={m}>{m}</option>)}</select>
-          </label>
-          <label className="field"><span>Appliance</span>
-            <select value={appliance} onChange={(e) => setAppliance(e.target.value)}><option value="">Any</option>{APPLIANCES.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
-          </label>
-          <label className="field"><span>Max time: {maxTime} min</span>
-            <input type="range" min={5} max={60} step={5} value={maxTime} onChange={(e) => setMaxTime(+e.target.value)} style={{ width: '100%' }} />
-          </label>
-          <label className="field"><span>Max effort: {maxEffort}/5</span>
-            <input type="range" min={1} max={5} value={maxEffort} onChange={(e) => setMaxEffort(+e.target.value)} style={{ width: '100%' }} />
-          </label>
-          <label className="field"><span>Budget: ≤ Rs {maxCost}/serving</span>
-            <input type="range" min={50} max={400} step={10} value={maxCost} onChange={(e) => setMaxCost(+e.target.value)} style={{ width: '100%' }} />
-          </label>
-          <label className="field row" style={{ gap: 8, alignSelf: 'center' }}>
-            <input type="checkbox" checked={veg} onChange={(e) => setVeg(e.target.checked)} /> Vegetarian
-          </label>
-        </div>
+          <div className="filter-panel">
+            <div className="filter-row">
+              <span className="filter-label">Meal</span>
+              <div className="chips">
+                <ChoiceChip on={!meal} onClick={() => setMeal('')}>Any</ChoiceChip>
+                {MEAL_TYPES.map((m) => <ChoiceChip key={m} on={meal === m} onClick={() => setMeal(meal === m ? '' : m)}>{m}</ChoiceChip>)}
+              </div>
+            </div>
+            <div className="filter-row">
+              <span className="filter-label">Appliance</span>
+              <div className="chips">
+                <ChoiceChip on={!appliance} onClick={() => setAppliance('')}>Any</ChoiceChip>
+                {APPLIANCES.map((ap) => (
+                  <ChoiceChip key={ap.id} on={appliance === ap.id} onClick={() => setAppliance(appliance === ap.id ? '' : ap.id)}>
+                    <Sprite name={ap.sprite} size={18} /> {ap.id === 'none' ? 'None' : ap.name}
+                  </ChoiceChip>
+                ))}
+              </div>
+            </div>
+
+            <div className="filter-boxes">
+              <PixelRange label="Time" value={maxTime} min={5} max={60} step={5} onChange={setMaxTime}
+                show={(v) => (v >= 60 ? 'Any' : `≤ ${v} min`)} ends={['5 min', '60+']} />
+              <PixelRange label="Budget" value={maxCost} min={50} max={400} step={10} onChange={setMaxCost}
+                show={(v) => (v >= 400 ? 'Any' : `≤ Rs ${v}`)} ends={['Rs 50', 'Rs 400+']} />
+              <div className="filter-box">
+                <div className="filter-box-head"><span>Effort</span><b>{maxEffort >= 5 ? 'Any' : `Up to ${EFFORT[maxEffort]}`}</b></div>
+                <div className="effort-pick" role="radiogroup" aria-label="Maximum effort">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button key={n} type="button" role="radio" aria-checked={maxEffort === n} title={EFFORT[n]}
+                      className={n <= maxEffort ? 'lit' : ''} onClick={() => setMaxEffort(n)}>
+                      <Sprite name="flame" size={22} />
+                    </button>
+                  ))}
+                </div>
+                <div className="range-ends"><span>Easy</span><span>Project</span></div>
+              </div>
+            </div>
+
+            <div>
+              <ChoiceChip on={veg} onClick={() => setVeg((v) => !v)}><Sprite name="leaf" size={18} /> Vegetarian only</ChoiceChip>
+            </div>
+          </div>
         )}
         {(active > 0 || tags.length > 0 || q) && (
           <div className="row between" style={{ marginTop: 10 }}>
