@@ -16,9 +16,11 @@ export async function optionalAuth(req, res, next) {
   if (!token) return next();
   try {
     const payload = jwt.verify(token, config.jwtSecret);
-    const { rows } = await query(`SELECT ${SELF_USER} FROM users WHERE id = $1`, [payload.sub]);
+    const { rows } = await query(`SELECT ${SELF_USER}, suspended FROM users WHERE id = $1`, [payload.sub]);
     if (!rows[0]) return next(unauthorized('Your account no longer exists. Please log in again.'));
-    req.user = rows[0];
+    if (rows[0].suspended) return next(unauthorized('This account has been suspended. Contact the GIKitchen team.'));
+    const { suspended: _, ...user } = rows[0];
+    req.user = user;
     return next();
   } catch (err) {
     if (err.name === 'TokenExpiredError' || err.name === 'JsonWebTokenError') {
@@ -33,8 +35,17 @@ export function requireAuth(req, res, next) {
   return next();
 }
 
+export const isStaff = (user) => user?.role === 'moderator' || user?.role === 'admin';
+
+/** Moderators and admins. */
 export function requireModerator(req, res, next) {
   if (!req.user) return next(unauthorized());
-  if (req.user.role !== 'moderator') return next(forbidden('Only moderators can do that.'));
+  if (!isStaff(req.user)) return next(forbidden('Only moderators can do that.'));
+  return next();
+}
+
+export function requireAdmin(req, res, next) {
+  if (!req.user) return next(unauthorized());
+  if (req.user.role !== 'admin') return next(forbidden('Only admins can do that.'));
   return next();
 }

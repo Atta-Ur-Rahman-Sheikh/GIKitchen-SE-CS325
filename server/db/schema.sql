@@ -1,7 +1,8 @@
--- GIKitchen database schema (PostgreSQL 16).
+-- GIKitchen database schema (PostgreSQL 16): the original tables. Later changes are in migrations.js.
 -- Running this file drops and recreates every table, so only use it via `npm run seed`.
 
-DROP TABLE IF EXISTS reports, made_it, notes, favourites, user_appliances, pantry,
+DROP TABLE IF EXISTS schema_migrations, settings, daily_visits, user_activity,
+  reports, made_it, notes, favourites, user_appliances, pantry,
   answers, questions, reviews, recipe_steps, recipe_ingredients, recipes,
   prices, shops, ingredients, users CASCADE;
 
@@ -36,7 +37,7 @@ CREATE TABLE users (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Reference data (names live in the shared client data files; the ids keep foreign keys honest).
+-- Reference data. More columns are added in migrations.js.
 CREATE TABLE ingredients (
   id   TEXT PRIMARY KEY,
   name TEXT NOT NULL

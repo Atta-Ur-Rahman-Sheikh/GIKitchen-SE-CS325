@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { APPLIANCE, CHALLENGE } from '../data/meta.js';
-import { ING, applyPrices } from '../data/ingredients.js';
+import {
+  ANNOUNCEMENT, APPLIANCE, CATEGORIES, CHALLENGE, HOSTELS, MEAL_TYPES, TAGS,
+} from '../data/meta.js';
+import { ING, applyCatalog } from '../data/ingredients.js';
 import { api, setUnauthorizedHandler, tokenStore } from '../lib/api.js';
 
 // App state, loaded from the GIKitchen API. Guests can still browse and keep a pantry on this device;
@@ -23,6 +25,8 @@ function loadGuest() {
     return GUEST_DEFAULT;
   }
 }
+
+const LISTS = { TAGS, MEAL_TYPES, HOSTELS, CATEGORIES, CHALLENGE, ANNOUNCEMENT };
 
 const toggleIn = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
@@ -61,7 +65,7 @@ export function StoreProvider({ children }) {
         }
       }
       if (mine !== reqId.current) return;
-      applyPrices(next.prices);
+      applyCatalog(next.catalog, LISTS);
       hasData.current = true;
       setData(next);
       setStatus('ready');
@@ -151,8 +155,25 @@ export function StoreProvider({ children }) {
       },
 
       addReview: async (recipeId, review) => {
-        await api(`/recipes/${encodeURIComponent(recipeId)}/reviews`, { method: 'POST', body: review });
+        const res = await api(`/recipes/${encodeURIComponent(recipeId)}/reviews`, { method: 'POST', body: review });
         await refresh();
+        return res;
+      },
+      deleteReview: async (id) => { await api(`/recipes/reviews/${id}`, { method: 'DELETE' }); await refresh(); },
+      deleteQuestion: async (id) => { await api(`/recipes/questions/${id}`, { method: 'DELETE' }); await refresh(); },
+      deleteAnswer: async (id) => { await api(`/recipes/answers/${id}`, { method: 'DELETE' }); await refresh(); },
+
+      /** Add an ingredient that isn't listed yet. Returns it once the catalog has reloaded. */
+      addIngredient: async (fields) => {
+        const { ingredient } = await api('/catalog/ingredients', { method: 'POST', body: fields });
+        await refresh();
+        return ING[ingredient.id] || ingredient;
+      },
+      /** Moderator/admin calls that change shared data, followed by a reload. */
+      staff: async (path, opts) => {
+        const res = await api(path, opts);
+        await refresh();
+        return res;
       },
       addQuestion: async (recipeId, text) => {
         await api(`/recipes/${encodeURIComponent(recipeId)}/questions`, { method: 'POST', body: { text } });
@@ -161,6 +182,11 @@ export function StoreProvider({ children }) {
       addAnswer: async (questionId, text) => {
         await api(`/recipes/questions/${questionId}/answers`, { method: 'POST', body: { text } });
         await refresh();
+      },
+      updateRecipe: async (id, recipe) => {
+        const { recipe: saved } = await api(`/recipes/${encodeURIComponent(id)}`, { method: 'PUT', body: recipe });
+        await refresh();
+        return saved;
       },
       submitRecipe: async (recipe) => {
         const { recipe: saved } = await api('/recipes', { method: 'POST', body: recipe });
@@ -203,6 +229,15 @@ export function StoreProvider({ children }) {
         tokenStore.set(null);
         await refresh();
       },
+      changePassword: async (current, next) => {
+        await api('/auth/password', { method: 'PATCH', body: { current, next } });
+      },
+      deleteAccount: async (password) => {
+        await api('/auth/me', { method: 'DELETE', body: { password } });
+        Object.values(timers.current).forEach(clearTimeout);
+        tokenStore.set(null);
+        await refresh();
+      },
       updateProfile: async (patch) => {
         const { user } = await api('/auth/me', { method: 'PATCH', body: patch });
         setData((d) => ({ ...d, me: user, users: { ...d.users, [user.id]: { ...d.users[user.id], ...user } } }));
@@ -221,7 +256,8 @@ export function StoreProvider({ children }) {
     const appliances = me ? mine?.appliances || [] : guest.appliances;
     const madeIt = mine?.madeIt || [];
     const submitted = me ? all.filter((r) => r.author === me.id) : [];
-    const queue = me?.role === 'moderator' ? all.filter((r) => r.status === 'pending') : [];
+    const isMod = me?.role === 'moderator' || me?.role === 'admin';
+    const queue = isMod ? all.filter((r) => r.status === 'pending') : [];
     const byId = Object.fromEntries(all.map((r) => [r.id, r]));
     const badges = {
       first: madeIt.length > 0,
@@ -233,7 +269,9 @@ export function StoreProvider({ children }) {
     };
     return {
       me,
-      isMod: me?.role === 'moderator',
+      isMod,
+      isAdmin: me?.role === 'admin',
+      catalog: data?.catalog,
       users,
       userOf,
       allRecipes: all,

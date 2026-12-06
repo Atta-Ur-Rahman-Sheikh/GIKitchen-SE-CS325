@@ -12,6 +12,7 @@ import AddRecipe from './pages/AddRecipe.jsx';
 import Guide from './pages/Guide.jsx';
 import Profile from './pages/Profile.jsx';
 import Moderate from './pages/Moderate.jsx';
+import Admin from './pages/Admin.jsx';
 import Login from './pages/Login.jsx';
 
 const NAV = [
@@ -34,7 +35,7 @@ function Footer() {
   const links = [
     { to: '/add', label: 'Share a recipe', sprite: 'sparkle' },
     { to: '/guide', label: 'Campus shops', sprite: 'shop' },
-    ...(isMod ? [{ to: '/moderate', label: 'Moderation', sprite: 'chefhat', count: waiting }] : []),
+    ...(isMod ? [{ to: '/admin', label: 'Admin', sprite: 'chefhat', count: waiting }] : []),
   ];
   return (
     <footer className="foot">
@@ -105,10 +106,12 @@ export default function App() {
             <Route path="/pantry" element={<Pantry />} />
             <Route path="/explore" element={<Explore />} />
             <Route path="/recipe/:id" element={<RecipePage />} />
+            <Route path="/recipe/:id/edit" element={<AddRecipe />} />
             <Route path="/add" element={<AddRecipe />} />
             <Route path="/guide" element={<Guide />} />
             <Route path="/me" element={<Profile />} />
             <Route path="/moderate" element={<Moderate />} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="/login" element={<Login />} />
             <Route path="*" element={
               <div className="empty pixel">

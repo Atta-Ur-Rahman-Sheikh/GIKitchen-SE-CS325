@@ -13,7 +13,9 @@
     "build": "npm run build --prefix client",
     "start": "npm run build && npm start --prefix server",
     "seed:prod": "npm run seed:prod --prefix server",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "migrate": "npm run migrate --prefix server",
+    "migrate:prod": "npm run migrate:prod --prefix server"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",

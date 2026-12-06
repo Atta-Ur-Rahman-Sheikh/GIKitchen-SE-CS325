@@ -2,9 +2,9 @@ import { Link } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
 import { Avatar, RatingPill, RecipeCard } from '../components/ui.jsx';
 import { useStore } from '../state/store.jsx';
-import { CHALLENGE } from '../data/meta.js';
+import { ANNOUNCEMENT, CHALLENGE } from '../data/meta.js';
 import { isPhoto } from '../lib/api.js';
-import { avgRating, daysAgo, rankMatches } from '../lib/recipeMath.js';
+import { avgRating, campusToday, daysAgo, rankMatches } from '../lib/recipeMath.js';
 
 // Sprites have empty rows at the bottom; pull them down so they sit on surfaces.
 function Prop({ name, size, gap = 2, className = '' }) {
@@ -60,6 +60,9 @@ export default function Home() {
 
   return (
     <>
+      {ANNOUNCEMENT.active && ANNOUNCEMENT.text && (
+        <div className="announce pixel" role="status"><Sprite name="sparkle" size={24} /> <span>{ANNOUNCEMENT.text}</span></div>
+      )}
       <section className="hero pixel">
         <div>
           <h1>What's cooking in your room?</h1>
@@ -82,6 +85,7 @@ export default function Home() {
         </section>
       )}
 
+      {CHALLENGE.active && (!CHALLENGE.ends || CHALLENGE.ends >= campusToday()) && (
       <Link to={`/explore?tag=${CHALLENGE.tag}`} className="banner pixel" style={{ textDecoration: 'none' }}>
         <Sprite name={CHALLENGE.sprite} size={56} className="float" />
         <div className="grow">
@@ -90,6 +94,7 @@ export default function Home() {
         </div>
         <span className="btn green sm">Join →</span>
       </Link>
+      )}
 
       <section className="section">
         <div className="section-title"><h2>Made this week</h2></div>

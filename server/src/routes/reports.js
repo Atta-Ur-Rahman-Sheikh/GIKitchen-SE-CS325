@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth, requireModerator } from '../auth.js';
 import { query, tx } from '../db.js';
 import { ah, badRequest, notFound } from '../errors.js';
+import { assertIngredients, assertShop } from '../catalog.js';
 import { reportSchema, resolveReportSchema } from '../validate.js';
 
 const router = Router();
@@ -13,6 +14,8 @@ router.post('/', requireAuth, ah(async (req, res) => {
     if (!rowCount) throw notFound('Recipe not found.');
     await query("INSERT INTO reports (user_id, kind, recipe_id, text) VALUES ($1,'error',$2,$3)", [req.user.id, body.target, body.text]);
   } else {
+    await assertIngredients([body.target], 'target');
+    await assertShop(body.shop);
     await query(
       "INSERT INTO reports (user_id, kind, ingredient_id, shop_id, price, in_stock) VALUES ($1,'availability',$2,$3,$4,$5)",
       [req.user.id, body.target, body.shop, body.price, body.inStock],

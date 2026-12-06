@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
 import { useStore } from '../state/store.jsx';
 import { ING, SHOP } from '../data/ingredients.js';
 import { APPLIANCE } from '../data/meta.js';
 import { daysAgo, formatQty } from '../lib/recipeMath.js';
-import { LoginPrompt, RecipeArt } from '../components/ui.jsx';
+import { RecipeArt } from '../components/ui.jsx';
 
-function QueueItem({ r }) {
+export function QueueItem({ r }) {
   const { moderate, notify, userOf } = useStore();
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
@@ -61,7 +61,7 @@ function QueueItem({ r }) {
   );
 }
 
-function ReportRow({ rp }) {
+export function ReportRow({ rp }) {
   const { resolveReport, notify, userOf } = useStore();
   const [busy, setBusy] = useState('');
   const ing = ING[rp.target];
@@ -101,49 +101,7 @@ function ReportRow({ rp }) {
   );
 }
 
+// Moderation now lives on the admin page.
 export default function Moderate() {
-  const { me, isMod, queue, reports } = useStore();
-  const [showDone, setShowDone] = useState(false);
-
-  if (!me) return <LoginPrompt title="Moderators only">Log in with a moderator account to review recipes.</LoginPrompt>;
-  if (!isMod) {
-    return (
-      <div className="empty pixel">
-        <Sprite name="chefhat" size={72} />
-        <h2>Moderators only</h2>
-        <p className="muted">This page is for the GIKitchen moderation team.</p>
-        <Link className="btn" to="/">Back to the kitchen</Link>
-      </div>
-    );
-  }
-
-  const open = reports.filter((r) => r.status === 'open');
-  const shown = showDone ? reports : open;
-
-  return (
-    <>
-      <div className="page-head"><Sprite name="chefhat" size={44} /><h1>Moderation</h1></div>
-
-      <section className="section">
-        <h2>Waiting ({queue.length})</h2>
-        {queue.length === 0 && <div className="empty pixel"><Sprite name="sparkle" size={60} /><p className="muted">All caught up.</p></div>}
-        <div className="stack">{queue.map((r) => <QueueItem key={r.id} r={r} />)}</div>
-      </section>
-
-      <section className="section">
-        <div className="section-title">
-          <h2>Reports ({open.length})</h2>
-          {reports.length > open.length && <button className="text-btn" onClick={() => setShowDone((v) => !v)}>{showDone ? 'Hide handled' : 'Show handled'}</button>}
-        </div>
-        {shown.length === 0 ? <p className="muted">No open reports.</p> : (
-          <div className="table-wrap">
-            <table className="table pixel-flat">
-              <thead><tr><th>Type</th><th>Item</th><th>Details</th><th /></tr></thead>
-              <tbody>{shown.map((rp) => <ReportRow key={rp.id} rp={rp} />)}</tbody>
-            </table>
-          </div>
-        )}
-      </section>
-    </>
-  );
+  return <Navigate to="/admin?tab=queue" replace />;
 }

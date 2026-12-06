@@ -2,11 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
 import { useStore } from '../state/store.jsx';
-
-export const HOSTELS = [
-  'Hostel 1', 'Hostel 2', 'Hostel 3', 'Hostel 4', 'Hostel 5', 'Hostel 6', 'Hostel 7',
-  'Hostel 8', 'Hostel 9', 'Hostel 10', 'Hostel 11', 'Hostel 12', 'Girls Hostel', 'Day scholar',
-];
+import { HOSTELS } from '../data/meta.js';
 
 const GIKI = /^[^\s@]+@giki\.edu\.pk$/i;
 

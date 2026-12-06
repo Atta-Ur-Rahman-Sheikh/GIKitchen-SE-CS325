@@ -5,7 +5,7 @@ import { Avatar, ConfirmDialog, LoginPrompt, Modal, RecipeArt, RecipeCard } from
 import { useStore } from '../state/store.jsx';
 import { APPLIANCE, BADGES } from '../data/meta.js';
 import { ING } from '../data/ingredients.js';
-import { HOSTELS } from './Login.jsx';
+import { HOSTELS } from '../data/meta.js';
 
 const STATUS = {
   pending: { label: 'Waiting for review', cls: 'butter' },
@@ -17,7 +17,7 @@ const COLOURS = ['#ffd35c', '#f4a3a8', '#cfe8f5', '#d8f0d0', '#e6dcf5', '#ffd9c7
 
 function EditProfile({ me, onClose }) {
   const { updateProfile, notify } = useStore();
-  const [f, setF] = useState({ name: me.name, hostel: me.hostel || HOSTELS[0], bio: me.bio || '', sprite: me.sprite, colour: me.colour });
+  const [f, setF] = useState({ name: me.name, hostel: HOSTELS.includes(me.hostel) ? me.hostel : HOSTELS[0], bio: me.bio || '', sprite: me.sprite, colour: me.colour });
   const [err, setErr] = useState({ msg: '', fields: {} });
   const [busy, setBusy] = useState(false);
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
@@ -77,12 +77,86 @@ function EditProfile({ me, onClose }) {
   );
 }
 
+function AccountSettings({ onClose }) {
+  const { changePassword, deleteAccount, notify } = useStore();
+  const navigate = useNavigate();
+  const [pw, setPw] = useState({ current: '', next: '', again: '' });
+  const [del, setDel] = useState('');
+  const [err, setErr] = useState({});
+  const [busy, setBusy] = useState('');
+  const [confirming, setConfirming] = useState(false);
+
+  const savePassword = async (e) => {
+    e.preventDefault();
+    const fe = {};
+    if (!pw.current) fe.current = 'Enter your current password.';
+    if (pw.next.length < 8) fe.next = 'Use at least 8 characters.';
+    else if (pw.next !== pw.again) fe.again = "The two don't match.";
+    setErr(fe);
+    if (Object.keys(fe).length) return;
+    setBusy('pw');
+    try {
+      await changePassword(pw.current, pw.next);
+      setPw({ current: '', next: '', again: '' });
+      notify('Password changed', 'sparkle');
+    } catch (ex) { setErr({ pw: ex.message, ...(ex.fields || {}) }); } finally { setBusy(''); }
+  };
+
+  const removeAccount = async () => {
+    setBusy('del');
+    try {
+      await deleteAccount(del);
+      notify('Your account was deleted. Take care!', 'heart');
+      navigate('/');
+    } catch (ex) { setErr({ del: ex.message }); setConfirming(false); setBusy(''); }
+  };
+  const E = ({ k }) => (err[k] ? <span className="field-error"><Sprite name="tomato" size={14} /> {err[k]}</span> : null);
+
+  return (
+    <Modal label="Account" onClose={onClose}>
+      <h2>Account</h2>
+      <form onSubmit={savePassword} noValidate>
+        <h3 style={{ marginBottom: 6 }}>Change password</h3>
+        {err.pw && <div className="auth-error" role="alert"><Sprite name="tomato" size={20} /> {err.pw}</div>}
+        <label className="field"><span>Current password</span>
+          <input type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} className={err.current ? 'invalid' : undefined} /><E k="current" />
+        </label>
+        <div className="grid two-fields">
+          <label className="field"><span>New password</span>
+            <input type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} className={err.next ? 'invalid' : undefined} /><E k="next" />
+          </label>
+          <label className="field"><span>Type it again</span>
+            <input type="password" autoComplete="new-password" value={pw.again} onChange={(e) => setPw({ ...pw, again: e.target.value })} className={err.again ? 'invalid' : undefined} /><E k="again" />
+          </label>
+        </div>
+        <div className="row" style={{ justifyContent: 'flex-end' }}>
+          <button className="btn" disabled={busy === 'pw'}>{busy === 'pw' ? 'Saving…' : 'Change password'}</button>
+        </div>
+      </form>
+      <div className="soft-fieldset danger-zone">
+        <h3 style={{ marginBottom: 4 }}>Delete account</h3>
+        <p className="small muted" style={{ marginTop: 0 }}>Your recipes, reviews, questions and photos are removed for good.</p>
+        <label className="field"><span>Your password</span>
+          <input type="password" autoComplete="current-password" value={del} onChange={(e) => { setDel(e.target.value); setErr({ ...err, del: '' }); }} className={err.del ? 'invalid' : undefined} /><E k="del" />
+        </label>
+        <button type="button" className="btn white danger" disabled={!del} onClick={() => setConfirming(true)}><Sprite name="trash" size={18} /> Delete my account</button>
+      </div>
+      {confirming && (
+        <ConfirmDialog title="Delete your account?" confirmLabel="Delete account" busy={busy === 'del'} onCancel={() => busy !== 'del' && setConfirming(false)} onConfirm={removeAccount}>
+          <p>Everything you posted on GIKitchen goes with it. This can't be undone.</p>
+        </ConfirmDialog>
+      )}
+    </Modal>
+  );
+}
+
 export default function Profile() {
-  const { me, isMod, recipes, favourites, submitted, pantry, appliances, badges, madeIt, reviews, notify, deleteRecipe, logout } = useStore();
+  const { me, isMod, isAdmin, recipes, favourites, submitted, pantry, appliances, badges, madeIt, reviews, notify, deleteRecipe, logout } = useStore();
   const navigate = useNavigate();
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [account, setAccount] = useState(false);
   const [tab, setTab] = useState('favs');
 
   if (!me) {
@@ -117,12 +191,13 @@ export default function Profile() {
           {me.bio && <p style={{ margin: '6px 0 0' }}>{me.bio}</p>}
           <div className="row" style={{ marginTop: 10, gap: 8 }}>
             <span className="tag butter">Chef level {level}</span>
-            {isMod && <span className="tag mint">Moderator</span>}
+            {isMod && <span className="tag mint">{isAdmin ? 'Admin' : 'Moderator'}</span>}
           </div>
         </div>
         <div className="row profile-actions">
           <button type="button" className="btn white sm" onClick={() => setEditing(true)}>Edit profile</button>
-          {isMod && <Link to="/moderate" className="btn sm">Moderation</Link>}
+          <button type="button" className="btn white sm" onClick={() => setAccount(true)}>Account</button>
+          {isMod && <Link to="/admin" className="btn sm">Admin</Link>}
           <button type="button" className="text-btn" onClick={async () => { await logout(); notify('Logged out', 'chefhat'); navigate('/'); }}>Log out</button>
         </div>
       </section>
@@ -151,6 +226,7 @@ export default function Profile() {
                   <span className={`tag ${STATUS[r.status].cls}`}>{STATUS[r.status].label}</span>
                   <div className="row" style={{ gap: 6 }}>
                     <Link className="btn sm white" to={`/recipe/${r.id}`}>View</Link>
+                    <Link className="btn sm white" to={`/recipe/${r.id}/edit`}>Edit</Link>
                     <button type="button" className="btn sm white danger" onClick={() => setToDelete(r)} aria-label={`Delete ${r.title}`}><Sprite name="trash" size={16} /> Delete</button>
                   </div>
                 </div>
@@ -191,6 +267,7 @@ export default function Profile() {
         </ConfirmDialog>
       )}
       {editing && <EditProfile me={me} onClose={() => setEditing(false)} />}
+      {account && <AccountSettings onClose={() => setAccount(false)} />}
     </>
   );
 }
