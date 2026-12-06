@@ -1,10 +1,15 @@
+// Node entry point (local development, or any Node host).
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { config } from './config.js';
-import { pool } from './db.js';
+import { query } from './db.js';
+import { uploadDir } from './images.js';
 
-const app = createApp();
+const dist = fileURLToPath(new URL('../../client/dist/', import.meta.url));
+const app = createApp({ serveFiles: { uploads: await uploadDir(), dist: existsSync(dist) ? dist : null } });
 
-pool.query('SELECT 1')
+query('SELECT 1')
   .then(() => console.log('Connected to PostgreSQL.'))
   .catch((err) => console.warn(`Can't reach the database yet (${err.code || err.message}). Start it with: npm run db`));
 

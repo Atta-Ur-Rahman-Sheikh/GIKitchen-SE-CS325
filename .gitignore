@@ -8,3 +8,7 @@ dist/
 # User photos uploaded to the local API
 server/uploads/*
 !server/uploads/.gitkeep
+
+# Cloudflare local secrets and build output
+.dev.vars
+.wrangler/

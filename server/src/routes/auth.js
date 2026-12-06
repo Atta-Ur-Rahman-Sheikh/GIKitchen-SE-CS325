@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { randomBytes } from 'node:crypto';
-import { checkPassword, hashPassword, requireAuth, SELF_USER, signToken } from '../auth.js';
-import { config } from '../config.js';
+import { requireAuth, SELF_USER, signToken } from '../auth.js';
+import { clientKey, config } from '../config.js';
 import { query, tx } from '../db.js';
 import { ah, HttpError } from '../errors.js';
 import { APPLIANCE, ING } from '../shared.js';
@@ -10,6 +10,7 @@ import { loginSchema, profileSchema, signupSchema } from '../validate.js';
 
 const router = Router();
 const limiter = rateLimit({
+  keyGenerator: clientKey, validate: false,
   windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false,
   skip: () => config.isTest,
   message: { error: 'Too many attempts. Please wait a few minutes and try again.' },
@@ -39,8 +40,8 @@ router.post('/signup', limiter, ah(async (req, res) => {
     const handle = await uniqueHandle(client, body.email);
     const { rows: [u] } = await client.query(
       `INSERT INTO users (id, email, password_hash, name, handle, hostel, sprite, colour)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING ${SELF_USER}`,
-      [id, body.email, await hashPassword(body.password), body.name, handle, body.hostel, pick(AVATARS), pick(COLOURS)],
+       VALUES ($1,$2,hash_password($3),$4,$5,$6,$7,$8) RETURNING ${SELF_USER}`,
+      [id, body.email, body.password, body.name, handle, body.hostel, pick(AVATARS), pick(COLOURS)],
     );
     // Carry over what they set up as a guest.
     for (const ing of new Set((body.pantry || []).filter((x) => ING[x]))) {
@@ -56,11 +57,10 @@ router.post('/signup', limiter, ah(async (req, res) => {
 
 router.post('/login', limiter, ah(async (req, res) => {
   const { email, password } = loginSchema.parse(req.body);
-  const { rows: [row] } = await query(`SELECT ${SELF_USER}, password_hash FROM users WHERE email = $1`, [email]);
-  if (!row || !(await checkPassword(password, row.password_hash))) {
-    throw new HttpError(401, 'That email and password don’t match.');
-  }
-  const { password_hash: _, ...user } = row;
+  const { rows: [user] } = await query(
+    `SELECT ${SELF_USER} FROM users WHERE email = $1 AND password_matches($2, password_hash)`, [email, password],
+  );
+  if (!user) throw new HttpError(401, 'That email and password don’t match.');
   res.json({ token: signToken(user), user });
 }));
 

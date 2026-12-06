@@ -5,6 +5,23 @@ DROP TABLE IF EXISTS reports, made_it, notes, favourites, user_appliances, pantr
   answers, questions, reviews, recipe_steps, recipe_ingredients, recipes,
   prices, shops, ingredients, users CASCADE;
 
+-- Passwords are hashed with bcrypt inside the database (pgcrypto), which keeps that slow work off the web server.
+-- On Supabase pgcrypto lives in the "extensions" schema, hence the search_path.
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE OR REPLACE FUNCTION hash_password(pw TEXT) RETURNS TEXT
+  LANGUAGE sql VOLATILE SET search_path = public, extensions
+  AS $$ SELECT crypt(pw, gen_salt('bf', 10)) $$;
+
+CREATE OR REPLACE FUNCTION password_matches(pw TEXT, hash TEXT) RETURNS BOOLEAN
+  LANGUAGE sql STABLE SET search_path = public, extensions
+  AS $$ SELECT hash = crypt(pw, hash) $$;
+
+-- "Today" on campus, whatever timezone the database server runs in.
+CREATE OR REPLACE FUNCTION campus_today() RETURNS DATE
+  LANGUAGE sql STABLE
+  AS $$ SELECT (now() AT TIME ZONE 'Asia/Karachi')::date $$;
+
 CREATE TABLE users (
   id            TEXT PRIMARY KEY,
   email         TEXT NOT NULL UNIQUE,
@@ -36,7 +53,7 @@ CREATE TABLE prices (
   shop_id       TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
   price         INTEGER NOT NULL CHECK (price >= 0),
   in_stock      BOOLEAN NOT NULL DEFAULT TRUE,
-  confirmed     DATE NOT NULL DEFAULT CURRENT_DATE,
+  confirmed     DATE NOT NULL DEFAULT campus_today(),
   PRIMARY KEY (ingredient_id, shop_id)
 );
 
@@ -60,7 +77,7 @@ CREATE TABLE recipes (
   notes       TEXT NOT NULL DEFAULT '',
   status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
   reason      TEXT,
-  created_at  DATE NOT NULL DEFAULT CURRENT_DATE
+  created_at  DATE NOT NULL DEFAULT campus_today()
 );
 CREATE INDEX recipes_status_idx ON recipes(status);
 CREATE INDEX recipes_author_idx ON recipes(author_id);
@@ -93,7 +110,7 @@ CREATE TABLE reviews (
   text       TEXT NOT NULL DEFAULT '',
   made_it    BOOLEAN NOT NULL DEFAULT FALSE,
   photo      TEXT,
-  created_at DATE NOT NULL DEFAULT CURRENT_DATE
+  created_at DATE NOT NULL DEFAULT campus_today()
 );
 CREATE INDEX reviews_recipe_idx ON reviews(recipe_id);
 
@@ -102,7 +119,7 @@ CREATE TABLE questions (
   recipe_id  TEXT NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
   user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   text       TEXT NOT NULL,
-  created_at DATE NOT NULL DEFAULT CURRENT_DATE
+  created_at DATE NOT NULL DEFAULT campus_today()
 );
 
 CREATE TABLE answers (
@@ -110,7 +127,7 @@ CREATE TABLE answers (
   question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
   user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   text        TEXT NOT NULL,
-  created_at  DATE NOT NULL DEFAULT CURRENT_DATE
+  created_at  DATE NOT NULL DEFAULT campus_today()
 );
 
 -- Per-user kitchen (F1, F2)
@@ -142,7 +159,7 @@ CREATE TABLE notes (
 CREATE TABLE made_it (
   user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   recipe_id  TEXT NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
-  created_at DATE NOT NULL DEFAULT CURRENT_DATE,
+  created_at DATE NOT NULL DEFAULT campus_today(),
   PRIMARY KEY (user_id, recipe_id)
 );
 
@@ -158,6 +175,17 @@ CREATE TABLE reports (
   in_stock      BOOLEAN,
   text          TEXT,
   status        TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'applied', 'dismissed')),
-  created_at    DATE NOT NULL DEFAULT CURRENT_DATE,
+  created_at    DATE NOT NULL DEFAULT campus_today(),
   CHECK ((kind = 'error' AND recipe_id IS NOT NULL) OR (kind = 'availability' AND ingredient_id IS NOT NULL AND shop_id IS NOT NULL))
 );
+
+-- Only the API talks to these tables. Row level security with no policies blocks Supabase's
+-- public REST API from reading them; the API connects as the table owner, which is unaffected.
+DO $$
+DECLARE t TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['users','ingredients','shops','prices','recipes','recipe_ingredients','recipe_steps',
+    'reviews','questions','answers','pantry','user_appliances','favourites','notes','made_it','reports'] LOOP
+    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
+  END LOOP;
+END $$;

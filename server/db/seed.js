@@ -1,8 +1,8 @@
 // Rebuilds the database from schema.sql and loads the sample data.
 // Usage: npm run seed   (dev DB)   |   NODE_ENV=test npm run seed   (test DB)
 import { readFile } from 'node:fs/promises';
-import bcrypt from 'bcryptjs';
-import { pool } from '../src/db.js';
+import { closeDb, getPool } from '../src/db.js';
+import { ensureBucket } from '../src/images.js';
 import { config } from '../src/config.js';
 import { INGREDIENTS, SHOPS } from '../src/shared.js';
 import { USERS } from '../../client/src/data/meta.js';
@@ -12,11 +12,15 @@ const STARTER_PANTRY = ['egg', 'noodles', 'bread', 'tea', 'milk', 'sugar', 'salt
 
 export async function seed({ quiet = false } = {}) {
   const log = quiet ? () => {} : console.log;
-  const client = await pool.connect();
+  // A hosted database gets real accounts (including a moderator), so never with the public default password.
+  if (!/@(localhost|127\.0\.0\.1)[:/]/.test(config.databaseUrl) && !process.env.SEED_PASSWORD) {
+    throw new Error('Set SEED_PASSWORD in server/.env before seeding a hosted database.');
+  }
+  const client = await getPool().connect();
   try {
     await client.query(await readFile(new URL('./schema.sql', import.meta.url), 'utf8'));
     await client.query('BEGIN');
-    const hash = await bcrypt.hash(config.seedPassword, 10);
+    const { rows: [{ hash }] } = await client.query('SELECT hash_password($1) AS hash', [config.seedPassword]);
 
     // People: the sample cooks, a demo student and a moderator.
     const people = [
@@ -88,7 +92,8 @@ export async function seed({ quiet = false } = {}) {
 // Run directly: `node db/seed.js`
 if (import.meta.url === `file://${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('seed.js')) {
   seed()
-    .then(() => pool.end())
+    .then(async () => { if (await ensureBucket()) console.log(`Photo bucket "${config.photoBucket}" is ready in Supabase Storage.`); })
+    .then(() => closeDb())
     .catch((err) => {
       console.error('Seeding failed:', err.message);
       if (err.code === 'ECONNREFUSED') console.error('Is the database running? Try: npm run db');

@@ -11,9 +11,12 @@
     "dev": "concurrently -k -n api,web -c yellow,cyan \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "test": "npm test --prefix server",
     "build": "npm run build --prefix client",
-    "start": "npm run build && npm start --prefix server"
+    "start": "npm run build && npm start --prefix server",
+    "seed:prod": "npm run seed:prod --prefix server",
+    "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {
-    "concurrently": "^9.1.0"
+    "concurrently": "^9.1.0",
+    "wrangler": "^4.171.0"
   }
 }
