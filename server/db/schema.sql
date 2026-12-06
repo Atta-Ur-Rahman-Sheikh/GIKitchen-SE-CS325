@@ -1,7 +1,7 @@
 -- GIKitchen database schema (PostgreSQL 16): the original tables. Later changes are in migrations.js.
 -- Running this file drops and recreates every table, so only use it via `npm run seed`.
 
-DROP TABLE IF EXISTS schema_migrations, settings, daily_visits, user_activity,
+DROP TABLE IF EXISTS schema_migrations, feedback, settings, daily_visits, user_activity,
   reports, made_it, notes, favourites, user_appliances, pantry,
   answers, questions, reviews, recipe_steps, recipe_ingredients, recipes,
   prices, shops, ingredients, users CASCADE;

@@ -102,6 +102,19 @@ export const reportSchema = z.discriminatedUnion('kind', [
 
 export const resolveReportSchema = z.object({ action: z.enum(['apply', 'dismiss']) });
 
+// --- Feedback for the team ---
+export const feedbackSchema = z.object({
+  kind: z.enum(['bug', 'idea', 'other'], { message: 'Pick what kind of note this is.' }),
+  text: trimmed(1000, 'Message').min(5, 'Tell us a little more.'),
+  page: z.string().max(200).optional().transform((v) => v || null),
+  contact: z.string().trim().max(100).optional().transform((v) => v || null),
+  device: z.string().max(300).optional().transform((v) => v || null),
+});
+export const feedbackUpdateSchema = z.object({
+  status: z.enum(['open', 'done']).optional(),
+  note: z.string().trim().max(300).optional(),
+});
+
 // --- Accounts ---
 export const passwordChangeSchema = z.object({
   current: z.string().min(1, 'Enter your current password.'),

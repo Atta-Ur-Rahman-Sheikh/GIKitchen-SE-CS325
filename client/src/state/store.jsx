@@ -270,6 +270,7 @@ export function StoreProvider({ children }) {
       reviews,
       questions: data?.questions || [],
       reports: data?.reports || [],
+      openFeedback: data?.openFeedback || 0,
       pantry,
       appliances,
       favourites: mine?.favourites || [],

@@ -71,6 +71,7 @@ router.get('/', ah(async (req, res) => {
       id: r.id, kind: r.kind, target: r.recipe_id || r.ingredient_id, recipeTitle: r.recipe_title, shop: r.shop_id,
       price: r.price, inStock: r.in_stock, text: r.text, status: r.status, date: r.created_at, user: r.user_id,
     }));
+    out.openFeedback = (await query("SELECT count(*)::int AS n FROM feedback WHERE status = 'open'")).rows[0].n;
   }
 
   await track;

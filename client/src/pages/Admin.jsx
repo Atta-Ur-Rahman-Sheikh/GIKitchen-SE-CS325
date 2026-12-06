@@ -29,6 +29,8 @@ function Loading({ error, onRetry }) {
   return <p className="muted px"><Sprite name="kettle" size={22} className="bob" /> Loading…</p>;
 }
 
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
 const Err = ({ msg }) => (msg ? <span className="field-error"><Sprite name="tomato" size={14} /> {msg}</span> : null);
 
 // ---------- Overview ----------
@@ -91,6 +93,31 @@ const METRICS = [
   ['visits', 'Visits'], ['active', 'Active people'], ['signups', 'Sign-ups'], ['submitted', 'Recipes sent'], ['reviewed', 'Reviews'],
 ];
 
+/** What needs a staff member's attention, biggest first. */
+function TodoPanel({ t, stale }) {
+  const { queue, reports, openFeedback, isAdmin } = useStore();
+  const items = [
+    ['clock', queue.length, 'recipes to review', '/admin?tab=queue'],
+    ['tomato', reports.filter((r) => r.status === 'open').length, 'reports to check', '/admin?tab=reports'],
+    ['hand', openFeedback, 'bugs and ideas', '/admin?tab=feedback'],
+    ['apple', t.newIngredients, 'new ingredients to check', '/admin?tab=ingredients&show=new'],
+    ['coin', stale, 'old prices to recheck', '/admin?tab=shops'],
+    ['tea', t.unanswered, 'unanswered questions', '/explore'],
+  ];
+  const total = items.slice(0, 4).reduce((n, [, c]) => n + c, 0);
+  return (
+    <section className="pixel panel">
+      <h2 style={{ margin: 0 }}>{total ? 'To do' : 'All caught up'}</h2>
+      <p className="small muted" style={{ margin: '4px 0 0' }}>{total ? 'Tap one to deal with it.' : `Nothing waiting. ${isAdmin ? 'Maybe check the settings or ' : ''}Recheck a few prices if you have time.`}</p>
+      <div className="todo-list">
+        {items.map(([sp, n, label, to]) => (
+          <Link key={label} to={to} className={`todo ${n ? '' : 'zero'}`}><Sprite name={sp} size={28} /><b>{n}</b><span className="small">{label}</span></Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Overview() {
   const { userOf } = useStore();
   const [days, setDays] = useState(30);
@@ -100,6 +127,7 @@ function Overview() {
   const t = data.totals;
   return (
     <div className={`stack ${loading ? 'dim' : ''}`}>
+      <TodoPanel t={t} stale={data.stalePrices.length} />
       <div className="tiles">
         <Tile sprite="chefhat" label="People" value={t.users} sub={`${t.newUsers7} new this week`} />
         <Tile sprite="heart" label="Active this week" value={t.active7} sub={`${t.active30} this month`} />
@@ -144,12 +172,13 @@ function Overview() {
         </section>
         <section className="pixel panel">
           <h2>Top contributors</h2>
+          {!data.contributors.some((u) => u.recipes + u.reviews + u.answers + u.ingredients) && <p className="small muted">No one yet.</p>}
           <ul className="plain-list">
-            {data.contributors.map((u) => (
+            {data.contributors.filter((u) => u.recipes + u.reviews + u.answers + u.ingredients).map((u) => (
               <li key={u.id} className="row" style={{ gap: 8 }}>
                 <span className="avatar" style={{ width: 30, height: 30, background: u.colour }}><Sprite name={u.sprite} size={20} /></span>
                 <Link to={`/u/${u.handle}`} className="px user-link">@{u.handle}</Link>
-                <span className="small muted">{u.recipes} recipes · {u.reviews} reviews · {u.answers} answers · {u.ingredients} ingredients</span>
+                <span className="small muted">{plural(u.recipes, 'recipe')} · {plural(u.reviews, 'review')} · {plural(u.answers, 'answer')} · {plural(u.ingredients, 'ingredient')}</span>
               </li>
             ))}
           </ul>
@@ -174,11 +203,13 @@ function Overview() {
       </div>
 
       <section className="pixel panel">
-        <div className="row between"><h2 style={{ margin: 0 }}>Prices not checked for a month</h2><Link to="/admin?tab=shops" className="btn sm white">Update prices</Link></div>
+        <div className="row between"><h2 style={{ margin: 0 }}>Prices not checked for a month</h2>{data.stalePrices.length > 0 && <span className="small muted">Tap one to update it</span>}<Link to="/admin?tab=shops" className="btn sm white">Update prices</Link></div>
         {data.stalePrices.length === 0 ? <p className="small muted">All prices were checked in the last 30 days.</p> : (
           <div className="chips" style={{ marginTop: 10 }}>
             {data.stalePrices.map((p) => (
-              <span key={`${p.ingredient}-${p.shop}`} className="chip static small">{ING[p.ingredient]?.name || p.ingredient} @ {SHOPS.find((s) => s.id === p.shop)?.name || p.shop} · {p.age} days</span>
+              <Link key={`${p.ingredient}-${p.shop}`} to={`/admin?tab=shops&shop=${encodeURIComponent(p.shop)}&q=${encodeURIComponent(ING[p.ingredient]?.name || '')}`} className="chip small" title="Open in Shops & prices">
+                {ING[p.ingredient]?.name || p.ingredient} @ {SHOPS.find((s) => s.id === p.shop)?.name || p.shop} · {p.age} days
+              </Link>
             ))}
           </div>
         )}
@@ -188,7 +219,7 @@ function Overview() {
         <section className="pixel panel">
           <div className="row between"><h2 style={{ margin: 0 }}>Ingredients added by students</h2><Link to="/admin?tab=ingredients&show=new" className="btn sm white">Check them</Link></div>
           <ul className="plain-list small" style={{ marginTop: 10 }}>
-            {data.newIngredients.map((i) => <li key={i.id}><b>{i.name}</b> by <UserLink userId={i.addedBy} /> · {daysAgo(i.created)} · in {i.recipes} recipes</li>)}
+            {data.newIngredients.map((i) => <li key={i.id}><b>{i.name}</b> by <UserLink userId={i.addedBy} /> · {daysAgo(i.created)} · in {plural(i.recipes, 'recipe')}</li>)}
           </ul>
         </section>
       )}
@@ -221,6 +252,81 @@ function Reports() {
         </div>
       )}
     </section>
+  );
+}
+
+// ---------- Feedback ----------
+
+const FB_KIND = { bug: ['Bug', 'pink', 'tomato'], idea: ['Idea', 'mint', 'sparkle'], other: ['Other', '', 'tea'] };
+
+function FeedbackItem({ f, onChanged }) {
+  const { notify } = useStore();
+  const [note, setNote] = useState(f.note || '');
+  const [busy, setBusy] = useState('');
+  const [confirmDel, setConfirmDel] = useState(false);
+  const [kindLabel, kindCls, sprite] = FB_KIND[f.kind] || FB_KIND.other;
+  const run = async (key, opts, msg) => {
+    setBusy(key);
+    try { await api(`/feedback/${f.id}`, opts); notify(msg, 'sparkle'); await onChanged(); } catch (err) { notify(err.message, 'tomato', 'error'); setBusy(''); }
+  };
+  return (
+    <article className={`pixel panel feedback-item ${f.status === 'done' ? 'done' : ''}`}>
+      <Sprite name={sprite} size={32} />
+      <div className="grow" style={{ minWidth: 0 }}>
+        <div className="row" style={{ gap: 8 }}>
+          <span className={`tag ${kindCls}`}>{kindLabel}</span>
+          {f.status === 'done' && <span className="tag">done</span>}
+          <span className="small muted">{f.user ? <UserLink userId={f.user} /> : 'a guest'} · {daysAgo(f.date)}{f.page ? <> · on <Link to={f.page}>{f.page}</Link></> : ''}</span>
+        </div>
+        <p>{f.text}</p>
+        {f.contact && <div className="small"><b>Reply to:</b> {f.contact}</div>}
+        {f.device && <details className="small muted"><summary>Browser</summary>{f.device}</details>}
+        <div className="row" style={{ marginTop: 8, gap: 6, width: '100%' }}>
+          <input type="text" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="Team note, e.g. fixed in the next update" aria-label="Team note" style={{ flex: 1, minWidth: 180, padding: '5px 10px' }} />
+          {note !== (f.note || '') && <button type="button" className="btn sm white" disabled={!!busy} onClick={() => run('note', { method: 'PATCH', body: { note } }, 'Note saved')}>Save note</button>}
+          {f.status === 'open'
+            ? <button type="button" className="btn sm green" disabled={!!busy} onClick={() => run('done', { method: 'PATCH', body: { status: 'done', note } }, 'Marked as done')}>{busy === 'done' ? '…' : 'Mark done'}</button>
+            : <button type="button" className="btn sm white" disabled={!!busy} onClick={() => run('open', { method: 'PATCH', body: { status: 'open' } }, 'Reopened')}>Reopen</button>}
+          <button type="button" className="btn sm white danger" disabled={!!busy} onClick={() => setConfirmDel(true)} aria-label="Delete note"><Sprite name="trash" size={14} /></button>
+        </div>
+      </div>
+      {confirmDel && (
+        <ConfirmDialog title="Delete this note?" busy={busy === 'del'} onCancel={() => setConfirmDel(false)}
+          onConfirm={() => run('del', { method: 'DELETE' }, 'Deleted')}>
+          <p>Use this for spam. For anything real, "Mark done" keeps a record.</p>
+        </ConfirmDialog>
+      )}
+    </article>
+  );
+}
+
+function Feedback() {
+  const { refresh } = useStore();
+  const { data, error, reload } = useFetch('/feedback');
+  const [show, setShow] = useState('open');
+  const [kind, setKind] = useState('');
+  if (!data) return <Loading error={error} onRetry={reload} />;
+  const all = data.feedback;
+  const list = all.filter((f) => (show === 'all' || f.status === show) && (!kind || f.kind === kind));
+  const onChanged = async () => { await reload(); refresh(); };
+  return (
+    <div className="stack">
+      <div className="row between">
+        <div className="chips">
+          {[['open', `Open (${all.filter((f) => f.status === 'open').length})`], ['done', 'Done'], ['all', `All (${all.length})`]].map(([k, l]) => (
+            <button key={k} className={`chip ${show === k ? 'on' : ''}`} aria-pressed={show === k} onClick={() => setShow(k)}>{l}</button>
+          ))}
+        </div>
+        <div className="chips">
+          {[['', 'Any kind'], ['bug', 'Bugs'], ['idea', 'Ideas'], ['other', 'Other']].map(([k, l]) => (
+            <button key={k} className={`chip ${kind === k ? 'on' : ''}`} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>
+          ))}
+        </div>
+      </div>
+      {list.length === 0
+        ? <div className="empty pixel"><Sprite name="sparkle" size={60} /><p className="muted">{show === 'open' ? 'Nothing open. Nice.' : 'Nothing here.'}</p></div>
+        : list.map((f) => <FeedbackItem key={`${f.id}-${f.status}-${f.note}`} f={f} onChanged={onChanged} />)}
+    </div>
   );
 }
 
@@ -269,7 +375,7 @@ function Recipes() {
                   </span>
                 </td>
                 <td><span className={`tag ${STATUS[r.status][1]}`}>{STATUS[r.status][0]}</span>{r.reason && <div className="small muted" style={{ maxWidth: 220 }}>{r.reason}</div>}</td>
-                <td className="small">{r.cooked} cooked · {r.favourites} saves<br />{r.stars ? `${r.stars} ★ (${r.reviews})` : 'no reviews'}</td>
+                <td className="small">{r.cooked} cooked · {plural(r.favourites, 'save')}<br />{r.stars ? `${r.stars} ★ (${r.reviews})` : 'no reviews'}</td>
                 <td className="actions">
                   <Link className="btn sm white" to={`/recipe/${r.id}/edit`}>Edit</Link>
                   {r.status !== 'approved' && <button className="btn sm green" disabled={!!busy} onClick={() => run(r.id, () => moderate(r, 'approved'), 'Published')}>Publish</button>}
@@ -570,8 +676,9 @@ function Shops() {
   const shops = catalog?.shops || [];
   const [editing, setEditing] = useState(null); // shop or 'new'
   const [toDelete, setToDelete] = useState(null);
-  const [shopId, setShopId] = useState(shops[0]?.id || '');
-  const [q, setQ] = useState('');
+  const [params] = useSearchParams();
+  const [shopId, setShopId] = useState(params.get('shop') || shops[0]?.id || '');
+  const [q, setQ] = useState(params.get('q') || '');
   const [onlyListed, setOnlyListed] = useState(true);
   const shop = shops.find((s) => s.id === shopId) || shops[0];
   const prices = Object.fromEntries((catalog?.prices || []).filter((p) => p.shop === shop?.id).map((p) => [p.ingredient, p]));
@@ -689,12 +796,12 @@ function People() {
                   <td>
                     {self ? <span className={`tag ${ROLE_TAG[u.role]}`}>{u.role} (you)</span> : (
                       <select value={u.role} disabled={busy === u.id} aria-label={`Role for ${u.name}`} style={{ padding: '4px 8px', width: 130 }}
-                        onChange={(e) => patch(u, { role: e.target.value }, `${u.name} is now ${e.target.value === 'admin' ? 'an admin' : `a ${e.target.value}`}`)}>
+                        onChange={(e) => setConfirm({ kind: 'role', user: u, role: e.target.value })}>
                         <option value="student">student</option><option value="moderator">moderator</option><option value="admin">admin</option>
                       </select>
                     )}
                   </td>
-                  <td className="small">{u.recipes} recipes · {u.reviews} reviews · {u.ingredients} ingredients<br /><span className="muted">joined {daysAgo(u.joined)}{u.lastActive ? ` · seen ${daysAgo(u.lastActive)}` : ''}</span></td>
+                  <td className="small">{plural(u.recipes, 'recipe')} · {plural(u.reviews, 'review')} · {plural(u.ingredients, 'ingredient')}<br /><span className="muted">joined {daysAgo(u.joined)}{u.lastActive ? ` · seen ${daysAgo(u.lastActive)}` : ''}</span></td>
                   <td className="actions">
                     {!self && <button className="btn sm white" disabled={busy === u.id} onClick={() => (u.suspended ? patch(u, { suspended: false }, `${u.name} can use GIKitchen again`) : setConfirm({ kind: 'suspend', user: u }))}>{u.suspended ? 'Unsuspend' : 'Suspend'}</button>}
                     <button className="btn sm white" disabled={busy === u.id} onClick={() => setConfirm({ kind: 'password', user: u })}>Reset password</button>
@@ -708,6 +815,16 @@ function People() {
         </table>
       </div>
 
+      {confirm?.kind === 'role' && (
+        <ConfirmDialog title={`Make ${confirm.user.name} ${confirm.role === 'admin' ? 'an admin' : `a ${confirm.role}`}?`} confirmLabel="Change role" busy={!!busy} onCancel={() => setConfirm(null)}
+          onConfirm={async () => { await patch(confirm.user, { role: confirm.role }, `${confirm.user.name} is now ${confirm.role === 'admin' ? 'an admin' : `a ${confirm.role}`}`); setConfirm(null); }}>
+          <p>{{
+            admin: 'Admins can do everything: manage people, shops and site settings.',
+            moderator: 'Moderators review recipes, handle reports and feedback, and edit ingredients and prices.',
+            student: 'They lose access to the admin page.',
+          }[confirm.role]}</p>
+        </ConfirmDialog>
+      )}
       {confirm?.kind === 'suspend' && (
         <ConfirmDialog title={`Suspend ${confirm.user.name}?`} confirmLabel="Suspend" busy={!!busy} onCancel={() => setConfirm(null)}
           onConfirm={async () => { await patch(confirm.user, { suspended: true }, `${confirm.user.name} is suspended`); setConfirm(null); }}>
@@ -877,7 +994,7 @@ function Settings() {
 // ---------- Page ----------
 
 export default function Admin() {
-  const { me, isMod, isAdmin, queue, reports, catalog } = useStore();
+  const { me, isMod, isAdmin, queue, reports, catalog, openFeedback } = useStore();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   if (!me) return <LoginPrompt title="Staff only">Log in with a moderator or admin account.</LoginPrompt>;
@@ -897,13 +1014,14 @@ export default function Admin() {
     ['overview', 'Overview', 'star'],
     ['queue', 'Queue', 'clock', queue.length],
     ['reports', 'Reports', 'tomato', openReports],
+    ['feedback', 'Feedback', 'hand', openFeedback],
     ['recipes', 'Recipes', 'pot'],
     ['ingredients', 'Ingredients', 'apple', newIngs],
     ['shops', 'Shops & prices', 'shop'],
     ...(isAdmin ? [['people', 'People', 'chefhat'], ['settings', 'Settings', 'sparkle']] : []),
   ];
   const tab = tabs.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'overview';
-  const View = { overview: Overview, queue: Queue, reports: Reports, recipes: Recipes, ingredients: Ingredients, shops: Shops, people: People, settings: Settings }[tab];
+  const View = { overview: Overview, queue: Queue, reports: Reports, feedback: Feedback, recipes: Recipes, ingredients: Ingredients, shops: Shops, people: People, settings: Settings }[tab];
 
   return (
     <>
