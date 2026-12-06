@@ -113,6 +113,7 @@ export default function Login() {
               <Err id="e-confirm" msg={errors.confirm} />
             </label>
           )}
+          {mode === 'login' && <p className="hint" style={{ marginTop: -4 }}>Forgot your password? Ask a GIKitchen moderator to reset it for you.</p>}
           <button className="btn red auth-submit" disabled={busy}>
             {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account'}
           </button>

@@ -5,7 +5,7 @@ import { IngredientPicker, RecipeCard } from '../components/ui.jsx';
 import { useStore } from '../state/store.jsx';
 import { APPLIANCES } from '../data/meta.js';
 import { ING, SHOP } from '../data/ingredients.js';
-import { rankMatches } from '../lib/recipeMath.js';
+import { packLabel, rankMatches } from '../lib/recipeMath.js';
 
 const QUICK = ['egg', 'bread', 'noodles', 'milk', 'tea', 'sugar', 'rice', 'onion', 'tomato', 'potato', 'banana', 'cheese', 'salt', 'oil'];
 
@@ -24,7 +24,7 @@ export default function Pantry() {
       cur.score += 1 / m.missing.length;
       map.set(i.id, cur);
     }));
-    return [...map.entries()].map(([id, v]) => ({ ing: ING[id], ...v })).sort((a, b) => b.score - a.score);
+    return [...map.entries()].filter(([id]) => ING[id]).map(([id, v]) => ({ ing: ING[id], ...v })).sort((a, b) => b.score - a.score);
   }, [matches]);
   const shown = view === 'ready' ? ready : almost;
 
@@ -55,7 +55,7 @@ export default function Pantry() {
             <h2>Ingredients</h2>
             <IngredientPicker exclude={pantry} onPick={(i) => { togglePantry(i.id); notify(`${i.name} added to pantry`, i.sprite); }} />
             <div className="chips" style={{ margin: '12px 0' }}>
-              {QUICK.filter((id) => !pantry.includes(id)).slice(0, 6).map((id) => (
+              {QUICK.filter((id) => ING[id] && !pantry.includes(id)).slice(0, 6).map((id) => (
                 <button key={id} className="chip" onClick={() => togglePantry(id)}>+ {ING[id].name}</button>
               ))}
             </div>
@@ -98,12 +98,13 @@ export default function Pantry() {
             <ul className="ing-list">
               {shopping.slice(0, 5).map(({ ing, unlocks }) => {
                 const best = [...ing.at].filter((a) => a.inStock).sort((a, b) => a.price - b.price)[0];
+                const per = packLabel(ing) ? ` for ${packLabel(ing)}` : '';
                 return (
                   <li key={ing.id}>
                     <Sprite name={ing.sprite} size={28} />
                     <div>
                       <b>{ing.name}</b>
-                      <div className="small muted">{best ? `${SHOP[best.shop].name} · Rs ${best.price}` : 'Out of stock'} · {unlocks.length} recipe{unlocks.length > 1 ? 's' : ''}</div>
+                      <div className="small muted">{best ? `${SHOP[best.shop]?.name} · Rs ${best.price}${per}` : ing.at.length ? 'Out of stock for now' : 'No shop price yet'} · {unlocks.length} recipe{unlocks.length > 1 ? 's' : ''}</div>
                     </div>
                     <button className="btn sm green have" onClick={() => { togglePantry(ing.id); notify(`Got ${ing.name}!`, ing.sprite); }} aria-label={`I bought ${ing.name}`}>Got it</button>
                   </li>

@@ -779,3 +779,4 @@ td.actions > * + * { margin-left: 4px; }
 .list-edit li { display: flex; gap: 10px; align-items: center; padding: 5px 10px; border-bottom: 1px solid var(--cream); }
 .list-edit li:last-child { border-bottom: 0; }
 .list-edit .text-btn { text-decoration: none; font-size: 1rem; }
+.foot-note { flex-basis: 100%; margin: 4px 0 0; text-align: center; font-size: .8rem; }

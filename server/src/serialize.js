@@ -38,6 +38,7 @@ export async function loadRecipes(where = 'TRUE', params = [], { withReason = ()
     status: r.status,
     reason: withReason(r) ? r.reason : null,
     created: r.created_at,
+    edited: r.edited_at || undefined,
     ingredients: (ingBy[r.id] || []).map((i) => clean({ id: i.ingredient_id, qty: i.qty, note: i.note, optional: i.optional || null })),
     steps: (stepBy[r.id] || []).map((s) => clean({ text: s.text, tip: s.tip, photo: s.photo, sprite: s.sprite })),
   }));

@@ -6,6 +6,7 @@ import { useStore } from '../state/store.jsx';
 import { APPLIANCE, BADGES } from '../data/meta.js';
 import { ING } from '../data/ingredients.js';
 import { HOSTELS } from '../data/meta.js';
+import { daysAgo } from '../lib/recipeMath.js';
 
 const STATUS = {
   pending: { label: 'Waiting for review', cls: 'butter' },
@@ -220,7 +221,7 @@ export default function Profile() {
                   <div className="my-recipe-art" style={{ background: r.colour }}><RecipeArt recipe={r} size={50} /></div>
                   <div style={{ flex: 1, minWidth: 180 }}>
                     <b className="px" style={{ fontSize: '1.15rem' }}>{r.title}</b>
-                    <div className="small muted">Submitted {r.created} · {r.ingredients.length} ingredients · {r.steps.length} steps</div>
+                    <div className="small muted">Sent {daysAgo(r.created)}{r.edited ? ' · edited' : ''} · {r.ingredients.length} ingredients · {r.steps.length} steps</div>
                     {r.status === 'rejected' && r.reason && <div className="small" style={{ marginTop: 4 }}><b>Moderator:</b> {r.reason}</div>}
                   </div>
                   <span className={`tag ${STATUS[r.status].cls}`}>{STATUS[r.status].label}</span>

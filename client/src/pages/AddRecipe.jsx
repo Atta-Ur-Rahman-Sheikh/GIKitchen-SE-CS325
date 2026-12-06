@@ -103,7 +103,7 @@ function summaryItems(e, f) {
   if (e.servings) items.push({ id: 'f-servings', label: 'Portions', msg: e.servings });
   if (e.appliances) items.push({ id: 'f-appliances', label: 'Appliances', msg: e.appliances });
   if (e.ingredients) items.push({ id: 'f-ingredients', label: 'Ingredients', msg: e.ingredients });
-  if (e.qty) items.push({ id: `f-qty-${e.qty[0]}`, label: 'Ingredients', msg: `${e.qty.map((i) => ING[f.ingredients[i].id].name).join(', ')} need${e.qty.length === 1 ? 's' : ''} an amount.` });
+  if (e.qty) items.push({ id: `f-qty-${e.qty[0]}`, label: 'Ingredients', msg: `${e.qty.map((i) => (ING[f.ingredients[i].id]?.name || 'An ingredient')).join(', ')} need${e.qty.length === 1 ? 's' : ''} an amount.` });
   if (e.steps) items.push({ id: 'f-step-0', label: 'Steps', msg: e.steps });
   if (e.stepText?.empty.length) items.push({ id: `f-step-${e.stepText.empty[0]}`, label: 'Steps', msg: `Step ${e.stepText.empty.map((i) => i + 1).join(', ')} has a tip or photo but no text.` });
   if (e.stepText?.long.length) items.push({ id: `f-step-${e.stepText.long[0]}`, label: 'Steps', msg: `Step ${e.stepText.long.map((i) => i + 1).join(', ')} is too long (max ${LIMITS.step}).` });

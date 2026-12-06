@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
 import { RecipeCard } from '../components/ui.jsx';
 import { useStore } from '../state/store.jsx';
@@ -7,7 +7,7 @@ import { APPLIANCES, MEAL_TYPES, TAGS } from '../data/meta.js';
 import { ING } from '../data/ingredients.js';
 import { avgRating, costPerServing, effortIndex } from '../lib/recipeMath.js';
 
-const MEAT = new Set(['chicken']);
+const isMeat = (id) => ING[id]?.cat === 'Meat' || id === 'chicken';
 const EFFORT = ['', 'Super easy', 'Easy', 'Medium', 'Takes effort', 'Project'];
 
 function ChoiceChip({ on, onClick, children }) {
@@ -52,10 +52,10 @@ export default function Explore() {
       if (term && !(`${r.title} ${r.desc} ${r.tags.join(' ')} ${r.ingredients.map((i) => ING[i.id]?.name).join(' ')}`.toLowerCase().includes(term))) return false;
       if (meal && r.meal !== meal) return false;
       if (appliance && !r.appliances.includes(appliance)) return false;
-      if (r.prep + r.cook > maxTime) return false;
+      if (maxTime < 60 && r.prep + r.cook > maxTime) return false; // the top of each slider means "any"
       if (effortIndex(r).score > maxEffort) return false;
-      if (costPerServing(r) > maxCost) return false;
-      if (veg && r.ingredients.some((i) => MEAT.has(i.id))) return false;
+      if (maxCost < 400 && costPerServing(r) > maxCost) return false;
+      if (veg && r.ingredients.some((i) => isMeat(i.id))) return false;
       if (tags.length && !tags.every((t) => r.tags.includes(t))) return false;
       return true;
     });
@@ -91,12 +91,14 @@ export default function Explore() {
           </button>
         </div>
         <div className="tag-wrap">
-          {TAGS.filter((t, i) => allTags || i < 7 || tags.includes(t)).map((t) => (
+          {[...TAGS, ...tags.filter((t) => !TAGS.includes(t))].filter((t, i) => allTags || i < 7 || tags.includes(t)).map((t) => (
             <button key={t} type="button" className={`chip ${tags.includes(t) ? 'on' : ''}`} onClick={() => toggleTag(t)} aria-pressed={tags.includes(t)}>#{t}</button>
           ))}
-          <button type="button" className="chip more-chip" onClick={() => setAllTags((v) => !v)} aria-expanded={allTags}>
-            {allTags ? 'Less' : `+${TAGS.length - 7} more`}
-          </button>
+          {TAGS.length > 7 && (
+            <button type="button" className="chip more-chip" onClick={() => setAllTags((v) => !v)} aria-expanded={allTags}>
+              {allTags ? 'Less' : `+${TAGS.length - 7} more`}
+            </button>
+          )}
         </div>
         {showFilters && (
           <div className="filter-panel">
@@ -153,7 +155,14 @@ export default function Explore() {
       {list.length ? (
         <div className="grid">{list.map((r) => <RecipeCard key={r.id} recipe={r} />)}</div>
       ) : (
-        <div className="empty pixel"><Sprite name="pot" size={70} /><p>No matches.</p></div>
+        <div className="empty pixel">
+          <Sprite name="pot" size={70} />
+          <p>No recipes match that yet.</p>
+          <div className="row" style={{ justifyContent: 'center' }}>
+            <button type="button" className="btn white" onClick={reset}>Clear filters</button>
+            <Link to="/add" className="btn">Share one</Link>
+          </div>
+        </div>
       )}
     </>
   );
