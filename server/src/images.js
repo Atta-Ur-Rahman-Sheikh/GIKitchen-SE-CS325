@@ -1,32 +1,87 @@
-// Photos arrive from the browser as data URLs (already resized there). We store them as files
-// under /uploads and keep only the path in the database.
+// Photos arrive from the browser as data URLs (already resized there). We store the image once and keep
+// only its address in the database: Supabase Storage when configured (the hosted site), otherwise files
+// under server/uploads served at /uploads (local development).
 import { randomUUID } from 'node:crypto';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { config } from './config.js';
 import { badRequest } from './errors.js';
 
-export const UPLOAD_DIR = fileURLToPath(new URL('../uploads/', import.meta.url));
 const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
 const MAX_BYTES = 3 * 1024 * 1024;
+const NAME = /^[\w-]+\.(jpg|png|webp|gif)$/;
 
-export const isUploadPath = (v) => typeof v === 'string' && /^\/uploads\/[\w-]+\.(jpg|png|webp|gif)$/.test(v);
+const useStorage = () => Boolean(config.supabaseUrl && config.supabaseKey);
+const storageBase = () => `${config.supabaseUrl}/storage/v1/object`;
+const publicPrefix = () => `${storageBase()}/public/${config.photoBucket}/`;
+const storageHeaders = (extra = {}) => ({ apikey: config.supabaseKey, authorization: `Bearer ${config.supabaseKey}`, ...extra });
 
-/** Accepts a data URL (saved to disk), an existing /uploads path (kept), or empty (null). */
+export const uploadDir = async () => {
+  const { fileURLToPath } = await import('node:url');
+  return fileURLToPath(new URL('../uploads/', import.meta.url));
+};
+
+/** The file name if `v` is one of our stored photos (either backend), else null. */
+function storedName(v) {
+  if (typeof v !== 'string') return null;
+  let name = null;
+  if (v.startsWith('/uploads/')) name = v.slice('/uploads/'.length);
+  else if (config.supabaseUrl && v.startsWith(publicPrefix())) name = v.slice(publicPrefix().length);
+  return name && NAME.test(name) ? name : null;
+}
+
+async function save(name, buf, type) {
+  if (useStorage()) {
+    const res = await fetch(`${storageBase()}/${config.photoBucket}/${name}`, {
+      method: 'POST',
+      headers: storageHeaders({ 'content-type': type, 'cache-control': 'max-age=2592000' }),
+      body: buf,
+    });
+    if (!res.ok) throw new Error(`Photo upload failed (${res.status}): ${await res.text().catch(() => '')}`);
+    return publicPrefix() + name;
+  }
+  const [{ mkdir, writeFile }, path] = await Promise.all([import('node:fs/promises'), import('node:path')]);
+  const dir = await uploadDir();
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, name), buf);
+  return `/uploads/${name}`;
+}
+
+/** Accepts a data URL (stored), an existing stored photo (kept), or empty (null). */
 export async function storeImage(value, label = 'Photo') {
   if (!value) return null;
-  if (isUploadPath(value)) return value;
+  if (storedName(value)) return value;
   const m = /^data:(image\/[a-z]+);base64,([A-Za-z0-9+/=]+)$/.exec(value);
   if (!m || !TYPES[m[1]]) throw badRequest(`${label} must be a JPG, PNG, WebP or GIF image.`);
   const buf = Buffer.from(m[2], 'base64');
   if (buf.length > MAX_BYTES) throw badRequest(`${label} is too large (max 3 MB).`);
-  await mkdir(UPLOAD_DIR, { recursive: true });
-  const name = `${randomUUID()}.${TYPES[m[1]]}`;
-  await writeFile(path.join(UPLOAD_DIR, name), buf);
-  return `/uploads/${name}`;
+  return save(`${randomUUID()}.${TYPES[m[1]]}`, buf, m[1]);
 }
 
-/** Best-effort removal of files no longer referenced. */
-export async function removeImages(paths) {
-  await Promise.all(paths.filter(isUploadPath).map((p) => unlink(path.join(UPLOAD_DIR, path.basename(p))).catch(() => {})));
+/** Best-effort removal of photos no longer referenced. */
+export async function removeImages(values) {
+  const names = values.map(storedName).filter(Boolean);
+  if (!names.length) return;
+  try {
+    if (useStorage()) {
+      await fetch(`${storageBase()}/${config.photoBucket}`, {
+        method: 'DELETE', headers: storageHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ prefixes: names }),
+      });
+      return;
+    }
+    const [{ unlink }, path] = await Promise.all([import('node:fs/promises'), import('node:path')]);
+    const dir = await uploadDir();
+    await Promise.all(names.map((n) => unlink(path.join(dir, n)).catch(() => {})));
+  } catch { /* leftover files are harmless */ }
+}
+
+/** Creates the public photo bucket if it doesn't exist yet (used by the setup script). */
+export async function ensureBucket() {
+  if (!useStorage()) return false;
+  const res = await fetch(`${config.supabaseUrl}/storage/v1/bucket`, {
+    method: 'POST',
+    headers: storageHeaders({ 'content-type': 'application/json' }),
+    body: JSON.stringify({ id: config.photoBucket, name: config.photoBucket, public: true, file_size_limit: MAX_BYTES, allowed_mime_types: Object.keys(TYPES) }),
+  });
+  const text = await res.text();
+  if (!res.ok && !/already exists|Duplicate/i.test(text)) throw new Error(`Couldn't create the photo bucket (${res.status}): ${text}`);
+  return true;
 }

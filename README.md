@@ -4,47 +4,102 @@ A cozy, pixel-art campus kitchen for GIKI hostelites. Students enter what's in t
 
 CS325 Software Engineering · Group 11
 
-## Run the front-end prototype
+## Run it locally
+
+You need Node.js 20+ and Docker Desktop.
 
 ```bash
-cd client
-npm install
-npm run dev
+npm run setup   # install everything (root, server, client)
+npm run db      # start PostgreSQL in Docker (port 5433)
+npm run seed    # create the tables and sample data
+npm run dev     # API on :4000 + site on http://localhost:5173
 ```
 
-Then open http://localhost:5173.
+Other commands:
 
-## What's in the prototype
+| Command | What it does |
+|---|---|
+| `npm test` | API tests (25) against a separate `gikitchen_test` database |
+| `npm run build` | Production build of the site into `client/dist` |
+| `npm start` | Build, then serve site + API from one Node process on :4000 |
+| `npm run db:stop` | Stop the database container |
 
-All data is **sample data**, stored in the browser (localStorage). There is no back end yet.
+### Sample accounts
+
+Every seeded account uses the password `gikitchen123` locally (set `SEED_PASSWORD` to change it).
+
+| Email | Role |
+|---|---|
+| `demo@giki.edu.pk` | Student with a starter pantry |
+| `mod@giki.edu.pk` | Moderator (sees the Moderation page) |
+| `hamza@`, `ayesha@`, `bilal@`, `sana@`, `usman@`, `zara@giki.edu.pk` | Sample cooks |
+
+New accounts need a `@giki.edu.pk` email. There is no email verification yet (no mail server).
+
+## Features
 
 | Page | Scope features |
 |---|---|
-| Home: pantry matches, weekly challenge, "I made this!" feed, favourites | F3, F12 |
-| What can I cook?: appliances, ingredient autocomplete, cook-now / almost-there, shopping list | F2, F3, F4, F10 |
-| Recipe: prep/cook time, portion scaler, cost per serving, utensils, step tips and photos, Effort Index breakdown, nutrition chart, where to buy, private notes, reviews with photos, Q&A, share-to-story card, report an error | F5, F6, F7, F8, F12 |
+| Home: pantry matches, weekly challenge, "I made this!" feed, popular recipes | F3, F12 |
+| What can I cook?: appliances, ingredient search, cook-now / almost-there, shopping list | F2, F3, F4, F10 |
+| Recipe: times, portion scaler, cost per serving, utensils, step tips and photos, Effort Index, nutrition, where to buy, private notes, reviews with photos, Q&A, share card, report an error, delete | F5, F6, F7, F8, F12 |
 | Explore: search, tags, meal, appliance, time, effort, budget, vegetarian filters | F11 |
-| Share recipe: form with ingredient search, optional step photos, tags, notes, live effort/cost preview | F8 |
-| Campus guide: shops, prices, last confirmed date, stock status, availability updates | F7 |
-| Me: favourites, my submissions and their moderation status, cooked list, badges, saved pantry | F1, F2, F12 |
-| Moderator queue (link in footer): approve, or reject with a reason; reports | F9 |
+| Share recipe: ingredient search, cover and step photos, tags, live effort/cost preview | F8 |
+| Shops: campus shops, prices, last confirmed date, stock, price updates | F7 |
+| Log in / Sign up: GIKI email, password, hostel | F1 |
+| Me: profile, favourites, my recipes and their review status, cooked list, badges, pantry | F1, F2, F12 |
+| Moderation (moderators only): approve or send back recipes with a reason, apply or dismiss reports | F9 |
 
-## Project layout
+Guests can browse and keep a pantry on their device; it carries over when they sign up.
+
+## How it fits together
 
 ```
-client/
-  src/
-    pixel/        sprite drawings + <Sprite> renderer (all art is hand-made pixel grids)
-    data/         sample ingredients, shops, recipes, users (replace with API calls)
-    lib/          recipe logic: matching, Effort Index, cost, nutrition
-    state/        app store (localStorage) - becomes REST calls to the Express API
-    components/   shared UI (cards, pickers, charts, share card)
-    pages/        one file per screen
+client/            React 18 + Vite single-page app
+  src/pixel/       hand-made pixel sprites and the <Sprite> renderer
+  src/data/        reference data (ingredients, shops, appliances), shared with the server
+  src/lib/         api.js (fetch wrapper), recipe maths (matching, Effort Index, cost, nutrition)
+  src/state/       store.jsx: loads everything from GET /api/bootstrap, sends changes to the API
+  src/pages/       one file per screen
+server/            Express 5 API
+  db/schema.sql    PostgreSQL schema (passwords hashed with bcrypt inside the database, via pgcrypto)
+  db/seed.js       sample users, recipes, reviews, prices
+  src/routes/      auth, bootstrap, me, recipes, reports
+  src/index.js     Node entry point
+  src/worker.js    Cloudflare Workers entry point
+  test/            end-to-end API tests (node:test)
+wrangler.jsonc     Cloudflare deployment config
 ```
 
-## Next steps
+API (all under `/api`, JSON, `Authorization: Bearer <token>` when logged in):
 
-- Express + PostgreSQL API (auth with institute email + JWT, recipes, pantry, reviews, moderation).
-- Image uploads to a free storage tier (Cloudinary or Supabase Storage).
-- Replace sample shop/price data with real campus data (Data Lead).
-- PWA manifest + service worker.
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | Database check |
+| `POST /auth/signup`, `POST /auth/login` | Create account / log in, returns a 7-day token |
+| `GET /auth/me`, `PATCH /auth/me` | Current user, edit profile |
+| `GET /bootstrap` | Everything the site needs: recipes, reviews, Q&A, prices, and your own data |
+| `PUT /me/pantry`, `PUT /me/appliances`, `PUT/DELETE /me/favourites/:id`, `PUT /me/notes/:id` | Your kitchen |
+| `POST /recipes`, `DELETE /recipes/:id` | Submit (goes to review) / delete your recipe |
+| `PATCH /recipes/:id/moderation` | Moderators: approve or send back |
+| `POST /recipes/:id/reviews`, `POST /recipes/:id/questions`, `POST /recipes/questions/:qid/answers` | Reviews and Q&A |
+| `POST /reports`, `PATCH /reports/:id` | Report errors or price changes / moderators resolve |
+
+## Deploy (Cloudflare + Supabase, free)
+
+The live site runs as one Cloudflare Worker: the built React app is served as static files, `/api/*` runs the Express API. Data lives in a free Supabase project (PostgreSQL + Storage for photos). A daily cron in the Worker pings the database so Supabase never pauses it for inactivity.
+
+One-time setup:
+
+1. **Supabase**: create a project. From *Connect*, copy the **Transaction pooler** connection string (port 6543). From *Project Settings > API Keys*, copy the project URL and a **secret** key.
+2. Put them in `server/.env.production` (see `server/.env.example`), with a strong `SEED_PASSWORD`, then run `npm run seed:prod`. This creates the tables, demo accounts and the public `photos` bucket.
+3. **Cloudflare**: `npx wrangler login`, then set the secrets:
+   ```bash
+   npx wrangler secret put DATABASE_URL
+   npx wrangler secret put JWT_SECRET          # any long random string
+   npx wrangler secret put SUPABASE_URL
+   npx wrangler secret put SUPABASE_SECRET_KEY
+   ```
+4. `npm run deploy`. Wrangler prints the site's `*.workers.dev` address.
+
+After that, `npm run deploy` publishes each new version.

@@ -7,10 +7,10 @@ import path from 'node:path';
 
 process.env.NODE_ENV = 'test';
 const { createApp } = await import('../src/app.js');
-const { pool } = await import('../src/db.js');
+const { closeDb } = await import('../src/db.js');
 const { seed } = await import('../db/seed.js');
 const { config } = await import('../src/config.js');
-const { UPLOAD_DIR } = await import('../src/images.js');
+const UPLOAD_DIR = await (await import('../src/images.js')).uploadDir();
 
 // 1x1 transparent PNG
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
@@ -44,7 +44,7 @@ const validRecipe = (over = {}) => ({
 
 before(async () => {
   await seed({ quiet: true });
-  server = createApp().listen(0);
+  server = createApp({ serveFiles: { uploads: UPLOAD_DIR } }).listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
   for (const who of ['demo', 'mod', 'hamza']) {
@@ -55,7 +55,7 @@ before(async () => {
 
 after(async () => {
   server?.close();
-  await pool.end();
+  await closeDb();
 });
 
 describe('health and errors', () => {

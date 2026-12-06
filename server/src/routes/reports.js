@@ -35,8 +35,8 @@ router.patch('/:id', requireModerator, ah(async (req, res) => {
       const price = rp.price ?? cur?.price;
       if (price == null) throw badRequest('This update has no price and the shop has no price on record yet.');
       await c.query(
-        `INSERT INTO prices (ingredient_id, shop_id, price, in_stock, confirmed) VALUES ($1,$2,$3,$4,CURRENT_DATE)
-         ON CONFLICT (ingredient_id, shop_id) DO UPDATE SET price = EXCLUDED.price, in_stock = EXCLUDED.in_stock, confirmed = CURRENT_DATE`,
+        `INSERT INTO prices (ingredient_id, shop_id, price, in_stock, confirmed) VALUES ($1,$2,$3,$4,campus_today())
+         ON CONFLICT (ingredient_id, shop_id) DO UPDATE SET price = EXCLUDED.price, in_stock = EXCLUDED.in_stock, confirmed = campus_today()`,
         [rp.ingredient_id, rp.shop_id, price, rp.in_stock],
       );
     }

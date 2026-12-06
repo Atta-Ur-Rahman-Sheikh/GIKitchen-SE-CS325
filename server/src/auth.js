@@ -1,11 +1,8 @@
-import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { config } from './config.js';
 import { query } from './db.js';
 import { forbidden, unauthorized } from './errors.js';
 
-export const hashPassword = (pw) => bcrypt.hash(pw, 10);
-export const checkPassword = (pw, hash) => bcrypt.compare(pw, hash);
 export const signToken = (user) => jwt.sign({ sub: user.id, role: user.role }, config.jwtSecret, { expiresIn: config.jwtExpiry });
 
 export const PUBLIC_USER = 'id, name, handle, hostel, bio, sprite, colour, role';

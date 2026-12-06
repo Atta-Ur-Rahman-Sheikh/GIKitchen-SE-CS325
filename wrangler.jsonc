@@ -1,0 +1,19 @@
+// Cloudflare Workers deployment: the built React app is served as static assets,
+// and only /api/* runs the Express API (server/src/worker.js).
+// Secrets (set once with `npx wrangler secret put NAME`): DATABASE_URL, JWT_SECRET, SUPABASE_URL, SUPABASE_SECRET_KEY
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gikitchen",
+  "main": "server/src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./client/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": { "NODE_ENV": "production" },
+  // Daily database ping so the free Supabase project is never paused for inactivity.
+  "triggers": { "crons": ["17 3 * * *"] },
+  "observability": { "enabled": true }
+}

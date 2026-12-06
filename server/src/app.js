@@ -1,32 +1,37 @@
 import express from 'express';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { optionalAuth } from './auth.js';
-import { config } from './config.js';
-import { pool } from './db.js';
+import { clientKey, config, isWorker } from './config.js';
+import { query, requestDb } from './db.js';
 import { errorHandler, notFound } from './errors.js';
-import { UPLOAD_DIR } from './images.js';
 import authRoutes from './routes/auth.js';
 import bootstrapRoutes from './routes/bootstrap.js';
 import meRoutes from './routes/me.js';
 import recipeRoutes from './routes/recipes.js';
 import reportRoutes from './routes/reports.js';
 
-export function createApp() {
+/**
+ * The API. `serveFiles` adds /uploads and the built front end, for running on Node.
+ * On Cloudflare the front end is served as static assets and photos live in Supabase Storage.
+ */
+export function createApp({ serveFiles = null } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
   app.use(express.json({ limit: '12mb' }));
+  if (isWorker) app.use(requestDb);
 
-  app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true, fallthrough: false }));
+  if (serveFiles?.uploads) app.use('/uploads', express.static(serveFiles.uploads, { maxAge: '30d', immutable: true, fallthrough: false }));
 
   const api = express.Router();
-  api.use(rateLimit({ windowMs: 60 * 1000, limit: 600, skip: () => config.isTest, standardHeaders: true, legacyHeaders: false }));
+  api.use(rateLimit({
+    windowMs: 60 * 1000, limit: 600, skip: () => config.isTest, standardHeaders: true, legacyHeaders: false,
+    keyGenerator: clientKey, validate: false,
+  }));
   api.get('/health', async (req, res) => {
     try {
-      await pool.query('SELECT 1');
+      await query('SELECT 1');
       res.json({ ok: true });
     } catch {
       res.status(503).json({ ok: false, error: 'Database unavailable.' });
@@ -41,9 +46,8 @@ export function createApp() {
   api.use((req, res, next) => next(notFound('No such API endpoint.')));
   app.use('/api', api);
 
-  // In production, serve the built front end from the same origin.
-  const dist = fileURLToPath(new URL('../../client/dist/', import.meta.url));
-  if (existsSync(dist)) app.use(express.static(dist));
+  // Production on Node: serve the built front end from the same origin.
+  if (serveFiles?.dist) app.use(express.static(serveFiles.dist));
 
   app.use(errorHandler);
   return app;
