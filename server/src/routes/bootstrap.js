@@ -1,6 +1,7 @@
 // One call that gives the app everything it needs to render (the data set is campus-sized).
 import { Router } from 'express';
-import { PUBLIC_USER } from '../auth.js';
+import { isStaff, PUBLIC_USER } from '../auth.js';
+import { loadCatalog } from '../catalog.js';
 import { query } from '../db.js';
 import { ah } from '../errors.js';
 import { loadRecipes, reviewOut } from '../serialize.js';
@@ -9,7 +10,12 @@ const router = Router();
 
 router.get('/', ah(async (req, res) => {
   const me = req.user;
-  const isMod = me?.role === 'moderator';
+  const isMod = isStaff(me);
+  // Analytics: one visit per page load, and who was active today. Never blocks the response.
+  const track = Promise.all([
+    query('INSERT INTO daily_visits (day, visits) VALUES (campus_today(), 1) ON CONFLICT (day) DO UPDATE SET visits = daily_visits.visits + 1'),
+    me && query('INSERT INTO user_activity (user_id, day) VALUES ($1, campus_today()) ON CONFLICT DO NOTHING', [me.id]),
+  ]).catch(() => {});
   const recipes = await loadRecipes(
     `r.status = 'approved' OR r.author_id = $1 OR ($2 AND r.status = 'pending')`,
     [me?.id || '', isMod],
@@ -17,12 +23,12 @@ router.get('/', ah(async (req, res) => {
   );
   const ids = recipes.map((r) => r.id);
 
-  const [users, reviews, questions, answers, prices] = await Promise.all([
+  const [users, reviews, questions, answers, catalog] = await Promise.all([
     query(`SELECT ${PUBLIC_USER} FROM users`),
     query('SELECT * FROM reviews WHERE recipe_id = ANY($1) ORDER BY created_at DESC, id DESC', [ids]),
     query('SELECT * FROM questions WHERE recipe_id = ANY($1) ORDER BY created_at DESC, id DESC', [ids]),
     query('SELECT a.* FROM answers a JOIN questions q ON q.id = a.question_id WHERE q.recipe_id = ANY($1) ORDER BY a.id', [ids]),
-    query('SELECT ingredient_id AS ingredient, shop_id AS shop, price, in_stock AS "inStock", confirmed FROM prices'),
+    loadCatalog(),
   ]);
 
   const answersBy = answers.rows.reduce((m, a) => ((m[a.question_id] ||= []).push({ id: a.id, user: a.user_id, text: a.text, date: a.created_at }), m), {});
@@ -32,7 +38,7 @@ router.get('/', ah(async (req, res) => {
     recipes,
     reviews: reviews.rows.map(reviewOut),
     questions: questions.rows.map((q) => ({ id: q.id, recipe: q.recipe_id, user: q.user_id, text: q.text, date: q.created_at, answers: answersBy[q.id] || [] })),
-    prices: prices.rows,
+    catalog,
   };
 
   if (me) {
@@ -67,6 +73,7 @@ router.get('/', ah(async (req, res) => {
     }));
   }
 
+  await track;
   res.json(out);
 }));
 

@@ -6,6 +6,7 @@ import { INGREDIENTS } from '../data/ingredients.js';
 import { APPLIANCE } from '../data/meta.js';
 import { avgRating, costPerServing, effortIndex } from '../lib/recipeMath.js';
 import { useStore } from '../state/store.jsx';
+import NewIngredient from './NewIngredient.jsx';
 
 export function EffortFlames({ score, size = 18, label = true }) {
   return (
@@ -248,15 +249,21 @@ export function PieChart({ data, size = 140 }) {
 }
 
 /** Searchable dropdown for ingredients (autocomplete). */
-export function IngredientPicker({ onPick, exclude = [], placeholder = 'Search ingredients… e.g. egg, rice, chilli' }) {
+export function IngredientPicker({ onPick, exclude = [], placeholder = 'Search ingredients… e.g. egg, rice, chilli', allowAdd = true }) {
+  const { catalog, requireLogin } = useStore();
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  const [adding, setAdding] = useState(null);
   const ref = useRef(null);
-  const results = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    return INGREDIENTS.filter((i) => !i.always && !exclude.includes(i.id) && (!t || i.name.toLowerCase().includes(t) || i.cat.toLowerCase().includes(t))).slice(0, 12);
-  }, [q, exclude]);
+  const t = q.trim().toLowerCase();
+  const results = useMemo(() => INGREDIENTS.filter((i) => !i.always && !exclude.includes(i.id)
+    && (!t || i.name.toLowerCase().includes(t) || i.cat.toLowerCase().includes(t))).slice(0, 12),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [t, exclude, catalog]);
+  // Offer "add it" when what they typed isn't an existing ingredient.
+  const canAdd = allowAdd && t.length >= 2 && !INGREDIENTS.some((i) => i.name.toLowerCase() === t);
+  const options = canAdd ? [...results, { add: true }] : results;
 
   useEffect(() => {
     const onDoc = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false);
@@ -264,7 +271,14 @@ export function IngredientPicker({ onPick, exclude = [], placeholder = 'Search i
     return () => document.removeEventListener('mousedown', onDoc);
   }, []);
 
-  const pick = (ing) => { onPick(ing); setQ(''); setActive(0); setOpen(false); };
+  const pick = (opt) => {
+    setOpen(false);
+    if (opt.add) {
+      if (requireLogin('add an ingredient')) setAdding(q.trim());
+      return;
+    }
+    onPick(opt); setQ(''); setActive(0);
+  };
 
   return (
     <div className="picker" ref={ref}>
@@ -274,20 +288,30 @@ export function IngredientPicker({ onPick, exclude = [], placeholder = 'Search i
         onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(0); }}
         onFocus={() => setOpen(true)}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, results.length - 1)); setOpen(true); }
+          if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, options.length - 1)); setOpen(true); }
           if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-          if (e.key === 'Enter' && open && results[active]) { e.preventDefault(); pick(results[active]); }
+          if (e.key === 'Enter' && open && options[active]) { e.preventDefault(); pick(options[active]); }
           if (e.key === 'Escape') setOpen(false);
         }}
       />
-      {open && results.length > 0 && (
+      {open && options.length > 0 && (
         <ul className="picker-list" id="ing-list" role="listbox">
-          {results.map((i, idx) => (
-            <li key={i.id} role="option" aria-selected={idx === active} onMouseDown={(e) => { e.preventDefault(); pick(i); }} onMouseEnter={() => setActive(idx)}>
-              <Sprite name={i.sprite} size={24} /> {i.name} <span className="cat">{i.cat}</span>
+          {options.map((i, idx) => (i.add ? (
+            <li key="add" role="option" aria-selected={idx === active} className="picker-add"
+              onMouseDown={(e) => { e.preventDefault(); pick(i); }} onMouseEnter={() => setActive(idx)}>
+              <Sprite name="sparkle" size={22} /> {results.length ? 'Not here? ' : ''}Add “{q.trim()}”
             </li>
-          ))}
+          ) : (
+            <li key={i.id} role="option" aria-selected={idx === active} onMouseDown={(e) => { e.preventDefault(); pick(i); }} onMouseEnter={() => setActive(idx)}>
+              <Sprite name={i.sprite} size={24} /> {i.name}
+              {i.status === 'new' && <span className="tag mint mini">new</span>}
+              <span className="cat">{i.cat}</span>
+            </li>
+          )))}
         </ul>
+      )}
+      {adding !== null && (
+        <NewIngredient initialName={adding} onClose={() => setAdding(null)} onAdded={(ing) => { onPick(ing); setQ(''); }} />
       )}
     </div>
   );

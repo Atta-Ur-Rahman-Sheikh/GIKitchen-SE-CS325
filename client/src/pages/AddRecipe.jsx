@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
 import { EffortFlames, IngredientPicker, Lightbox, LoginPrompt } from '../components/ui.jsx';
 import { useStore } from '../state/store.jsx';
@@ -56,6 +56,20 @@ function loadDraft() {
   }
 }
 
+/** Form state from an existing recipe (edit mode). Photos already stored stay as their addresses. */
+function fromRecipe(r) {
+  const b = blank();
+  return {
+    ...b,
+    title: r.title, desc: r.desc || '', notes: r.notes || '', utensils: (r.utensils || []).join(', '),
+    meal: r.meal, prep: r.prep, cook: r.cook, servings: r.servings, skill: r.skill || 1, cleanup: r.cleanup || 1,
+    appliances: r.appliances.filter((a) => APPLIANCE[a]), tags: [...(r.tags || [])],
+    ingredients: r.ingredients.map((i) => ({ id: i.id, qty: i.qty, note: i.note || '', optional: !!i.optional })),
+    steps: r.steps.length ? r.steps.map((s) => ({ text: s.text, tip: s.tip || '', photo: s.photo || null })) : b.steps,
+    sprite: r.sprite || b.sprite, colour: r.colour || b.colour, cover: r.cover || null,
+  };
+}
+
 const isBlank = (f) => !f.title.trim() && !f.desc.trim() && !f.ingredients.length && !f.steps.some((s) => s.text.trim() || s.photo) && !f.cover && !f.notes.trim();
 
 /** Field-by-field problems. Keys match element ids so the summary can jump to them. */
@@ -102,11 +116,14 @@ function FieldError({ id, msg }) {
 }
 
 export default function AddRecipe() {
-  const { me, submitRecipe, notify, submitted } = useStore();
+  const { me, isMod, allRecipes, submitRecipe, updateRecipe, notify, submitted } = useStore();
+  const { id: editId } = useParams();
+  const navigate = useNavigate();
+  const editing = editId ? allRecipes.find((r) => r.id === editId) : null;
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState(null); // { msg, fields }
-  const [restored] = useState(loadDraft);
-  const [f, setF] = useState(() => restored || blank());
+  const [restored] = useState(() => (editId ? null : loadDraft()));
+  const [f, setF] = useState(() => (editing ? fromRecipe(editing) : restored || blank()));
   const [showRestored, setShowRestored] = useState(!!restored && !isBlank(restored));
   const [tried, setTried] = useState(false);
   const [sent, setSent] = useState(false);
@@ -142,7 +159,7 @@ export default function AddRecipe() {
 
   // Autosave a draft so a refresh or accidental tab close doesn't lose work.
   useEffect(() => {
-    if (sent) return undefined;
+    if (sent || editId) return undefined;
     const t = setTimeout(() => {
       try {
         if (isBlank(f)) { localStorage.removeItem(DRAFT_KEY); return; }
@@ -158,7 +175,7 @@ export default function AddRecipe() {
       }
     }, 500);
     return () => clearTimeout(t);
-  }, [f, sent]);
+  }, [f, sent, editId]);
 
   const preview = {
     ...f,
@@ -197,17 +214,24 @@ export default function AddRecipe() {
       return;
     }
     setBusy(true);
-    try {
-      await submitRecipe({
+    const payload = {
         ...preview,
-        id: `${f.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'recipe'}-${Date.now().toString(36)}`,
         utensils: f.utensils.split(',').map((u) => u.trim()).filter(Boolean),
         title: f.title.trim(), desc: f.desc.trim(), notes: f.notes.trim(),
         prep: Math.round(+f.prep), cook: Math.round(+f.cook), servings: +f.servings,
         cover: f.cover || null,
         ingredients: preview.ingredients.map((i) => ({ id: i.id, qty: +i.qty, note: i.note?.trim() || null, optional: !!i.optional })),
         steps: preview.steps.map((s) => ({ text: s.text.trim(), tip: s.tip.trim() || null, photo: s.photo || null })),
-      });
+    };
+    try {
+      if (editing) {
+        const saved = await updateRecipe(editing.id, payload);
+        const backToReview = saved.status === 'pending' && editing.status !== 'pending';
+        notify(backToReview ? 'Saved. A moderator will check the changes.' : 'Changes saved', 'sparkle');
+        navigate(`/recipe/${editing.id}`);
+        return;
+      }
+      await submitRecipe(payload);
       try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
       setSent(true);
       window.scrollTo({ top: 0 });
@@ -235,6 +259,27 @@ export default function AddRecipe() {
     );
   }
 
+  if (editId && !editing) {
+    return (
+      <div className="empty pixel">
+        <Sprite name="pot" size={72} />
+        <h2>Recipe not found</h2>
+        <p className="muted">It may have been deleted.</p>
+        <Link className="btn" to="/me">My recipes</Link>
+      </div>
+    );
+  }
+  if (editing && editing.author !== me.id && !isMod) {
+    return (
+      <div className="empty pixel">
+        <Sprite name="chefhat" size={72} />
+        <h2>Not your recipe</h2>
+        <p className="muted">Only the author or a moderator can edit it.</p>
+        <Link className="btn" to={`/recipe/${editing.id}`}>Back to the recipe</Link>
+      </div>
+    );
+  }
+
   if (sent) {
     return (
       <div className="empty pixel" style={{ maxWidth: 620, margin: '20px auto' }}>
@@ -255,7 +300,13 @@ export default function AddRecipe() {
 
   return (
     <>
-      <div className="page-head"><Sprite name="sparkle" size={44} /><h1>Share a recipe</h1></div>
+      <div className="page-head"><Sprite name="sparkle" size={44} /><h1>{editing ? 'Edit recipe' : 'Share a recipe'}</h1></div>
+      {editing && editing.author === me.id && !isMod && editing.status === 'approved' && (
+        <div className="draft-bar" role="note"><Sprite name="chefhat" size={22} /> <span className="grow">Saving changes hides the recipe until a moderator checks it again.</span></div>
+      )}
+      {editing?.status === 'rejected' && editing.reason && (
+        <div className="draft-bar" role="note"><Sprite name="tomato" size={22} /> <span className="grow"><b>Moderator:</b> {editing.reason}</span></div>
+      )}
 
       {showRestored && (
         <div className="draft-bar" role="status">
@@ -449,8 +500,9 @@ export default function AddRecipe() {
               {COLOURS.map((c) => <button type="button" key={c} className={`chip swatch-chip ${f.colour === c ? 'on' : ''}`} style={{ background: c }} onClick={() => set('colour', c)} aria-label={`Colour ${c}`} aria-pressed={f.colour === c} />)}
             </div>
           </section>
-          <button className="btn red" style={{ width: 'calc(100% - 6px)' }} disabled={busy}><Sprite name="sparkle" size={22} /> {busy ? 'Sending…' : 'Submit for review'}</button>
-          {draftNote ? <p className="small draft-note warn">{draftNote}</p> : !isBlank(f) && <p className="small muted draft-note">Draft saved on this device</p>}
+          <button className="btn red" style={{ width: 'calc(100% - 6px)' }} disabled={busy}><Sprite name="sparkle" size={22} /> {busy ? (editing ? 'Saving…' : 'Sending…') : editing ? (editing.author === me.id && !isMod ? 'Save and send for review' : 'Save changes') : 'Submit for review'}</button>
+          {editing && <Link to={`/recipe/${editing.id}`} className="btn white" style={{ width: 'calc(100% - 6px)', marginTop: 10 }}>Cancel</Link>}
+          {editing ? null : draftNote ? <p className="small draft-note warn">{draftNote}</p> : !isBlank(f) && <p className="small muted draft-note">Draft saved on this device</p>}
         </aside>
       </form>
 

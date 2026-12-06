@@ -16,7 +16,11 @@ async function replaceSet(table, column, userId, items) {
 }
 
 router.put('/pantry', ah(async (req, res) => {
-  const { items } = pantrySchema.parse(req.body);
+  const parsed = pantrySchema.parse(req.body);
+  // Quietly drop ingredients that were removed or merged since the page loaded.
+  const { rows } = await query('SELECT id FROM ingredients WHERE id = ANY($1)', [parsed.items]);
+  const known = new Set(rows.map((r) => r.id));
+  const items = parsed.items.filter((id) => known.has(id));
   await replaceSet('pantry', 'ingredient_id', req.user.id, items);
   res.json({ items });
 }));

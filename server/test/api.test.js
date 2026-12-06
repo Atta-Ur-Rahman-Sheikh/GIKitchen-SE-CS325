@@ -47,7 +47,7 @@ before(async () => {
   server = createApp({ serveFiles: { uploads: UPLOAD_DIR } }).listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
-  for (const who of ['demo', 'mod', 'hamza']) {
+  for (const who of ['demo', 'mod', 'hamza', 'admin']) {
     const { data } = await call('POST', '/api/auth/login', { body: { email: `${who}@giki.edu.pk`, password: config.seedPassword } });
     tokens[who] = data.token;
   }
@@ -133,14 +133,19 @@ describe('browsing and personal kitchen', () => {
     assert.equal(data.me, null);
     assert.equal(data.recipes.length, 14);
     assert.ok(data.recipes.every((r) => r.status === 'approved'));
-    assert.ok(data.prices.length > 0);
+    assert.ok(data.catalog.prices.length > 0);
+    assert.equal(data.catalog.ingredients.length, 39);
+    assert.ok(data.catalog.shops.length >= 4);
+    assert.ok(data.catalog.settings.hostels.includes('Hostel 2'));
     assert.equal(data.mine, undefined);
     assert.equal(data.reports, undefined);
     assert.ok(Object.values(data.users).every((u) => !('email' in u)));
   });
 
-  test('pantry and appliances save and reject unknown ids', async () => {
-    const bad = await call('PUT', '/api/me/pantry', { as: 'demo', body: { items: ['egg', 'unicorn'] } });
+  test('pantry and appliances save; removed ingredients are dropped quietly', async () => {
+    const stale = await call('PUT', '/api/me/pantry', { as: 'demo', body: { items: ['egg', 'unicorn'] } });
+    assert.deepEqual(stale.data.items, ['egg']);
+    const bad = await call('PUT', '/api/me/appliances', { as: 'demo', body: { items: ['teleporter'] } });
     assert.equal(bad.status, 400);
     const ok = await call('PUT', '/api/me/pantry', { as: 'demo', body: { items: ['egg', 'bread', 'egg'] } });
     assert.deepEqual(ok.data.items, ['egg', 'bread']);
@@ -232,7 +237,7 @@ describe('recipes and moderation', () => {
   test('approving publishes the recipe for everyone', async () => {
     const { status } = await call('PATCH', `/api/recipes/${recipeId}/moderation`, { as: 'mod', body: { status: 'approved' } });
     assert.equal(status, 200);
-    const again = await call('PATCH', `/api/recipes/${recipeId}/moderation`, { as: 'mod', body: { status: 'rejected', reason: 'x' } });
+    const again = await call('PATCH', `/api/recipes/${recipeId}/moderation`, { as: 'mod', body: { status: 'approved' } });
     assert.equal(again.status, 400);
     const { data } = await call('GET', '/api/bootstrap');
     assert.ok(data.recipes.some((r) => r.id === recipeId));
@@ -288,7 +293,7 @@ describe('reports', () => {
     assert.equal((await call('PATCH', `/api/reports/${report.id}`, { as: 'demo', body: { action: 'apply' } })).status, 403);
     assert.equal((await call('PATCH', `/api/reports/${report.id}`, { as: 'mod', body: { action: 'apply' } })).status, 200);
     const after = await call('GET', '/api/bootstrap');
-    const price = after.data.prices.find((p) => p.ingredient === 'egg' && p.shop === 'store');
+    const price = after.data.catalog.prices.find((p) => p.ingredient === 'egg' && p.shop === 'store');
     assert.equal(price.price, 450);
     assert.equal(price.inStock, false);
     assert.equal((await call('PATCH', `/api/reports/${report.id}`, { as: 'mod', body: { action: 'dismiss' } })).status, 400);

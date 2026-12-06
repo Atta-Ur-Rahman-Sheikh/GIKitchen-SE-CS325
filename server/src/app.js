@@ -5,7 +5,9 @@ import { optionalAuth } from './auth.js';
 import { clientKey, config, isWorker } from './config.js';
 import { query, requestDb } from './db.js';
 import { errorHandler, notFound } from './errors.js';
+import adminRoutes from './routes/admin.js';
 import authRoutes from './routes/auth.js';
+import catalogRoutes from './routes/catalog.js';
 import bootstrapRoutes from './routes/bootstrap.js';
 import meRoutes from './routes/me.js';
 import recipeRoutes from './routes/recipes.js';
@@ -40,6 +42,8 @@ export function createApp({ serveFiles = null } = {}) {
   api.use(optionalAuth);
   api.use('/auth', authRoutes);
   api.use('/bootstrap', bootstrapRoutes);
+  api.use('/catalog', catalogRoutes);
+  api.use('/admin', adminRoutes);
   api.use('/me', meRoutes);
   api.use('/recipes', recipeRoutes);
   api.use('/reports', reportRoutes);

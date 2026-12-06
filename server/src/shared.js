@@ -1,10 +1,20 @@
-// Reference data shared with the front end (single source of truth in client/src/data).
-import { INGREDIENTS, ING, SHOPS, SHOP } from '../../client/src/data/ingredients.js';
-import { APPLIANCE, APPLIANCES, MEAL_TYPES, TAGS } from '../../client/src/data/meta.js';
+// Reference data shared with the front end (defaults live in client/src/data).
+import { INGREDIENTS, SHOPS } from '../../client/src/data/ingredients.js';
+import {
+  ANNOUNCEMENT, APPLIANCE, APPLIANCES, CATEGORIES, CHALLENGE, HOSTELS, MEAL_TYPES, TAGS, UNITS,
+} from '../../client/src/data/meta.js';
+import { SPRITE_NAMES } from '../../client/src/pixel/sprites.js';
 
-export { INGREDIENTS, ING, SHOPS, SHOP, APPLIANCE, APPLIANCES, MEAL_TYPES, TAGS };
+export { INGREDIENTS, SHOPS, APPLIANCE, APPLIANCES, UNITS };
+export const SPRITES = new Set(SPRITE_NAMES);
+export const UNIT_IDS = new Set(UNITS.map((u) => u.id));
 
-export const HOSTELS = [
-  'Hostel 1', 'Hostel 2', 'Hostel 3', 'Hostel 4', 'Hostel 5', 'Hostel 6', 'Hostel 7',
-  'Hostel 8', 'Hostel 9', 'Hostel 10', 'Hostel 11', 'Hostel 12', 'Girls Hostel', 'Day scholar',
-];
+/** Site settings an admin can change, with their defaults. */
+export const SETTING_DEFAULTS = {
+  challenge: CHALLENGE,
+  announcement: ANNOUNCEMENT,
+  hostels: HOSTELS,
+  tags: TAGS,
+  mealTypes: MEAL_TYPES,
+  categories: CATEGORIES,
+};

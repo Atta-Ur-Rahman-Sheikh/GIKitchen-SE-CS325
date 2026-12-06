@@ -2,13 +2,19 @@ import { ING } from '../data/ingredients.js';
 
 const required = (r) => r.ingredients.filter((i) => !i.optional && !ING[i.id]?.always);
 
-/** Cost per serving in PKR, based on campus pack prices (optional items excluded). */
+/** Cost per serving in PKR, based on campus pack prices (optional items and unknown prices excluded). */
 export function costPerServing(recipe) {
   const total = required(recipe).reduce((sum, i) => {
     const ing = ING[i.id];
-    return ing ? sum + (i.qty * ing.pack.price) / ing.pack.qty : sum;
+    return ing && ing.pack?.price != null ? sum + (i.qty * ing.pack.price) / (ing.pack.qty || 1) : sum;
   }, 0);
   return Math.round(total / recipe.servings);
+}
+
+/** Required ingredients we don't know the price or nutrition of yet (so totals are estimates). */
+export function unknownInfo(recipe) {
+  const req = required(recipe).map((i) => ING[i.id]).filter(Boolean);
+  return { price: req.filter((g) => g.pack?.price == null).map((g) => g.name), nutrition: req.filter((g) => !g.n).map((g) => g.name) };
 }
 
 /** Approximate nutrition per serving: { kcal, protein, carbs, fat } in kcal / grams. */
@@ -16,7 +22,7 @@ export function nutritionPerServing(recipe) {
   const t = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
   required(recipe).forEach((i) => {
     const ing = ING[i.id];
-    if (!ing) return;
+    if (!ing?.n) return;
     const grams = i.qty * ing.grams;
     for (const k of Object.keys(t)) t[k] += (ing.n[k] * grams) / 100;
   });
@@ -82,6 +88,11 @@ export function formatQty(qty, unit) {
 export function avgRating(reviews) {
   if (!reviews.length) return 0;
   return Math.round((reviews.reduce((s, r) => s + r.stars, 0) / reviews.length) * 10) / 10;
+}
+
+/** Today's date on campus (Pakistan time) as YYYY-MM-DD. */
+export function campusToday() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 }
 
 export function daysAgo(iso) {

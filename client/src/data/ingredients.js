@@ -1,5 +1,6 @@
-// SAMPLE DATA for the prototype. Prices are rough PKR estimates and shop names
-// are placeholders until the Data Lead collects real campus data.
+// Built-in catalog: the starting data for a fresh database, and what the app shows until the live
+// catalog arrives. The live shops, ingredients, prices and settings come from GET /api/bootstrap and
+// replace these in place (applyCatalog below), so every import sees the current data.
 //
 // unit: how quantities are written in recipes ('pc', 'slice', 'g', 'ml', 'tsp', 'tbsp', 'bag', 'bunch')
 // grams: weight of one unit, used for nutrition (g/ml units are 1)
@@ -65,10 +66,36 @@ export const INGREDIENTS = [
 export const ING = Object.fromEntries(INGREDIENTS.map((i) => [i.id, i]));
 export const SHOP = Object.fromEntries(SHOPS.map((s) => [s.id, s]));
 
-/** Replace the sample prices with the latest ones from the server (rows: {ingredient, shop, price, inStock, confirmed}). */
-export function applyPrices(rows) {
-  if (!Array.isArray(rows)) return;
-  const by = {};
-  for (const r of rows) if (ING[r.ingredient] && SHOP_IDS.has(r.shop)) (by[r.ingredient] ||= []).push({ shop: r.shop, price: r.price, confirmed: r.confirmed, inStock: r.inStock });
-  for (const ing of INGREDIENTS) ing.at = by[ing.id] || [];
+const replaceArray = (arr, items) => { arr.splice(0, arr.length, ...items); };
+const replaceObject = (obj, entries) => { for (const k of Object.keys(obj)) delete obj[k]; Object.assign(obj, entries); };
+
+/**
+ * Swap in the live catalog from the server: { ingredients, shops, prices, settings }.
+ * Ingredients keep the shape used everywhere: { id, name, sprite, cat, unit, grams, pack, n, at, always, status, addedBy }.
+ * n (nutrition) or pack.price can be null for ingredients students added without those details.
+ */
+export function applyCatalog(catalog, lists) {
+  if (!catalog) return;
+  const shops = (catalog.shops || []).map((s) => ({ ...s }));
+  replaceArray(SHOPS, shops);
+  replaceObject(SHOP, Object.fromEntries(shops.map((s) => [s.id, s])));
+  const open = new Set(shops.filter((s) => s.active !== false).map((s) => s.id));
+  const at = {};
+  for (const r of catalog.prices || []) {
+    if (open.has(r.shop)) (at[r.ingredient] ||= []).push({ shop: r.shop, price: r.price, confirmed: r.confirmed, inStock: r.inStock });
+  }
+  const ings = (catalog.ingredients || []).map((i) => ({ ...i, at: at[i.id] || [] }));
+  replaceArray(INGREDIENTS, ings);
+  replaceObject(ING, Object.fromEntries(ings.map((i) => [i.id, i])));
+
+  // Editable lists and settings (passed in from meta.js to avoid a circular import).
+  const st = catalog.settings || {};
+  if (lists) {
+    if (st.tags) replaceArray(lists.TAGS, st.tags);
+    if (st.mealTypes) replaceArray(lists.MEAL_TYPES, st.mealTypes);
+    if (st.hostels) replaceArray(lists.HOSTELS, st.hostels);
+    if (st.categories) replaceArray(lists.CATEGORIES, st.categories);
+    if (st.challenge) replaceObject(lists.CHALLENGE, st.challenge);
+    if (st.announcement) replaceObject(lists.ANNOUNCEMENT, st.announcement);
+  }
 }

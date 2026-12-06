@@ -3,6 +3,8 @@
 import { readFile } from 'node:fs/promises';
 import { closeDb, getPool } from '../src/db.js';
 import { ensureBucket } from '../src/images.js';
+import { ensureAdmin } from './migrate.js';
+import { migrate } from './migrations.js';
 import { config } from '../src/config.js';
 import { INGREDIENTS, SHOPS } from '../src/shared.js';
 import { USERS } from '../../client/src/data/meta.js';
@@ -19,6 +21,7 @@ export async function seed({ quiet = false } = {}) {
   const client = await getPool().connect();
   try {
     await client.query(await readFile(new URL('./schema.sql', import.meta.url), 'utf8'));
+    await migrate(client);
     await client.query('BEGIN');
     const { rows: [{ hash }] } = await client.query('SELECT hash_password($1) AS hash', [config.seedPassword]);
 
@@ -36,8 +39,18 @@ export async function seed({ quiet = false } = {}) {
       );
     }
 
-    for (const i of INGREDIENTS) await client.query('INSERT INTO ingredients (id, name) VALUES ($1,$2)', [i.id, i.name]);
-    for (const s of SHOPS) await client.query('INSERT INTO shops (id, name) VALUES ($1,$2)', [s.id, s.name]);
+    await ensureAdmin(client);
+    for (const i of INGREDIENTS) {
+      await client.query(
+        `INSERT INTO ingredients (id, name, sprite, category, unit, grams, pack_qty, pack_price, kcal, protein, carbs, fat, always)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+        [i.id, i.name, i.sprite, i.cat, i.unit, i.grams, i.pack.qty, i.pack.price, i.n.kcal, i.n.protein, i.n.carbs, i.n.fat, !!i.always],
+      );
+    }
+    for (const [pos, s] of SHOPS.entries()) {
+      await client.query('INSERT INTO shops (id, name, location, hours, sprite, position) VALUES ($1,$2,$3,$4,$5,$6)',
+        [s.id, s.name, s.where, s.hours, s.sprite, pos]);
+    }
     for (const i of INGREDIENTS) {
       for (const a of i.at) {
         await client.query('INSERT INTO prices (ingredient_id, shop_id, price, in_stock, confirmed) VALUES ($1,$2,$3,$4,$5)',
@@ -80,7 +93,7 @@ export async function seed({ quiet = false } = {}) {
     await client.query("INSERT INTO favourites VALUES ('demo','rice-cooker-pulao')");
 
     await client.query('COMMIT');
-    log(`Seeded ${people.length} users, ${RECIPES.length} recipes, ${SEED_REVIEWS.length} reviews, ${INGREDIENTS.length} ingredients.`);
+    log(`Seeded ${people.length + 1} users, ${RECIPES.length} recipes, ${SEED_REVIEWS.length} reviews, ${INGREDIENTS.length} ingredients.`);
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     throw err;

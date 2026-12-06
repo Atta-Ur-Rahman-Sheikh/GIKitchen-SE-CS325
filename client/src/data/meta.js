@@ -1,4 +1,6 @@
-// Appliances, tags and people for the prototype (sample data).
+// Appliances, tags, site settings defaults and the sample people.
+// Lists marked "editable" are defaults: admins can change them on the Admin page, and the live values
+// arrive from the server and replace these in place (see applyCatalog in ingredients.js).
 
 export const APPLIANCES = [
   { id: 'none', name: 'No appliance', sprite: 'hand', blurb: 'Just a bowl and a spoon' },
@@ -10,11 +12,13 @@ export const APPLIANCES = [
 ];
 export const APPLIANCE = Object.fromEntries(APPLIANCES.map((a) => [a.id, a]));
 
+// editable
 export const TAGS = [
   'vegetarian', 'high-protein', 'budget', 'quick', 'late-night', 'exam-week',
   'breakfast', 'sweet', 'spicy', 'desi', 'one-pot', 'no-cook', 'kettle-only', 'comfort',
 ];
 
+// editable
 export const MEAL_TYPES = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Drink', 'Dessert'];
 
 export const USERS = {
@@ -36,10 +40,30 @@ export const BADGES = [
   { id: 'night', name: 'Night Owl', sprite: 'noodles', desc: 'Cooked a late-night recipe' },
 ];
 
+// editable
 export const CHALLENGE = {
   title: 'Kettle-Only Week',
   desc: 'Cook anything using just a kettle, post an "I made this!" photo, and earn the Kettle Wizard badge.',
   tag: 'kettle-only',
   ends: '2026-12-10',
   sprite: 'kettle',
+  active: true,
 };
+
+// editable: shown as a banner on the home page when active.
+export const ANNOUNCEMENT = { text: '', active: false };
+
+// editable
+export const HOSTELS = [
+  'Hostel 1', 'Hostel 2', 'Hostel 3', 'Hostel 4', 'Hostel 5', 'Hostel 6', 'Hostel 7',
+  'Hostel 8', 'Hostel 9', 'Hostel 10', 'Hostel 11', 'Hostel 12', 'Girls Hostel', 'Day scholar',
+];
+
+// editable: ingredient categories.
+export const CATEGORIES = ['Dairy & eggs', 'Bakery', 'Packets', 'Grains', 'Fruit & veg', 'Meat', 'Basics', 'Drinks', 'Spreads', 'Snacks', 'Other'];
+
+// How quantities are written in recipes. grams = weight of one unit (fixed for g and ml).
+export const UNITS = [
+  { id: 'pc', name: 'piece' }, { id: 'slice', name: 'slice' }, { id: 'g', name: 'grams', grams: 1 }, { id: 'ml', name: 'millilitres', grams: 1 },
+  { id: 'tsp', name: 'teaspoon' }, { id: 'tbsp', name: 'tablespoon' }, { id: 'bag', name: 'bag' }, { id: 'bunch', name: 'bunch' },
+];
