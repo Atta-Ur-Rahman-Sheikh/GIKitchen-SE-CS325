@@ -68,7 +68,7 @@ export default function Pantry() {
                 </span>
               ))}
             </div>
-            {pantry.length > 0 && <button className="text-btn" style={{ marginTop: 10 }} onClick={() => setPantry([])}>Clear all</button>}
+            {pantry.length > 0 && <button className="btn sm white" style={{ marginTop: 10 }} onClick={() => setPantry([])}>Clear all</button>}
           </section>
 
           <section>
@@ -111,7 +111,7 @@ export default function Pantry() {
                 );
               })}
             </ul>
-            <Link to="/guide" className="link small" style={{ display: 'inline-block', marginTop: 10 }}>All shops →</Link>
+            <Link to="/guide" className="btn sm white" style={{ marginTop: 10 }}><Sprite name="shop" size={16} /> All shops and prices</Link>
           </section>
         </aside>
       </div>

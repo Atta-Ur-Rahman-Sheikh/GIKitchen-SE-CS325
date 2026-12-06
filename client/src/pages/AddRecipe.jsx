@@ -311,7 +311,7 @@ export default function AddRecipe() {
       {showRestored && (
         <div className="draft-bar" role="status">
           <Sprite name="pot" size={22} /> <span className="grow">We kept your unfinished recipe.</span>
-          <button type="button" className="text-btn" onClick={startOver}>Start over</button>
+          <button type="button" className="btn sm white" onClick={startOver}>Start over</button>
           <button type="button" className="btn sm white" onClick={() => setShowRestored(false)} aria-label="Dismiss">✕</button>
         </div>
       )}
@@ -434,7 +434,7 @@ export default function AddRecipe() {
                           <button type="button" className="thumb-btn" onClick={() => setViewer({ images: [{ src: s.photo, title: `Step ${idx + 1}`, caption: s.text }], index: 0 })} aria-label={`View photo for step ${idx + 1}`}>
                             <img src={s.photo} alt="" className="thumb" />
                           </button>
-                          <button type="button" className="text-btn" onClick={() => setStep(idx, { photo: null })}>Remove</button>
+                          <button type="button" className="btn sm white" onClick={() => setStep(idx, { photo: null })}>Remove</button>
                         </>
                       )}
                     </div>
@@ -476,7 +476,7 @@ export default function AddRecipe() {
               <label className="upload"><Sprite name="camera" size={16} /> {f.cover ? 'Change photo' : 'Use my photo'}
                 <input type="file" accept="image/*" onChange={photoInput('cover', (cover) => set('cover', cover))} />
               </label>
-              {f.cover && <button type="button" className="text-btn" onClick={() => set('cover', null)}>Use an icon instead</button>}
+              {f.cover && <button type="button" className="btn sm white" onClick={() => set('cover', null)}>Use an icon instead</button>}
             </div>
             <FieldError msg={photoErr.cover} />
 

@@ -82,7 +82,7 @@ export default function Home() {
         <section className="section">
           <div className="section-title">
             <h2>Cook now</h2>
-            <Link to="/pantry" className="link">Edit pantry →</Link>
+            <Link to="/pantry" className="btn sm white">Edit pantry</Link>
           </div>
           <div className="grid">{ready.map((m) => <RecipeCard key={m.recipe.id} recipe={m.recipe} match={m} />)}</div>
         </section>
@@ -138,7 +138,7 @@ export default function Home() {
       <section className="section">
         <div className="section-title">
           <h2>Popular</h2>
-          <Link to="/explore" className="link">See all →</Link>
+          <Link to="/explore" className="btn sm white">See all recipes</Link>
         </div>
         <div className="grid">{popular.map((r) => <RecipeCard key={r.id} recipe={r} />)}</div>
       </section>

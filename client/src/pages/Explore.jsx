@@ -148,7 +148,7 @@ export default function Explore() {
         {(active > 0 || tags.length > 0 || q) && (
           <div className="row between" style={{ marginTop: 10 }}>
             <span className="small muted">{list.length} result{list.length === 1 ? '' : 's'}</span>
-            <button className="text-btn" onClick={reset}>Clear</button>
+            <button className="btn sm white" onClick={reset}>Clear</button>
           </div>
         )}
       </section>

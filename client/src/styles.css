@@ -780,3 +780,36 @@ td.actions > * + * { margin-left: 4px; }
 .list-edit li:last-child { border-bottom: 0; }
 .list-edit .text-btn { text-decoration: none; font-size: 1rem; }
 .foot-note { flex-basis: 100%; margin: 4px 0 0; text-align: center; font-size: .8rem; }
+
+/* ---------- Profiles & badges ---------- */
+.back-row { margin-bottom: 14px; }
+.user-link { color: inherit; font-weight: 700; text-decoration: none; border-bottom: 2px dotted var(--ink-soft); }
+.user-link:hover { background: var(--butter); border-bottom-color: var(--ink); }
+.avatar-link { display: inline-flex; border-radius: 0; }
+.avatar-link:hover .avatar { transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--ink); }
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 18px; }
+.stat-tile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 12px 8px; }
+.stat-tile b { font-family: var(--font-body); font-weight: 800; font-size: 1.5rem; line-height: 1.1; }
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.badge-grid.compact { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.badge { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.badge.earned { background: var(--butter); box-shadow: 3px 3px 0 var(--ink); }
+.badge-desc { font-size: .72rem; line-height: 1.25; color: var(--ink-soft); }
+.badge.locked { opacity: 1; filter: none; border-style: dashed; border-color: var(--ink-soft); }
+.badge.locked .sprite { filter: grayscale(1); opacity: .45; }
+.badge.locked b { color: var(--ink-soft); }
+.badge-progress { position: relative; display: block; width: 100%; height: 14px; border: 2px solid var(--ink); background: var(--paper); margin-top: 2px; }
+.badge-progress i { position: absolute; inset: 0 auto 0 0; background: var(--leaf); }
+.badge-progress em { position: relative; font-style: normal; font-size: .66rem; font-weight: 800; line-height: 10px; display: block; }
+
+/* ---------- Nav count ---------- */
+.nav a { position: relative; }
+.nav-count {
+  font-family: var(--font-body); font-weight: 800; font-size: .68rem; min-width: 18px; height: 18px; padding: 0 4px;
+  display: inline-grid; place-items: center; background: var(--tomato); color: var(--paper); border: 2px solid var(--ink);
+}
+@media (max-width: 760px) {
+  .nav-count { position: absolute; top: 0; right: 2px; }
+  .nav a { padding: 4px 3px; min-width: 0; }
+}
+.btn.sm .sprite { flex: none; }

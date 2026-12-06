@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
 import { Avatar, ConfirmDialog, LoginPrompt, Modal, RecipeArt, RecipeCard } from '../components/ui.jsx';
 import { useStore } from '../state/store.jsx';
-import { APPLIANCE, BADGES } from '../data/meta.js';
+import { APPLIANCE, chefLevel } from '../data/meta.js';
+import { BadgeGrid, useProfile } from '../components/Badges.jsx';
 import { ING } from '../data/ingredients.js';
 import { HOSTELS } from '../data/meta.js';
 import { daysAgo } from '../lib/recipeMath.js';
@@ -152,7 +153,9 @@ function AccountSettings({ onClose }) {
 }
 
 export default function Profile() {
-  const { me, isMod, isAdmin, recipes, favourites, submitted, pantry, appliances, badges, madeIt, reviews, notify, deleteRecipe, logout } = useStore();
+  const { me, isMod, isAdmin, recipes, favourites, submitted, pantry, appliances, madeIt, reviews, questions, notify, deleteRecipe, logout } = useStore();
+  // Badge numbers come from the server; refetch when something I did might change them.
+  const { data: profile } = useProfile(me?.handle, `${madeIt.length}-${reviews.length}-${submitted.length}-${questions.length}`);
   const navigate = useNavigate();
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -166,8 +169,7 @@ export default function Profile() {
 
   const favs = recipes.filter((r) => favourites.includes(r.id));
   const cooked = recipes.filter((r) => madeIt.includes(r.id));
-  const myReviews = reviews.filter((r) => r.user === me.id).length;
-  const level = 1 + Math.floor((madeIt.length * 2 + myReviews + submitted.filter((r) => r.status === 'approved').length * 3) / 4);
+  const level = chefLevel(profile?.stats);
 
   const confirmDelete = async () => {
     setDeleting(true);
@@ -198,8 +200,9 @@ export default function Profile() {
         <div className="row profile-actions">
           <button type="button" className="btn white sm" onClick={() => setEditing(true)}>Edit profile</button>
           <button type="button" className="btn white sm" onClick={() => setAccount(true)}>Account</button>
+          <Link to={`/u/${me.handle}`} className="btn white sm">Public profile</Link>
           {isMod && <Link to="/admin" className="btn sm">Admin</Link>}
-          <button type="button" className="text-btn" onClick={async () => { await logout(); notify('Logged out', 'chefhat'); navigate('/'); }}>Log out</button>
+          <button type="button" className="btn white sm" onClick={async () => { await logout(); notify('Logged out', 'chefhat'); navigate('/'); }}>Log out</button>
         </div>
       </section>
 
@@ -239,17 +242,10 @@ export default function Profile() {
         <aside className="stack">
           <section className="pixel panel">
             <h2>Badges</h2>
-            <div className="grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-              {BADGES.map((b) => (
-                <div key={b.id} className={`badge ${badges[b.id] ? '' : 'locked'}`} title={b.desc}>
-                  <Sprite name={b.sprite} size={36} />
-                  <b className="small">{b.name}</b>
-                </div>
-              ))}
-            </div>
+            {profile ? <BadgeGrid stats={profile.stats} compact /> : <p className="small muted">Loading…</p>}
           </section>
           <section className="pixel panel">
-            <div className="row between"><h2 style={{ margin: 0 }}>My pantry</h2><Link to="/pantry" className="link small">Edit</Link></div>
+            <div className="row between"><h2 style={{ margin: 0 }}>My pantry</h2><Link to="/pantry" className="btn sm white">Edit pantry</Link></div>
             <div className="chips" style={{ marginTop: 10 }}>
               {appliances.length === 0 && <span className="small muted">No appliances yet.</span>}
               {appliances.map((a) => APPLIANCE[a] && <span key={a} className="chip static"><Sprite name={APPLIANCE[a].sprite} size={18} /> {APPLIANCE[a].name}</span>)}
