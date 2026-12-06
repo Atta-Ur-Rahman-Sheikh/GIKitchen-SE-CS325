@@ -1,9 +1,8 @@
 import { Link, useParams } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
 import { Avatar, BackButton, RecipeCard, Stars } from '../components/ui.jsx';
-import { BadgeGrid, useProfile } from '../components/Badges.jsx';
+import { BadgeGrid, LevelBar, StatRow, useProfile } from '../components/Badges.jsx';
 import { useStore } from '../state/store.jsx';
-import { chefLevel } from '../data/meta.js';
 import { daysAgo } from '../lib/recipeMath.js';
 
 const ROLE = { admin: ['Admin', 'butter'], moderator: ['Moderator', 'mint'] };
@@ -46,10 +45,8 @@ export default function UserPage() {
           <h1 style={{ marginBottom: 2 }}>{u.name}</h1>
           <p className="muted" style={{ margin: 0 }}>@{u.handle}{u.hostel ? ` · ${u.hostel}` : ''} · joined {daysAgo(u.joined)}</p>
           {u.bio && <p style={{ margin: '6px 0 0' }}>{u.bio}</p>}
-          <div className="row" style={{ marginTop: 10, gap: 8 }}>
-            <span className="tag butter">Chef level {chefLevel(s)}</span>
-            {role && <span className={`tag ${role[1]}`}>{role[0]}</span>}
-          </div>
+          {role && <span className={`tag ${role[1]}`} style={{ display: 'inline-block', marginTop: 8 }}>{role[0]}</span>}
+          <LevelBar stats={s} showNext={mine} />
         </div>
         {mine && (
           <div className="row profile-actions">
@@ -59,18 +56,14 @@ export default function UserPage() {
         )}
       </section>
 
-      <div className="stat-row">
-        {[['pot', s.published, 'recipes shared'], ['chefhat', s.cooked, 'cooked'], ['star', s.reviews, 'reviews'], ['hand', s.answers, 'answers'], ['heart', s.cooksReceived, 'times others cooked their recipes']].map(([sp, n, l]) => (
-          <div key={l} className="pixel panel stat-tile"><Sprite name={sp} size={26} /><b className="px">{n}</b><span className="small muted">{l}</span></div>
-        ))}
-      </div>
+      <StatRow stats={s} />
 
       <div className="two-col" style={{ marginTop: 22 }}>
         <div className="stack">
           <section>
             <div className="section-title"><h2>Recipes by @{u.handle}</h2></div>
             {theirRecipes.length ? <div className="grid">{theirRecipes.map((r) => <RecipeCard key={r.id} recipe={r} />)}</div>
-              : <div className="empty pixel"><Sprite name="sparkle" size={56} /><p className="muted">No published recipes yet.</p></div>}
+              : <div className="empty pixel"><Sprite name="sparkle" size={56} /><p className="muted">No published recipes yet.</p>{mine && <Link to="/add" className="btn">Share your first</Link>}</div>}
           </section>
           {theirReviews.length > 0 && (
             <section className="pixel panel">

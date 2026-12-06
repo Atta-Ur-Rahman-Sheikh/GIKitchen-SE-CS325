@@ -20,7 +20,7 @@ const plural = (w) => (w.endsWith('s') ? w : w.endsWith('ch') ? `${w}es` : `${w}
 export default function NewIngredient({ initialName = '', onAdded, onClose }) {
   const { addIngredient, notify } = useStore();
   const shops = SHOPS.filter((s) => s.active !== false);
-  const [f, setF] = useState({ name: initialName.trim(), category: '', unit: 'pc', sprite: 'packet', shop: '', price: '', packQty: '' });
+  const [f, setF] = useState({ name: initialName.trim().replace(/^\p{Ll}/u, (c) => c.toUpperCase()), category: '', unit: 'pc', sprite: 'packet', shop: '', price: '', packQty: '' });
   const [err, setErr] = useState({ msg: '', fields: {} });
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);

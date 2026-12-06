@@ -74,7 +74,6 @@ function Footer() {
             </Link>
           ))}
         </nav>
-        <p className="foot-note small muted">Made at GIKI for hostel kitchens. Prices are checked by students, so they can be a little off.</p>
       </div>
     </footer>
   );

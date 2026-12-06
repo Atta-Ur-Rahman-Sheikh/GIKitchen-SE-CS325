@@ -2,6 +2,7 @@
 // `npm run migrate` (or `npm run migrate:prod`) applies any that are missing, keeping all existing data.
 // `npm run seed` builds a fresh database from schema.sql and then runs all of these.
 import { INGREDIENTS, SHOPS } from '../../client/src/data/ingredients.js';
+import { RECIPES } from '../../client/src/data/recipes.js';
 
 export const MIGRATIONS = [
   {
@@ -75,6 +76,52 @@ export const MIGRATIONS = [
         )`);
 
       for (const t of ['settings', 'daily_visits', 'user_activity']) await c.query(`ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY`);
+    },
+  },
+  {
+    id: '003-more-ingredients',
+    async up(c) {
+      // A fresh database is filled by the seed right after this, so there is nothing to top up.
+      const { rows: [{ n }] } = await c.query('SELECT count(*)::int AS n FROM ingredients');
+      if (!n) return;
+
+      // Add common ingredients that aren't there yet. Skips any a student already added under the same name.
+      for (const i of INGREDIENTS) {
+        const { rowCount } = await c.query(
+          `INSERT INTO ingredients (id, name, sprite, category, unit, grams, pack_qty, pack_price, kcal, protein, carbs, fat, always)
+           SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13
+           WHERE NOT EXISTS (SELECT 1 FROM ingredients WHERE id = $1 OR lower(name) = lower($2))`,
+          [i.id, i.name, i.sprite, i.cat, i.unit, i.grams, i.pack.qty, i.pack.price, i.n.kcal, i.n.protein, i.n.carbs, i.n.fat, !!i.always],
+        );
+        if (!rowCount) continue;
+        for (const a of i.at) {
+          await c.query(
+            `INSERT INTO prices (ingredient_id, shop_id, price, in_stock, confirmed)
+             SELECT $1,$2,$3,$4,$5 WHERE EXISTS (SELECT 1 FROM shops WHERE id = $2) ON CONFLICT DO NOTHING`,
+            [i.id, a.shop, a.price, a.inStock, a.confirmed],
+          );
+        }
+      }
+
+      // Corrected sample recipes. Only ones nobody has edited since they were first added.
+      for (const r of RECIPES) {
+        const { rows: have } = await c.query('SELECT id FROM ingredients WHERE id = ANY($1)', [r.ingredients.map((i) => i.id)]);
+        if (have.length !== new Set(r.ingredients.map((i) => i.id)).size) continue;
+        const { rowCount } = await c.query(
+          `UPDATE recipes SET title=$3, description=$4, tags=$5, notes=$6
+           WHERE id=$1 AND author_id=$2 AND edited_at IS NULL`,
+          [r.id, r.author, r.title, r.desc || '', r.tags, r.notes || ''],
+        );
+        if (!rowCount) continue;
+        await c.query('DELETE FROM recipe_ingredients WHERE recipe_id=$1', [r.id]);
+        for (const [pos, i] of r.ingredients.entries()) {
+          await c.query('INSERT INTO recipe_ingredients VALUES ($1,$2,$3,$4,$5,$6)', [r.id, pos, i.id, i.qty, i.note || null, !!i.optional]);
+        }
+        await c.query('DELETE FROM recipe_steps WHERE recipe_id=$1', [r.id]);
+        for (const [pos, st] of r.steps.entries()) {
+          await c.query('INSERT INTO recipe_steps VALUES ($1,$2,$3,$4,$5,$6)', [r.id, pos, st.text, st.tip || null, st.photo || null, st.sprite || null]);
+        }
+      }
     },
   },
 ];

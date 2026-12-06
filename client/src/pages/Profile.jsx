@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
 import { Avatar, ConfirmDialog, LoginPrompt, Modal, RecipeArt, RecipeCard } from '../components/ui.jsx';
 import { useStore } from '../state/store.jsx';
-import { APPLIANCE, chefLevel } from '../data/meta.js';
-import { BadgeGrid, useProfile } from '../components/Badges.jsx';
+import { APPLIANCE } from '../data/meta.js';
+import { BadgeGrid, LevelBar, NextBadge, StatRow, useProfile } from '../components/Badges.jsx';
 import { ING } from '../data/ingredients.js';
 import { HOSTELS } from '../data/meta.js';
 import { daysAgo } from '../lib/recipeMath.js';
@@ -161,7 +161,10 @@ export default function Profile() {
   const [deleting, setDeleting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [account, setAccount] = useState(false);
+  const [params] = useSearchParams();
   const [tab, setTab] = useState('favs');
+  const urlTab = params.get('tab');
+  useEffect(() => { if (['favs', 'mine', 'cooked'].includes(urlTab)) setTab(urlTab); }, [urlTab]);
 
   if (!me) {
     return <LoginPrompt title="Your kitchen, saved">Log in to keep favourites, track what you've cooked, and share recipes.</LoginPrompt>;
@@ -169,7 +172,6 @@ export default function Profile() {
 
   const favs = recipes.filter((r) => favourites.includes(r.id));
   const cooked = recipes.filter((r) => madeIt.includes(r.id));
-  const level = chefLevel(profile?.stats);
 
   const confirmDelete = async () => {
     setDeleting(true);
@@ -190,21 +192,20 @@ export default function Profile() {
         <Avatar userId={me.id} size={96} />
         <div style={{ flex: 1, minWidth: 220 }}>
           <h1 style={{ marginBottom: 2 }}>{me.name}</h1>
-          <p className="muted" style={{ margin: 0 }}>@{me.handle} · {me.hostel}</p>
-          {me.bio && <p style={{ margin: '6px 0 0' }}>{me.bio}</p>}
-          <div className="row" style={{ marginTop: 10, gap: 8 }}>
-            <span className="tag butter">Chef level {level}</span>
-            {isMod && <span className="tag mint">{isAdmin ? 'Admin' : 'Moderator'}</span>}
-          </div>
+          <p className="muted" style={{ margin: 0 }}>@{me.handle} · {me.hostel}{isMod && <span className="tag mint" style={{ marginLeft: 8 }}>{isAdmin ? 'Admin' : 'Moderator'}</span>}</p>
+          {me.bio ? <p style={{ margin: '6px 0 0' }}>{me.bio}</p>
+            : <button type="button" className="btn sm white" style={{ marginTop: 8 }} onClick={() => setEditing(true)}>Add a short bio</button>}
+          {profile && <LevelBar stats={profile.stats} />}
         </div>
         <div className="row profile-actions">
-          <button type="button" className="btn white sm" onClick={() => setEditing(true)}>Edit profile</button>
-          <button type="button" className="btn white sm" onClick={() => setAccount(true)}>Account</button>
-          <Link to={`/u/${me.handle}`} className="btn white sm">Public profile</Link>
-          {isMod && <Link to="/admin" className="btn sm">Admin</Link>}
+          <button type="button" className="btn sm" onClick={() => setEditing(true)}>Edit profile</button>
+          <Link to={`/u/${me.handle}`} className="btn white sm">See public profile</Link>
+          <button type="button" className="btn white sm" onClick={() => setAccount(true)}>Password & account</button>
           <button type="button" className="btn white sm" onClick={async () => { await logout(); notify('Logged out', 'chefhat'); navigate('/'); }}>Log out</button>
         </div>
       </section>
+
+      {profile && <StatRow stats={profile.stats} />}
 
       <div className="two-col" style={{ marginTop: 26 }}>
         <div>
@@ -214,9 +215,9 @@ export default function Profile() {
             ))}
           </div>
           {tab === 'favs' && (favs.length ? <div className="grid">{favs.map((r) => <RecipeCard key={r.id} recipe={r} />)}</div>
-            : <div className="empty pixel"><Sprite name="heart" size={60} /><p className="muted">No favourites yet.</p><Link className="btn white" to="/explore">Find some</Link></div>)}
+            : <div className="empty pixel"><Sprite name="heart" size={60} /><p className="muted">No favourites yet. Tap the heart on any recipe to save it here.</p><Link className="btn white" to="/explore">Find some</Link></div>)}
           {tab === 'cooked' && (cooked.length ? <div className="grid">{cooked.map((r) => <RecipeCard key={r.id} recipe={r} />)}</div>
-            : <div className="empty pixel"><Sprite name="chefhat" size={60} /><p className="muted">Nothing cooked yet. Tick "I made this!" when you review a recipe.</p></div>)}
+            : <div className="empty pixel"><Sprite name="chefhat" size={60} /><p className="muted">Nothing cooked yet. Tick "I made this!" when you review a recipe.</p><Link className="btn white" to="/pantry">What can I cook?</Link></div>)}
           {tab === 'mine' && (submitted.length ? (
             <div className="stack">
               {submitted.map((r) => (
@@ -240,6 +241,7 @@ export default function Profile() {
         </div>
 
         <aside className="stack">
+          {profile && <NextBadge stats={profile.stats} />}
           <section className="pixel panel">
             <h2>Badges</h2>
             {profile ? <BadgeGrid stats={profile.stats} compact /> : <p className="small muted">Loading…</p>}

@@ -54,9 +54,12 @@ export const BADGES = [
 export const badgeProgress = (stats = {}) => BADGES
   .map((b) => ({ ...b, n: Math.min(stats[b.stat] || 0, b.goal), earned: (stats[b.stat] || 0) >= b.goal }));
 
-/** A friendly level that grows with everything a person gives back. */
-export const chefLevel = (s = {}) => 1 + Math.floor(((s.cooked || 0) * 2 + (s.reviews || 0) + (s.answers || 0) + (s.published || 0) * 4
-  + (s.priceUpdates || 0) + (s.ingredients || 0) + (s.questions || 0)) / 4);
+/** Points for everything a person gives back: cooking 2, sharing a recipe 4, everything else 1. */
+export const chefPoints = (s = {}) => (s.cooked || 0) * 2 + (s.reviews || 0) + (s.answers || 0) + (s.published || 0) * 4
+  + (s.priceUpdates || 0) + (s.ingredients || 0) + (s.questions || 0);
+export const POINTS_PER_LEVEL = 4;
+/** A friendly level that grows with points. */
+export const chefLevel = (s = {}) => 1 + Math.floor(chefPoints(s) / POINTS_PER_LEVEL);
 
 // editable
 export const CHALLENGE = {
