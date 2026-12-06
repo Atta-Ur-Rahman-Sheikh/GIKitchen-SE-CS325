@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, NavLink, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import Sprite from './pixel/Sprite.jsx';
 import { Toast } from './components/ui.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
@@ -29,6 +29,30 @@ function ScrollTop() {
   return null;
 }
 
+const TITLES = [
+  [/^\/$/, ''], [/^\/pantry/, 'What can I cook?'], [/^\/explore/, 'Explore recipes'], [/^\/add/, 'Share a recipe'],
+  [/^\/recipe\/[^/]+\/edit/, 'Edit recipe'], [/^\/guide/, 'Campus shops'], [/^\/me/, 'My kitchen'], [/^\/login/, 'Log in'],
+  [/^\/admin|^\/moderate/, 'Admin'],
+];
+
+/** Tab titles, so history and shared tabs say where you are. Recipe pages use the recipe's name. */
+function PageTitle() {
+  const { pathname } = useLocation();
+  const { allRecipes } = useStore();
+  useEffect(() => {
+    const recipe = pathname.match(/^\/recipe\/([^/]+)$/)?.[1];
+    const name = recipe ? allRecipes.find((r) => r.id === decodeURIComponent(recipe))?.title : TITLES.find(([re]) => re.test(pathname))?.[1];
+    document.title = name ? `${name} · GIKitchen` : 'GIKitchen: hostel cooking at GIKI';
+  }, [pathname, allRecipes]);
+  return null;
+}
+
+// A fresh form for each recipe being edited.
+function EditRecipe() {
+  const { id } = useParams();
+  return <AddRecipe key={id} />;
+}
+
 function Footer() {
   const { isMod, queue, reports } = useStore();
   const waiting = queue.length + reports.filter((r) => r.status === 'open').length;
@@ -49,6 +73,7 @@ function Footer() {
             </Link>
           ))}
         </nav>
+        <p className="foot-note small muted">Made at GIKI for hostel kitchens. Prices are checked by students, so they can be a little off.</p>
       </div>
     </footer>
   );
@@ -79,6 +104,7 @@ export default function App() {
   return (
     <>
       <ScrollTop />
+      <PageTitle />
       <header className="topbar">
         <div className="container">
           <Link to="/" className="brand" aria-label="GIKitchen home">
@@ -106,7 +132,7 @@ export default function App() {
             <Route path="/pantry" element={<Pantry />} />
             <Route path="/explore" element={<Explore />} />
             <Route path="/recipe/:id" element={<RecipePage />} />
-            <Route path="/recipe/:id/edit" element={<AddRecipe />} />
+            <Route path="/recipe/:id/edit" element={<EditRecipe />} />
             <Route path="/add" element={<AddRecipe />} />
             <Route path="/guide" element={<Guide />} />
             <Route path="/me" element={<Profile />} />

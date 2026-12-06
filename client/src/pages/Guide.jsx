@@ -4,7 +4,7 @@ import { Modal } from '../components/ui.jsx';
 import NewIngredient from '../components/NewIngredient.jsx';
 import { useStore } from '../state/store.jsx';
 import { INGREDIENTS, SHOP, SHOPS } from '../data/ingredients.js';
-import { daysAgo } from '../lib/recipeMath.js';
+import { daysAgo, packLabel } from '../lib/recipeMath.js';
 
 function UpdateModal({ ing, onClose }) {
   const { report, notify } = useStore();
@@ -110,7 +110,7 @@ export default function Guide() {
                   {a ? (
                     <>
                       <td>{SHOP[a.shop]?.name || a.shop}</td>
-                      <td>Rs {a.price}{i.pack?.qty > 1 && <span className="small muted"> / {i.pack.qty} {i.unit === 'pc' ? 'pcs' : i.unit}</span>}</td>
+                      <td>Rs {a.price}{packLabel(i) && <span className="small muted"> / {packLabel(i)}</span>}</td>
                       <td className="small">{daysAgo(a.confirmed)}</td>
                       <td>{a.inStock ? <span className="stock-in">●</span> : <span className="stock-out">● Out</span>}</td>
                     </>

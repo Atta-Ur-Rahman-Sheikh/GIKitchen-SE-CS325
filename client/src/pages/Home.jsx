@@ -56,7 +56,10 @@ export default function Home() {
   const popular = [...recipes]
     .map((r) => ({ r, score: avgRating(reviews.filter((x) => x.recipe === r.id)) * 10 + reviews.filter((x) => x.recipe === r.id).length }))
     .sort((a, b) => b.score - a.score).slice(0, 8).map((x) => x.r);
-  const feed = reviews.filter((r) => r.madeIt).slice(0, 3);
+  const cookedAll = reviews.filter((r) => r.madeIt && recipes.some((x) => x.id === r.recipe));
+  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+  const thisWeek = cookedAll.filter((r) => String(r.date).slice(0, 10) >= weekAgo);
+  const feed = (thisWeek.length ? thisWeek : cookedAll).slice(0, 3);
 
   return (
     <>
@@ -96,8 +99,9 @@ export default function Home() {
       </Link>
       )}
 
+      {feed.length > 0 && (
       <section className="section">
-        <div className="section-title"><h2>Made this week</h2></div>
+        <div className="section-title"><h2>{thisWeek.length ? 'Made this week' : 'Recently made'}</h2></div>
         <div className="grid">
           {feed.map((rv) => {
             const recipe = recipes.find((r) => r.id === rv.recipe);
@@ -118,7 +122,7 @@ export default function Home() {
                     <b className="px">@{u.handle}</b>
                     <span className="small muted" style={{ marginLeft: 'auto' }}>{daysAgo(rv.date)}</span>
                   </div>
-                  <p className="small" style={{ margin: '4px 0 0' }}>{rv.text}</p>
+                  {rv.text && <p className="small" style={{ margin: '4px 0 0' }}>{rv.text}</p>}
                   <div className="card-foot">
                     <span className="small muted">{recipe.title}</span>
                     <RatingPill value={rv.stars} count={1} />
@@ -129,6 +133,7 @@ export default function Home() {
           })}
         </div>
       </section>
+      )}
 
       <section className="section">
         <div className="section-title">

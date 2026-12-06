@@ -90,6 +90,14 @@ export function avgRating(reviews) {
   return Math.round((reviews.reduce((s, r) => s + r.stars, 0) / reviews.length) * 10) / 10;
 }
 
+/** What a shop price buys, e.g. "12 pcs" or "500g". Spoon-measured items are sold as one pack, so they get no label. */
+export function packLabel(ing) {
+  const q = ing?.pack?.qty;
+  if (!q || q <= 1 || ing.unit === 'tsp' || ing.unit === 'tbsp') return '';
+  if (ing.unit === 'g' || ing.unit === 'ml') return q >= 1000 ? `${q / 1000}${ing.unit === 'g' ? 'kg' : 'L'}` : `${q}${ing.unit}`;
+  return `${q} ${{ pc: 'pcs', bunch: 'bunches' }[ing.unit] || `${ing.unit}s`}`;
+}
+
 /** Today's date on campus (Pakistan time) as YYYY-MM-DD. */
 export function campusToday() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
