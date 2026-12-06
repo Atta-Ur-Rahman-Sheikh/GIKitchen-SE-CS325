@@ -387,3 +387,18 @@ describe('appliance recipes on an existing database', () => {
     }
   });
 });
+
+describe('photo addresses', () => {
+  test('photos are served from our own site and stored addresses round-trip', async () => {
+    const { photoUrl, storeImage } = await import('../src/images.js');
+    assert.equal(photoUrl('/uploads/abc-1.jpg'), '/uploads/abc-1.jpg');
+    assert.equal(photoUrl('/api/photos/abc-1.jpg'), '/uploads/abc-1.jpg');
+    assert.equal(photoUrl('oats'), 'oats');
+    assert.equal(await storeImage('/api/photos/abc-1.jpg'), '/uploads/abc-1.jpg');
+    assert.equal((await fetch(`${base}/api/photos/..%2Fsecret.jpg`, { redirect: 'manual' })).status, 404);
+    assert.equal((await fetch(`${base}/api/photos/not-a-photo.txt`, { redirect: 'manual' })).status, 404);
+    const ok = await fetch(`${base}/api/photos/abc-1.jpg`, { redirect: 'manual' });
+    assert.equal(ok.status, 301);
+    assert.equal(ok.headers.get('location'), '/uploads/abc-1.jpg');
+  });
+});
