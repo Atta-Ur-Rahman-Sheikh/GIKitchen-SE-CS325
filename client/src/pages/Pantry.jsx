@@ -1,17 +1,18 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
-import { IngredientPicker, RecipeCard } from '../components/ui.jsx';
+import { ConfirmDialog, IngredientPicker, RecipeCard } from '../components/ui.jsx';
 import { useStore } from '../state/store.jsx';
 import { APPLIANCES } from '../data/meta.js';
 import { ING, SHOP } from '../data/ingredients.js';
-import { packLabel, rankMatches } from '../lib/recipeMath.js';
+import { matchRecipe, packLabel, rankMatches } from '../lib/recipeMath.js';
 
 const QUICK = ['egg', 'bread', 'noodles', 'milk', 'tea', 'sugar', 'rice', 'onion', 'tomato', 'potato', 'banana', 'cheese', 'salt', 'oil'];
 
 export default function Pantry() {
   const { pantry, appliances, togglePantry, toggleAppliance, setPantry, recipes, pantrySet, applianceSet, notify } = useStore();
   const [view, setView] = useState('ready');
+  const [clearing, setClearing] = useState(false);
   const matches = useMemo(() => rankMatches(recipes, pantrySet, applianceSet), [recipes, pantrySet, applianceSet]);
   const ready = matches.filter((m) => m.status === 'ready');
   const almost = matches.filter((m) => m.status === 'almost');
@@ -27,6 +28,12 @@ export default function Pantry() {
     return [...map.entries()].filter(([id]) => ING[id]).map(([id, v]) => ({ ing: ING[id], ...v })).sort((a, b) => b.score - a.score);
   }, [matches]);
   const shown = view === 'ready' ? ready : almost;
+  // How many more recipes each appliance you don't have would open up.
+  const unlocks = useMemo(() => Object.fromEntries(APPLIANCES.filter((a) => a.id !== 'none' && !applianceSet.has(a.id)).map((a) => {
+    const withIt = new Set([...applianceSet, a.id]);
+    return [a.id, recipes.filter((r) => r.appliances.includes(a.id) && matchRecipe(r, pantrySet, withIt)).length];
+  })), [recipes, pantrySet, applianceSet]);
+  const best = Object.entries(unlocks).sort((a, b) => b[1] - a[1])[0];
 
   return (
     <>
@@ -36,6 +43,7 @@ export default function Pantry() {
         <div className="stack">
           <section className="pixel panel">
             <h2>Appliances</h2>
+            <p className="small muted" style={{ marginTop: -6 }}>Tap the ones you have in your room.</p>
             <div className="appliance-grid">
               {APPLIANCES.map((a) => {
                 const on = appliances.includes(a.id) || a.id === 'none';
@@ -45,6 +53,9 @@ export default function Pantry() {
                     onClick={() => toggleAppliance(a.id)}>
                     <Sprite name={a.sprite} size={46} />
                     {a.name}
+                    {a.id === 'none' ? <small>Always on</small>
+                      : on ? <small>{a.rulesNote ? 'Check hostel rules' : 'You have it'}</small>
+                        : <small>{unlocks[a.id] ? `+${unlocks[a.id]} recipe${unlocks[a.id] > 1 ? 's' : ''}` : a.blurb}</small>}
                   </button>
                 );
               })}
@@ -68,7 +79,13 @@ export default function Pantry() {
                 </span>
               ))}
             </div>
-            {pantry.length > 0 && <button className="btn sm white" style={{ marginTop: 10 }} onClick={() => setPantry([])}>Clear all</button>}
+            {pantry.length > 0 && <button className="btn sm white" style={{ marginTop: 10 }} onClick={() => setClearing(true)}>Clear all</button>}
+            {clearing && (
+              <ConfirmDialog title="Empty your pantry?" confirmLabel="Clear all" onCancel={() => setClearing(false)}
+                onConfirm={() => { setPantry([]); setClearing(false); notify('Pantry cleared', 'pot'); }}>
+                <p>All {pantry.length} ingredients come off your shelf. You can add them back any time.</p>
+              </ConfirmDialog>
+            )}
           </section>
 
           <section>
@@ -85,7 +102,14 @@ export default function Pantry() {
             ) : (
               <div className="empty pixel">
                 <Sprite name={view === 'ready' ? 'egg' : 'tomato'} size={64} />
-                <p>{view === 'ready' ? 'Nothing yet. Add a few more ingredients.' : 'Nothing close. Try adding an appliance.'}</p>
+                <p>{view === 'ready'
+                  ? (pantry.length ? 'Nothing you can make with exactly this yet.' : 'Add what you have above and recipes show up here.')
+                  : 'Nothing is one or two items away right now.'}</p>
+                <div className="row" style={{ justifyContent: 'center' }}>
+                  {view === 'ready' && almost.length > 0 && <button type="button" className="btn" onClick={() => setView('almost')}>See {almost.length} almost there</button>}
+                  {best && best[1] > 0 && <button type="button" className="btn white" onClick={() => toggleAppliance(best[0])}>I have a {APPLIANCES.find((a) => a.id === best[0]).name.toLowerCase()}</button>}
+                  <Link to="/explore" className="btn white">Browse all recipes</Link>
+                </div>
               </div>
             )}
           </section>
@@ -94,7 +118,7 @@ export default function Pantry() {
         <aside className="stack" style={{ position: 'sticky', top: 86 }}>
           <section className="pixel panel">
             <h2>Worth buying</h2>
-            {shopping.length === 0 && <p className="small muted">Nothing needed.</p>}
+            {shopping.length === 0 && <p className="small muted">{matches.length ? 'You have everything for every recipe you can make. Nice.' : 'Add an appliance to see what to buy.'}</p>}
             <ul className="ing-list">
               {shopping.slice(0, 5).map(({ ing, unlocks }) => {
                 const best = [...ing.at].filter((a) => a.inStock).sort((a, b) => a.price - b.price)[0];

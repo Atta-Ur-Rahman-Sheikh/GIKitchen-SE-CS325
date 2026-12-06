@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import Sprite from './pixel/Sprite.jsx';
 import { Toast } from './components/ui.jsx';
+import { FeedbackButton, FeedbackHost } from './components/Feedback.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { useStore } from './state/store.jsx';
 import Home from './pages/Home.jsx';
@@ -55,8 +56,6 @@ function EditRecipe() {
 }
 
 function Footer() {
-  const { isMod, queue, reports } = useStore();
-  const waiting = queue.length + reports.filter((r) => r.status === 'open').length;
   const links = [
     { to: '/add', label: 'Share a recipe', sprite: 'sparkle' },
     { to: '/guide', label: 'Campus shops', sprite: 'shop' },
@@ -70,10 +69,10 @@ function Footer() {
           {links.map((l) => (
             <Link key={l.to} to={l.to} className="foot-link">
               <Sprite name={l.sprite} size={18} /> {l.label}
-              {l.count > 0 && <span className="count" aria-label={`${l.count} waiting`}>{l.count}</span>}
             </Link>
           ))}
         </nav>
+        <FeedbackButton className="btn sm foot-feedback" />
       </div>
     </footer>
   );
@@ -98,9 +97,9 @@ function Splash({ error, onRetry }) {
 
 export default function App() {
   const { pathname } = useLocation();
-  const { status, loadError, refresh, me, isMod, queue, reports } = useStore();
+  const { status, loadError, refresh, me, isMod, queue, reports, openFeedback } = useStore();
   if (status !== 'ready') return <Splash error={status === 'error' ? loadError : ''} onRetry={() => refresh({ initial: true })} />;
-  const waiting = queue.length + reports.filter((r) => r.status === 'open').length;
+  const waiting = queue.length + reports.filter((r) => r.status === 'open').length + openFeedback;
   const nav = [
     ...NAV,
     ...(isMod ? [{ to: '/admin', label: 'Admin', sprite: 'flame', count: waiting }] : []),
@@ -159,6 +158,7 @@ export default function App() {
       </main>
       <Footer />
       <Toast />
+      <FeedbackHost />
     </>
   );
 }

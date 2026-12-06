@@ -13,6 +13,7 @@ import meRoutes from './routes/me.js';
 import recipeRoutes from './routes/recipes.js';
 import reportRoutes from './routes/reports.js';
 import userRoutes from './routes/users.js';
+import feedbackRoutes from './routes/feedback.js';
 
 /**
  * The API. `serveFiles` adds /uploads and the built front end, for running on Node.
@@ -48,6 +49,7 @@ export function createApp({ serveFiles = null } = {}) {
   api.use('/me', meRoutes);
   api.use('/recipes', recipeRoutes);
   api.use('/reports', reportRoutes);
+  api.use('/feedback', feedbackRoutes);
   api.use('/users', userRoutes);
   api.use((req, res, next) => next(notFound('No such API endpoint.')));
   app.use('/api', api);

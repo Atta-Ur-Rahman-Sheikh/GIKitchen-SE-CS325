@@ -48,7 +48,8 @@ router.get('/stats', ah(async (req, res) => {
       (SELECT count(*) FROM ingredients WHERE status = 'new')::int AS "newIngredients",
       (SELECT count(*) FROM shops)::int AS shops,
       (SELECT count(*) FROM prices)::int AS prices,
-      (SELECT count(*) FROM reports WHERE status = 'open')::int AS "openReports"`),
+      (SELECT count(*) FROM reports WHERE status = 'open')::int AS "openReports",
+      (SELECT count(*) FROM feedback WHERE status = 'open')::int AS "openFeedback"`),
     rows(`SELECT d::date AS day, coalesce(v.visits, 0)::int AS n
             FROM generate_series(campus_today() - ($1::int - 1), campus_today(), interval '1 day') d
             LEFT JOIN daily_visits v ON v.day = d::date ORDER BY d`, [days]),
@@ -76,7 +77,7 @@ router.get('/stats', ah(async (req, res) => {
             (SELECT count(*) FROM reviews v WHERE v.user_id = u.id)::int AS reviews,
             (SELECT count(*) FROM answers a WHERE a.user_id = u.id)::int AS answers,
             (SELECT count(*) FROM ingredients i WHERE i.added_by = u.id)::int AS ingredients
-            FROM users u ORDER BY (3 * (SELECT count(*) FROM recipes r WHERE r.author_id = u.id AND r.status = 'approved')
+            FROM users u WHERE NOT u.suspended ORDER BY (3 * (SELECT count(*) FROM recipes r WHERE r.author_id = u.id AND r.status = 'approved')
               + (SELECT count(*) FROM reviews v WHERE v.user_id = u.id) + (SELECT count(*) FROM answers a WHERE a.user_id = u.id)
               + (SELECT count(*) FROM ingredients i WHERE i.added_by = u.id)) DESC, u.name LIMIT 6`),
     rows(`SELECT p.ingredient_id AS ingredient, p.shop_id AS shop, p.price, p.confirmed, (campus_today() - p.confirmed)::int AS age

@@ -8,7 +8,12 @@ export const APPLIANCES = [
   { id: 'ricecooker', name: 'Rice cooker', sprite: 'ricecooker', blurb: 'Does way more than rice' },
   { id: 'sandwichmaker', name: 'Sandwich maker', sprite: 'sandwichmaker', blurb: 'Toasties & more' },
   { id: 'pan', name: 'Electric pan', sprite: 'pan', blurb: 'Check hostel rules first', rulesNote: true },
+  { id: 'hotplate', name: 'Hot plate', sprite: 'hotplate', blurb: 'A small stove for real cooking', rulesNote: true },
   { id: 'microwave', name: 'Microwave', sprite: 'microwave', blurb: 'Common room only?', rulesNote: true },
+  { id: 'airfryer', name: 'Air fryer', sprite: 'airfryer', blurb: 'Crispy without the oil', rulesNote: true },
+  { id: 'toaster', name: 'Toaster', sprite: 'toaster', blurb: 'Toast in two minutes' },
+  { id: 'blender', name: 'Blender', sprite: 'blender', blurb: 'Shakes, lassi, chutney' },
+  { id: 'fridge', name: 'Fridge', sprite: 'fridge', blurb: 'Keeps milk and leftovers' },
 ];
 export const APPLIANCE = Object.fromEntries(APPLIANCES.map((a) => [a.id, a]));
 

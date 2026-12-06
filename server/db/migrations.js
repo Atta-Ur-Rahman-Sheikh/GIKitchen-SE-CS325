@@ -124,6 +124,54 @@ export const MIGRATIONS = [
       }
     },
   },
+  {
+    id: '004-feedback',
+    async up(c) {
+      // Bug reports and ideas for the GIKitchen team, from anyone (guests too).
+      await c.query(`
+        CREATE TABLE IF NOT EXISTS feedback (
+          id         SERIAL PRIMARY KEY,
+          user_id    TEXT REFERENCES users(id) ON DELETE SET NULL,
+          kind       TEXT NOT NULL CHECK (kind IN ('bug', 'idea', 'other')),
+          text       TEXT NOT NULL,
+          page       TEXT,
+          contact    TEXT,
+          device     TEXT,
+          status     TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'done')),
+          note       TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )`);
+      await c.query('CREATE INDEX IF NOT EXISTS feedback_status_idx ON feedback (status, created_at DESC)');
+      await c.query('ALTER TABLE feedback ENABLE ROW LEVEL SECURITY');
+    },
+  },
+  {
+    id: '005-appliance-recipes',
+    async up(c) {
+      // Sample recipes for the newer appliances (hot plate, blender, air fryer). A fresh database gets them from the seed.
+      const { rows: [{ n }] } = await c.query('SELECT count(*)::int AS n FROM recipes');
+      if (!n) return;
+      for (const r of RECIPES) {
+        const { rowCount: exists } = await c.query('SELECT 1 FROM recipes WHERE id = $1', [r.id]);
+        const { rowCount: author } = await c.query('SELECT 1 FROM users WHERE id = $1', [r.author]);
+        const { rows: have } = await c.query('SELECT id FROM ingredients WHERE id = ANY($1)', [r.ingredients.map((i) => i.id)]);
+        if (exists || !author || have.length !== new Set(r.ingredients.map((i) => i.id)).size) continue;
+        await c.query(
+          `INSERT INTO recipes (id, author_id, title, description, meal, prep, cook, servings, skill, cleanup, sprite, colour,
+             appliances, utensils, tags, notes, status, created_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'approved',$17)`,
+          [r.id, r.author, r.title, r.desc || '', r.meal, r.prep, r.cook, r.servings, r.skill, r.cleanup, r.sprite, r.colour,
+            r.appliances, r.utensils || [], r.tags, r.notes || '', r.created],
+        );
+        for (const [pos, i] of r.ingredients.entries()) {
+          await c.query('INSERT INTO recipe_ingredients VALUES ($1,$2,$3,$4,$5,$6)', [r.id, pos, i.id, i.qty, i.note || null, !!i.optional]);
+        }
+        for (const [pos, st] of r.steps.entries()) {
+          await c.query('INSERT INTO recipe_steps VALUES ($1,$2,$3,$4,$5,$6)', [r.id, pos, st.text, st.tip || null, st.photo || null, st.sprite || null]);
+        }
+      }
+    },
+  },
 ];
 
 /** Applies every migration not yet recorded. Returns the ids it ran. */

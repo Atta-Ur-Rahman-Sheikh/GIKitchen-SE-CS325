@@ -1,6 +1,7 @@
 import { Component } from 'react';
 import { Link } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
+import { openFeedback } from './Feedback.jsx';
 
 // Catches render errors in a page so one broken screen doesn't blank the whole app.
 export default class ErrorBoundary extends Component {
@@ -35,7 +36,12 @@ export default class ErrorBoundary extends Component {
           <button className="btn" onClick={() => this.setState({ error: null })}>Try again</button>
           <Link className="btn white" to="/">Home</Link>
         </div>
-        <button className="text-btn" style={{ marginTop: 14 }} onClick={this.resetData}>Still broken? Reset saved data</button>
+        <div className="row" style={{ justifyContent: 'center', marginTop: 14 }}>
+          <button className="btn sm white" onClick={() => openFeedback({ kind: 'bug', text: `This page crashed: ${String(this.state.error?.message || this.state.error).slice(0, 300)}
+
+What I was doing: ` })}>Tell us what happened</button>
+          <button className="btn sm white" onClick={this.resetData}>Still broken? Reset saved data</button>
+        </div>
       </div>
     );
   }

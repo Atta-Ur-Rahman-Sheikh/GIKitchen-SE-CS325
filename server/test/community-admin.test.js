@@ -339,3 +339,51 @@ describe('topping up an existing database', () => {
     }
   });
 });
+
+describe('feedback for the team', () => {
+  test('guests and students can send a bug or idea; it needs a kind and some text', async () => {
+    assert.equal((await call('POST', '/api/feedback', { body: { kind: 'bug', text: 'The shops table scrolls oddly on my phone.', page: '/guide' } })).status, 201);
+    assert.equal((await call('POST', '/api/feedback', { as: 'demo', body: { kind: 'idea', text: 'Add a dark mode please', contact: 'demo on WhatsApp' } })).status, 201);
+    const bad = await call('POST', '/api/feedback', { body: { kind: 'rant', text: 'hi' } });
+    assert.equal(bad.status, 400);
+    assert.ok(bad.data.fields.kind && bad.data.fields.text);
+  });
+
+  test('only moderators and admins can read and close notes', async () => {
+    assert.equal((await call('GET', '/api/feedback')).status, 401);
+    assert.equal((await call('GET', '/api/feedback', { as: 'demo' })).status, 403);
+    const list = (await call('GET', '/api/feedback', { as: 'mod' })).data.feedback;
+    const idea = list.find((f) => f.kind === 'idea');
+    assert.equal(idea.user, 'demo');
+    assert.equal(list.find((f) => f.kind === 'bug').user, null, 'guest notes have no author');
+    const boot = await call('GET', '/api/bootstrap', { as: 'mod' });
+    assert.ok(boot.data.openFeedback >= 2);
+
+    const done = await call('PATCH', `/api/feedback/${idea.id}`, { as: 'mod', body: { status: 'done', note: 'On the list' } });
+    assert.equal(done.data.feedback.status, 'done');
+    assert.equal(done.data.feedback.note, 'On the list');
+    assert.equal((await call('PATCH', `/api/feedback/${idea.id}`, { as: 'demo', body: { status: 'open' } })).status, 403);
+    assert.equal((await call('DELETE', `/api/feedback/${idea.id}`, { as: 'admin' })).status, 200);
+    assert.equal((await call('DELETE', `/api/feedback/${idea.id}`, { as: 'admin' })).status, 404);
+  });
+});
+
+describe('appliance recipes on an existing database', () => {
+  test('migration 005 adds missing sample recipes once', async () => {
+    const { getPool } = await import('../src/db.js');
+    const { migrate } = await import('../db/migrations.js');
+    const c = await getPool().connect();
+    try {
+      await c.query("DELETE FROM recipes WHERE id = 'banana-lassi'");
+      await c.query("DELETE FROM schema_migrations WHERE id = '005-appliance-recipes'");
+      assert.deepEqual(await migrate(c), ['005-appliance-recipes']);
+      const { rows: [r] } = await c.query("SELECT status, appliances FROM recipes WHERE id = 'banana-lassi'");
+      assert.equal(r.status, 'approved');
+      assert.deepEqual(r.appliances, ['blender']);
+      assert.equal((await c.query("SELECT 1 FROM recipe_steps WHERE recipe_id = 'banana-lassi'")).rowCount, 3);
+      assert.deepEqual(await migrate(c), []);
+    } finally {
+      c.release();
+    }
+  });
+});

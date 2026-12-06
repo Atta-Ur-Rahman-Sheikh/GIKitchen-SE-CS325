@@ -11,6 +11,7 @@ const { closeDb } = await import('../src/db.js');
 const { seed } = await import('../db/seed.js');
 const { config } = await import('../src/config.js');
 const { INGREDIENTS } = await import('../src/shared.js');
+const { RECIPES } = await import('../../client/src/data/recipes.js');
 const UPLOAD_DIR = await (await import('../src/images.js')).uploadDir();
 
 // 1x1 transparent PNG
@@ -132,7 +133,7 @@ describe('browsing and personal kitchen', () => {
     const { status, data } = await call('GET', '/api/bootstrap');
     assert.equal(status, 200);
     assert.equal(data.me, null);
-    assert.equal(data.recipes.length, 14);
+    assert.equal(data.recipes.length, RECIPES.length);
     assert.ok(data.recipes.every((r) => r.status === 'approved'));
     assert.ok(data.catalog.prices.length > 0);
     assert.equal(data.catalog.ingredients.length, INGREDIENTS.length);

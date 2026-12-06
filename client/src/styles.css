@@ -483,7 +483,7 @@ input::placeholder, textarea::placeholder { color: #a8958f; }
 .chip { transition: transform .08s steps(2); }
 .chip:active { transform: translateY(1px); }
 .tabs button:hover:not(.on) { background: #fff1d6; }
-@media (max-width: 760px) { .foot-inner { justify-content: center; } .foot-mark { display: none; } .foot-links { justify-content: center; } }
+@media (max-width: 760px) { .foot-inner { justify-content: center; } .foot-mark { display: none; } .foot-links { justify-content: center; } .foot-feedback { margin-left: 0; } }
 
 /* ---------- Recipe page facts strip ---------- */
 .byline { gap: 8px; margin-bottom: 4px; }
@@ -826,3 +826,21 @@ td.actions > * + * { margin-left: 4px; }
 .next-badge-art { width: 56px; height: 56px; display: grid; place-items: center; border: 3px dashed var(--ink-soft); background: var(--paper); flex: none; }
 .next-badge .badge-progress { margin-top: 6px; max-width: 220px; }
 .profile-actions .btn { margin: 0; }
+
+/* Feedback form */
+.feedback-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.feedback-kind { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border: 3px solid var(--ink); background: var(--paper); cursor: pointer; font: inherit; font-size: .85rem; font-weight: 700; text-align: center; box-shadow: 3px 3px 0 var(--shadow); }
+.feedback-kind:hover { background: var(--cream); }
+.feedback-kind.on { background: var(--butter); }
+@media (max-width: 420px) { .feedback-kinds { grid-template-columns: 1fr; } .feedback-kind { flex-direction: row; justify-content: flex-start; } }
+.foot-feedback { margin-left: auto; }
+
+/* Admin: to-do list and feedback */
+.todo-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+.todo { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 3px solid var(--ink); background: var(--paper); text-decoration: none; color: inherit; box-shadow: 3px 3px 0 var(--shadow); }
+.todo:hover { background: var(--butter); }
+.todo b { font-size: 1.4rem; line-height: 1; }
+.todo.zero { opacity: .55; box-shadow: none; }
+.feedback-item { display: flex; gap: 12px; align-items: flex-start; }
+.feedback-item.done { opacity: .6; }
+.feedback-item p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }

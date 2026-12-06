@@ -236,6 +236,59 @@ export const RECIPES = [
     notes: '',
     created: '2026-11-12',
   },
+  {
+    id: 'hotplate-anda-paratha', title: 'Hot Plate Anda Paratha', sprite: 'pancakes', author: 'bilal', colour: '#ffe9a8',
+    desc: 'Frozen paratha with an egg cooked right onto it.',
+    meal: 'Breakfast', prep: 2, cook: 8, servings: 1, appliances: ['hotplate'], utensils: ['Flat pan or tawa', 'Spatula', 'Bowl', 'Fork'],
+    cleanup: 2, skill: 2, tags: ['breakfast', 'desi', 'high-protein', 'quick'],
+    ingredients: [
+      { id: 'paratha', qty: 1 }, { id: 'egg', qty: 1 }, { id: 'oil', qty: 0.5 }, { id: 'salt', qty: 0.25 },
+      { id: 'chilli', qty: 1, note: 'finely chopped', optional: true }, { id: 'onion', qty: 0.25, note: 'finely chopped', optional: true },
+    ],
+    steps: [
+      { text: 'Beat the egg in a bowl with salt, chilli and onion.', sprite: 'egg' },
+      { text: 'Heat the pan on medium. Cook the frozen paratha for about 2 minutes a side until it puffs and browns.', sprite: 'pan', tip: 'No need to thaw it first.' },
+      { text: 'Pour the egg onto the pan, put the paratha straight on top and press down for a few seconds so the egg sticks.', sprite: 'egg' },
+      { text: 'After a minute, add a little oil around the edges, flip and cook for 1 more minute.', sprite: 'oil' },
+    ],
+    notes: 'Roll it up with ketchup or chilli garlic sauce to eat on the way to class.',
+    created: '2026-12-04',
+  },
+  {
+    id: 'banana-lassi', title: 'Blender Banana Lassi', sprite: 'lassi', author: 'ayesha', colour: '#fff1d6',
+    desc: 'Thick, cold banana and yogurt drink.',
+    meal: 'Drink', prep: 5, cook: 0, servings: 2, appliances: ['blender'], utensils: ['Glasses'],
+    cleanup: 1, skill: 1, tags: ['vegetarian', 'quick', 'sweet', 'breakfast'],
+    ingredients: [
+      { id: 'yogurt', qty: 250 }, { id: 'banana', qty: 2 }, { id: 'milk', qty: 150 }, { id: 'sugar', qty: 3 },
+      { id: 'cardamom', qty: 1, note: 'seeds only', optional: true },
+    ],
+    steps: [
+      { text: 'Peel the bananas and break them into the blender jar.', sprite: 'banana' },
+      { text: 'Add yogurt, milk, sugar and cardamom seeds. Blend for about 30 seconds until smooth.', sprite: 'lassi' },
+      { text: 'Taste, add more sugar if needed, and pour into two glasses.', sprite: 'cup' },
+    ],
+    notes: 'Cold yogurt and milk from a fridge make it much better. Add a few ice cubes if you have them.',
+    created: '2026-12-03',
+  },
+  {
+    id: 'airfryer-aloo-wedges', title: 'Air Fryer Masala Wedges', sprite: 'potato', author: 'hamza', colour: '#f7e3c3',
+    desc: 'Crispy potato wedges with chaat masala.',
+    meal: 'Snack', prep: 10, cook: 20, servings: 2, appliances: ['airfryer'], utensils: ['Knife', 'Bowl'],
+    cleanup: 1, skill: 1, tags: ['vegetarian', 'spicy', 'budget', 'late-night'],
+    ingredients: [
+      { id: 'potato', qty: 3 }, { id: 'oil', qty: 1 }, { id: 'salt', qty: 0.5 }, { id: 'redchilli', qty: 0.5 },
+      { id: 'chaatmasala', qty: 0.5 }, { id: 'ketchup', qty: 2, optional: true },
+    ],
+    steps: [
+      { text: 'Wash the potatoes (no need to peel) and cut each into 8 wedges.', sprite: 'potato' },
+      { text: 'Toss the wedges in a bowl with oil, salt and red chilli.', sprite: 'oil' },
+      { text: 'Air fry at 200°C for 18–20 minutes, shaking the basket halfway.', sprite: 'airfryer', tip: 'Spread them out in one layer so they crisp up.' },
+      { text: 'Sprinkle chaat masala while hot and serve with ketchup.', sprite: 'spice' },
+    ],
+    notes: 'Dry the wedges with a tissue after washing for extra crunch.',
+    created: '2026-12-02',
+  },
 ];
 
 export const SEED_REVIEWS = [
