@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { requireAdmin, requireModerator } from '../auth.js';
 import { query } from '../db.js';
 import { ah, badRequest, HttpError, notFound } from '../errors.js';
-import { removeImages } from '../images.js';
+import { photoUrl, removeImages } from '../images.js';
 import { userAdminSchema } from '../validate.js';
 import { photosOf } from './auth.js';
 
@@ -103,7 +103,7 @@ router.get('/recipes', ah(async (req, res) => {
         (SELECT round(avg(stars)::numeric, 1) FROM reviews v WHERE v.recipe_id = r.id)::float AS stars,
         (SELECT count(*) FROM favourites f WHERE f.recipe_id = r.id)::int AS favourites,
         (SELECT count(*) FROM made_it m WHERE m.recipe_id = r.id)::int AS cooked
-      FROM recipes r ORDER BY r.created_at DESC, r.title`),
+      FROM recipes r ORDER BY r.created_at DESC, r.title`).then((list) => list.map((r) => ({ ...r, cover: photoUrl(r.cover) }))),
   });
 }));
 

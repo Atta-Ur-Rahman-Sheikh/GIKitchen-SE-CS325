@@ -125,14 +125,14 @@ export function Modal({ onClose, children, label }) {
 
 /** Recipe cover: the uploaded photo if there is one (and it loads), otherwise the pixel icon. */
 export function RecipeArt({ recipe, size = 84, className = '' }) {
-  const [broken, setBroken] = useState(false);
-  if (recipe.cover && !broken) {
-    return <img src={recipe.cover} alt={recipe.title} className={`cover-img ${className}`} onError={() => setBroken(true)} />;
+  const [broken, setBroken] = useState(null); // the cover address that failed, so a new photo gets a fresh try
+  if (recipe.cover && broken !== recipe.cover) {
+    return <img src={recipe.cover} alt={recipe.title} className={`cover-img ${className}`} loading="lazy" decoding="async" onError={() => setBroken(recipe.cover)} />;
   }
   return <Sprite name={recipe.sprite} size={size} title={recipe.title} className={className} />;
 }
 
-/** Full-screen photo viewer with arrows, swipe-free keyboard nav and Esc to close. */
+/** Full-screen photo viewer: arrows, swipe on phones, arrow keys, and Esc to close. */
 export function Lightbox({ images, index, onIndex, onClose }) {
   const img = images[index];
   const many = images.length > 1;
@@ -150,9 +150,20 @@ export function Lightbox({ images, index, onIndex, onClose }) {
     document.body.style.overflow = 'hidden';
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   });
+  const touch = useRef(null);
+  const onTouchStart = (e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
+  const onTouchEnd = (e) => {
+    if (!touch.current) return;
+    const dx = e.changedTouches[0].clientX - touch.current.x;
+    const dy = e.changedTouches[0].clientY - touch.current.y;
+    touch.current = null;
+    if (many && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+    else if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.5) onClose(); // swipe down to close
+  };
   if (!img) return null;
   return createPortal(
-    <div className="lightbox" role="dialog" aria-modal="true" aria-label={img.caption || 'Photo'} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="lightbox" role="dialog" aria-modal="true" aria-label={img.caption || 'Photo'} onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <button type="button" className="btn white sm lb-close" onClick={onClose} aria-label="Close photo">✕</button>
       {many && <button type="button" className="btn white lb-nav prev" onClick={() => go(-1)} aria-label="Previous photo">‹</button>}
       <figure className="lb-figure">

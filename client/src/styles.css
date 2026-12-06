@@ -844,3 +844,13 @@ td.actions > * + * { margin-left: 4px; }
 .feedback-item { display: flex; gap: 12px; align-items: flex-start; }
 .feedback-item.done { opacity: .6; }
 .feedback-item p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Touch screens: bigger tap targets (fingers need ~36px+), no grey tap flash, no double-tap zoom delay. */
+@media (pointer: coarse) {
+  a, button, label, summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .btn.sm { min-height: 36px; min-width: 36px; }
+  .card-art .corner { min-width: 38px; min-height: 38px; display: inline-flex; align-items: center; justify-content: center; }
+  input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
+  .text-btn { min-height: 32px; padding-block: 6px; }
+  .icon-btn { min-width: 36px; }
+}
