@@ -308,3 +308,34 @@ describe('public profiles', () => {
     await call('PATCH', '/api/admin/users/sana', { as: 'admin', body: { suspended: false } });
   });
 });
+
+describe('topping up an existing database', () => {
+  test('migration 003 adds missing ingredients and fixes untouched sample recipes, keeping student data', async () => {
+    const { getPool } = await import('../src/db.js');
+    const { migrate } = await import('../db/migrations.js');
+    const c = await getPool().connect();
+    try {
+      // Pretend the database is from before 003: no tuna, an old recipe title, and a student-added "Kimchi".
+      await c.query("DELETE FROM recipe_ingredients WHERE ingredient_id = 'tuna'");
+      await c.query("DELETE FROM ingredients WHERE id = 'tuna'");
+      await c.query("UPDATE recipes SET title = 'Old title' WHERE id = 'chicken-mayo-sandwich'");
+      // Another sample recipe its author has since edited (whichever is still there after earlier tests).
+      const { rows: [{ id: edited }] } = await c.query("SELECT id FROM recipes WHERE id IN ('fruit-chaat','pb-banana-toast','kettle-boiled-eggs','aloo-rice-cooker') LIMIT 1");
+      await c.query("UPDATE recipes SET title = 'Edited by author', edited_at = now() WHERE id = $1", [edited]);
+      await c.query("INSERT INTO ingredients (id, name, status) VALUES ('kimchi-x', 'Kimchi', 'new') ON CONFLICT DO NOTHING");
+      await c.query("DELETE FROM schema_migrations WHERE id = '003-more-ingredients'");
+      assert.deepEqual(await migrate(c), ['003-more-ingredients']);
+
+      const { rows: [tuna] } = await c.query("SELECT name FROM ingredients WHERE id = 'tuna'");
+      assert.equal(tuna.name, 'Tuna (tin)');
+      assert.ok((await c.query("SELECT 1 FROM prices WHERE ingredient_id = 'tuna'")).rowCount >= 1, 'comes with a shop price');
+      const titles = Object.fromEntries((await c.query("SELECT id, title FROM recipes WHERE id IN ('chicken-mayo-sandwich', $1)", [edited])).rows.map((r) => [r.id, r.title]));
+      assert.equal(titles['chicken-mayo-sandwich'], 'Spicy Chicken Mayo Toastie');
+      assert.equal(titles[edited], 'Edited by author', "an author's edit is kept");
+      assert.equal((await c.query("SELECT 1 FROM ingredients WHERE id = 'kimchi-x'")).rowCount, 1);
+      assert.deepEqual(await migrate(c), [], 'running again changes nothing');
+    } finally {
+      c.release();
+    }
+  });
+});

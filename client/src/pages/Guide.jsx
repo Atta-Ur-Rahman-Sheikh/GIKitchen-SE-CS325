@@ -76,6 +76,7 @@ export default function Guide() {
   return (
     <>
       <div className="page-head"><Sprite name="shop" size={44} /><h1>Campus shops</h1></div>
+      <p className="muted" style={{ marginTop: -8 }}>Prices are checked by students, so they can be a little off. Saw a different price? Update it below.</p>
 
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', marginBottom: 28 }}>
         {shops.map((s) => (

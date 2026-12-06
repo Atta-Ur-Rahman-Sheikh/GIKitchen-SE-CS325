@@ -95,6 +95,7 @@ function ReviewForm({ recipe, mine }) {
     <form onSubmit={submit} className="pixel panel review-form" noValidate>
       <div className="row" style={{ marginBottom: 10 }}>
         <Stars value={stars} onChange={(v) => { setStars(v); setError(''); }} size={30} />
+        {!stars && <span className="small muted">Tap a star to rate</span>}
         <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={madeIt} onChange={(e) => setMadeIt(e.target.checked)} /> I made this!</label>
       </div>
       <textarea placeholder="How did it go?" value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} aria-label="Review" />

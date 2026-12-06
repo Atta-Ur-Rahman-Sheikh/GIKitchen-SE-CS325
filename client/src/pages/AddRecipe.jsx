@@ -265,7 +265,7 @@ export default function AddRecipe() {
         <Sprite name="pot" size={72} />
         <h2>Recipe not found</h2>
         <p className="muted">It may have been deleted.</p>
-        <Link className="btn" to="/me">My recipes</Link>
+        <Link className="btn" to="/me?tab=mine">My recipes</Link>
       </div>
     );
   }
@@ -287,7 +287,7 @@ export default function AddRecipe() {
         <h1>Submitted!</h1>
         <p className="muted">A moderator will check it soon.</p>
         <div className="row" style={{ justifyContent: 'center' }}>
-          <Link to="/me" className="btn">View my recipes ({submitted.length})</Link>
+          <Link to="/me?tab=mine" className="btn">View my recipes ({submitted.length})</Link>
           <button className="btn white" onClick={() => { setF(blank()); setTried(false); setSent(false); }}>Add another</button>
         </div>
       </div>

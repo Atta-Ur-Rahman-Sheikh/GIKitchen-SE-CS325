@@ -319,7 +319,11 @@ export function IngredientPicker({ onPick, exclude = [], placeholder = 'Search i
           {options.map((i, idx) => (i.add ? (
             <li key="add" role="option" aria-selected={idx === active} className="picker-add"
               onMouseDown={(e) => { e.preventDefault(); pick(i); }} onMouseEnter={() => setActive(idx)}>
-              <Sprite name="sparkle" size={22} /> {results.length ? 'Not here? ' : ''}Add “{q.trim()}”
+              <Sprite name="sparkle" size={22} />
+              <span>
+                {results.length ? <>Can't find it? Add “{q.trim()}”</> : <>No “{q.trim()}” yet. Add it as a new ingredient</>}
+                <span className="small muted picker-add-hint">Takes a few seconds. A moderator checks it later.</span>
+              </span>
             </li>
           ) : (
             <li key={i.id} role="option" aria-selected={idx === active} onMouseDown={(e) => { e.preventDefault(); pick(i); }} onMouseEnter={() => setActive(idx)}>

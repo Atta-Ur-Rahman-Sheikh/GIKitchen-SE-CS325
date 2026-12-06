@@ -119,13 +119,13 @@ export default function Login() {
           </button>
         </form>
 
-        <p className="small muted auth-foot">
+        <p className="small muted auth-foot inline-cta">
           {mode === 'login'
             ? <>New here? <button type="button" className="btn sm white" onClick={() => switchMode('signup')}>Create an account</button></>
             : <>Already have an account? <button type="button" className="btn sm white" onClick={() => switchMode('login')}>Log in</button></>}
         </p>
       </section>
-      <p className="small muted" style={{ textAlign: 'center' }}>Just browsing? <Link to="/explore" className="btn sm white" style={{ marginLeft: 6 }}>Explore recipes</Link></p>
+      <p className="small muted inline-cta" style={{ marginTop: 18 }}>Just browsing? <Link to="/explore" className="btn sm white">Explore recipes</Link></p>
     </div>
   );
 }

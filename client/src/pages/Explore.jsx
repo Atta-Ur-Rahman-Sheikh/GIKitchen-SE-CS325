@@ -30,7 +30,7 @@ export default function Explore() {
   const { recipes, reviews } = useStore();
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState('');
-  const [meal, setMeal] = useState('');
+  const [meal, setMeal] = useState(() => params.get('meal') || '');
   const [appliance, setAppliance] = useState('');
   const [maxTime, setMaxTime] = useState(60);
   const [maxEffort, setMaxEffort] = useState(5);

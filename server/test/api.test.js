@@ -10,6 +10,7 @@ const { createApp } = await import('../src/app.js');
 const { closeDb } = await import('../src/db.js');
 const { seed } = await import('../db/seed.js');
 const { config } = await import('../src/config.js');
+const { INGREDIENTS } = await import('../src/shared.js');
 const UPLOAD_DIR = await (await import('../src/images.js')).uploadDir();
 
 // 1x1 transparent PNG
@@ -134,7 +135,7 @@ describe('browsing and personal kitchen', () => {
     assert.equal(data.recipes.length, 14);
     assert.ok(data.recipes.every((r) => r.status === 'approved'));
     assert.ok(data.catalog.prices.length > 0);
-    assert.equal(data.catalog.ingredients.length, 39);
+    assert.equal(data.catalog.ingredients.length, INGREDIENTS.length);
     assert.ok(data.catalog.shops.length >= 4);
     assert.ok(data.catalog.settings.hostels.includes('Hostel 2'));
     assert.equal(data.mine, undefined);
