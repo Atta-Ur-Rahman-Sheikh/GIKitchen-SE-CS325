@@ -258,15 +258,6 @@ export function StoreProvider({ children }) {
     const submitted = me ? all.filter((r) => r.author === me.id) : [];
     const isMod = me?.role === 'moderator' || me?.role === 'admin';
     const queue = isMod ? all.filter((r) => r.status === 'pending') : [];
-    const byId = Object.fromEntries(all.map((r) => [r.id, r]));
-    const badges = {
-      first: madeIt.length > 0,
-      kettle: madeIt.filter((id) => byId[id]?.tags.includes(CHALLENGE.tag)).length >= 3,
-      sharer: submitted.some((r) => r.status === 'approved'),
-      critic: me ? reviews.filter((r) => r.user === me.id).length >= 3 : false,
-      scout: (mine?.reportCount || 0) > 0,
-      night: madeIt.some((id) => byId[id]?.tags.includes('late-night')),
-    };
     return {
       me,
       isMod,
@@ -286,7 +277,6 @@ export function StoreProvider({ children }) {
       madeIt,
       submitted,
       queue,
-      badges,
       pantrySet: new Set(pantry),
       applianceSet: new Set(appliances),
     };

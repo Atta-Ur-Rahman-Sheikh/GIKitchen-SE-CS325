@@ -31,19 +31,37 @@ export const USERS = {
   zara: { id: 'zara', name: 'Zara T.', handle: 'zara.eats', sprite: 'apple', colour: '#ffd9c7', hostel: 'Girls Hostel', bio: 'No-cook queen.' },
 };
 
+// Badges are earned from the numbers on a person's profile (stat), once they reach the goal.
 export const BADGES = [
-  { id: 'first', name: 'First Cook', sprite: 'chefhat', desc: 'Marked your first "I made this!"' },
-  { id: 'kettle', name: 'Kettle Wizard', sprite: 'kettle', desc: 'Made 3 kettle-only recipes' },
-  { id: 'sharer', name: 'Recipe Sharer', sprite: 'sparkle', desc: 'Published a recipe' },
-  { id: 'critic', name: 'Kind Critic', sprite: 'star', desc: 'Left 3 reviews' },
-  { id: 'scout', name: 'Price Scout', sprite: 'coin', desc: 'Reported a price or stock update' },
-  { id: 'night', name: 'Night Owl', sprite: 'noodles', desc: 'Cooked a late-night recipe' },
+  { id: 'first', name: 'First Cook', sprite: 'chefhat', desc: 'Tick "I made this!" on a recipe', stat: 'cooked', goal: 1 },
+  { id: 'regular', name: 'Hostel Regular', sprite: 'pot', desc: 'Cook 10 recipes', stat: 'cooked', goal: 10 },
+  { id: 'kettle', name: 'Challenge Champ', sprite: 'kettle', desc: 'Cook 3 recipes from the weekly challenge', stat: 'challenge', goal: 3 },
+  { id: 'night', name: 'Night Owl', sprite: 'noodles', desc: 'Cook a late-night recipe', stat: 'lateNight', goal: 1 },
+  { id: 'early', name: 'Early Bird', sprite: 'egg', desc: 'Cook a breakfast recipe', stat: 'breakfast', goal: 1 },
+  { id: 'allrounder', name: 'All-Rounder', sprite: 'ricecooker', desc: 'Cook with 3 different appliances', stat: 'appliances', goal: 3 },
+  { id: 'sharer', name: 'Recipe Sharer', sprite: 'sparkle', desc: 'Get a recipe published', stat: 'published', goal: 1 },
+  { id: 'headchef', name: 'Head Chef', sprite: 'cupcake', desc: 'Get 5 recipes published', stat: 'published', goal: 5 },
+  { id: 'loved', name: 'Crowd Pleaser', sprite: 'heart', desc: 'Others cook your recipes 10 times', stat: 'cooksReceived', goal: 10 },
+  { id: 'critic', name: 'Kind Critic', sprite: 'star', desc: 'Leave 3 reviews', stat: 'reviews', goal: 3 },
+  { id: 'photo', name: 'Food Photographer', sprite: 'camera', desc: 'Add a photo to 3 reviews', stat: 'photoReviews', goal: 3 },
+  { id: 'curious', name: 'Curious Cook', sprite: 'cup', desc: 'Ask a question on a recipe', stat: 'questions', goal: 1 },
+  { id: 'helper', name: 'Helping Hand', sprite: 'hand', desc: 'Answer 3 questions', stat: 'answers', goal: 3 },
+  { id: 'scout', name: 'Price Scout', sprite: 'coin', desc: 'Send 3 price or stock updates', stat: 'priceUpdates', goal: 3 },
+  { id: 'pioneer', name: 'Pantry Pioneer', sprite: 'jar', desc: 'Add an ingredient that was missing', stat: 'ingredients', goal: 1 },
 ];
+
+/** Badges with progress, earned first. */
+export const badgeProgress = (stats = {}) => BADGES
+  .map((b) => ({ ...b, n: Math.min(stats[b.stat] || 0, b.goal), earned: (stats[b.stat] || 0) >= b.goal }));
+
+/** A friendly level that grows with everything a person gives back. */
+export const chefLevel = (s = {}) => 1 + Math.floor(((s.cooked || 0) * 2 + (s.reviews || 0) + (s.answers || 0) + (s.published || 0) * 4
+  + (s.priceUpdates || 0) + (s.ingredients || 0) + (s.questions || 0)) / 4);
 
 // editable
 export const CHALLENGE = {
   title: 'Kettle-Only Week',
-  desc: 'Cook anything using just a kettle, post an "I made this!" photo, and earn the Kettle Wizard badge.',
+  desc: 'Cook anything using just a kettle, post an "I made this!" photo, and earn the Challenge Champ badge.',
   tag: 'kettle-only',
   ends: '2026-12-10',
   sprite: 'kettle',

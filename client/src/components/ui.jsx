@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
 import { INGREDIENTS } from '../data/ingredients.js';
 import { APPLIANCE } from '../data/meta.js';
@@ -60,20 +60,34 @@ export function Stars({ value, size = 18, onChange }) {
   );
 }
 
-export function Avatar({ userId, size = 36 }) {
+/** Someone's avatar. Pass link to make it open their profile. */
+export function Avatar({ userId, size = 36, link = false }) {
   const { userOf } = useStore();
   const u = userOf(userId);
-  return (
+  const face = (
     <span className="avatar" style={{ width: size, height: size, background: u.colour }} title={u.name}>
       <Sprite name={u.sprite} size={size * 0.7} />
     </span>
   );
+  return link && u.handle && u.id ? <Link to={`/u/${u.handle}`} className="avatar-link" aria-label={`${u.name}'s profile`}>{face}</Link> : face;
 }
 
-export function UserLink({ userId }) {
+/** @handle that opens the person's profile. */
+export function UserLink({ userId, suffix = '' }) {
   const { userOf } = useStore();
   const u = userOf(userId);
-  return <span className="px">@{u.handle}</span>;
+  if (!u.id) return <span className="px muted">@{u.handle}{suffix}</span>;
+  return <Link to={`/u/${u.handle}`} className="px user-link">@{u.handle}{suffix}</Link>;
+}
+
+/** Back button: goes back in the app's history, or to a sensible page when opened from a shared link. */
+export function BackButton({ to = '/', label = 'Back' }) {
+  const navigate = useNavigate();
+  return (
+    <button type="button" className="btn sm white" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate(to))}>
+      ← {label}
+    </button>
+  );
 }
 
 export function Toast() {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
-import { Avatar, ConfirmDialog, EffortFlames, EffortPill, Lightbox, Modal, PieChart, RatingPill, RecipeArt, Stars } from '../components/ui.jsx';
+import { Avatar, BackButton, ConfirmDialog, UserLink, EffortFlames, EffortPill, Lightbox, Modal, PieChart, RatingPill, RecipeArt, Stars } from '../components/ui.jsx';
 import ShareCard from '../components/ShareCard.jsx';
 import { useStore } from '../state/store.jsx';
 import { ING, SHOP } from '../data/ingredients.js';
@@ -105,7 +105,7 @@ function ReviewForm({ recipe, mine }) {
             <Sprite name="camera" size={18} /> {photo ? 'Change photo' : 'Add a photo'}
             <input type="file" accept="image/*" onChange={(e) => handleImageInput(e, (src) => { setPhoto(src); setError(''); }, setError)} />
           </label>
-          {photo && <><img src={photo} alt="Your upload preview" className="thumb" /><button type="button" className="text-btn" onClick={() => setPhoto(null)}>Remove</button></>}
+          {photo && <><img src={photo} alt="Your upload preview" className="thumb" /><button type="button" className="btn sm white" onClick={() => setPhoto(null)}>Remove</button></>}
         </div>
         <div className="row" style={{ gap: 8 }}>
           {mine && <button type="button" className="btn white" onClick={() => setEditing(false)}>Cancel</button>}
@@ -160,16 +160,16 @@ function Questions({ recipe }) {
       {list.length === 0 && <p className="muted small">No questions yet.</p>}
       {list.map((q) => (
         <div key={q.id} className="review">
-          <Avatar userId={q.user} />
+          <Avatar userId={q.user} link />
           <div>
             <div className="row" style={{ gap: 8 }}>
-              <b className="px">@{userOf(q.user).handle}</b><span className="small muted">{daysAgo(q.date)}</span>
+              <UserLink userId={q.user} /><span className="small muted">{daysAgo(q.date)}</span>
               {canRemove(q.user) && <RemoveLink what="question" onRemove={() => deleteQuestion(q.id)} />}
             </div>
             <p style={{ margin: '2px 0' }}><b>Q:</b> {q.text}</p>
             {q.answers.map((a) => (
               <div key={a.id} className="answer">
-                <b className="px">@{userOf(a.user).handle}:</b> {a.text}
+                <UserLink userId={a.user} suffix=":" /> {a.text}
                 {canRemove(a.user) && <> <RemoveLink what="answer" onRemove={() => deleteAnswer(a.id)} /></>}
               </div>
             ))}
@@ -240,7 +240,7 @@ function RecipeView() {
 
   return (
     <>
-      <p className="small"><Link to="/explore">← All recipes</Link></p>
+      <div className="back-row"><BackButton to="/explore" label="Recipes" /></div>
       {recipe.status === 'pending' && (
         <div className="status-bar pending" role="status">
           <Sprite name="clock" size={22} />
@@ -268,7 +268,7 @@ function RecipeView() {
           <h1 style={{ marginBottom: 8 }}>{recipe.title}</h1>
           <p style={{ fontSize: '1.08rem' }}>{recipe.desc}</p>
           <div className="row small byline">
-            <Avatar userId={recipe.author} size={28} /> <span>by <b className="px">@{author.handle}</b></span>
+            <Avatar userId={recipe.author} size={28} link /> <span>by <UserLink userId={recipe.author} /></span>
             <RatingPill value={avgRating(rs)} count={rs.length} />
           </div>
           <ul className="facts">
@@ -356,7 +356,7 @@ function RecipeView() {
               {done.length > 0 && (
                 <span className="row small" style={{ gap: 8 }}>
                   <b>{done.length}/{recipe.steps.length} done</b>
-                  <button className="text-btn" onClick={() => setDone([])}>Reset</button>
+                  <button className="btn sm white" onClick={() => setDone([])}>Reset</button>
                 </span>
               )}
             </div>
@@ -389,7 +389,7 @@ function RecipeView() {
 
           {recipe.notes && (
             <section className="pixel panel" style={{ background: 'var(--sky)' }}>
-              <h3>Notes from @{author.handle}</h3>
+              <h3>Notes from <UserLink userId={recipe.author} /></h3>
               <p style={{ margin: 0 }}>{recipe.notes}</p>
             </section>
           )}
@@ -413,10 +413,10 @@ function RecipeView() {
                 {rs.length === 0 && <p className="muted small">No reviews yet.</p>}
                 {rs.map((r) => (
                   <div key={r.id} className="review">
-                    <Avatar userId={r.user} />
+                    <Avatar userId={r.user} link />
                     <div>
                       <div className="row" style={{ gap: 8 }}>
-                        <b className="px">@{userOf(r.user).handle}</b>
+                        <UserLink userId={r.user} />
                         <Stars value={r.stars} size={14} />
                         {r.madeIt && <span className="tag butter">made it</span>}
                         <span className="small muted">{daysAgo(r.date)}</span>
@@ -492,7 +492,7 @@ function RecipeView() {
             )}
           </section>
           )}
-          <button className="text-btn" onClick={() => requireLogin('report a problem') && setReporting(true)}>Report a problem with this recipe</button>
+          <button className="btn sm white" onClick={() => requireLogin('report a problem') && setReporting(true)}><Sprite name="tomato" size={16} /> Report a problem</button>
         </aside>
       </div>
 

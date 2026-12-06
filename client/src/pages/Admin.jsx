@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
-import { ConfirmDialog, LoginPrompt, Modal, RecipeArt } from '../components/ui.jsx';
+import { ConfirmDialog, LoginPrompt, Modal, RecipeArt, UserLink } from '../components/ui.jsx';
 import { FOOD_SPRITES } from '../components/NewIngredient.jsx';
 import { useStore } from '../state/store.jsx';
 import { api } from '../lib/api.js';
@@ -25,7 +25,7 @@ function useFetch(path) {
 }
 
 function Loading({ error, onRetry }) {
-  if (error) return <div className="auth-error" role="alert"><Sprite name="tomato" size={20} /> {error} <button className="text-btn" onClick={onRetry}>Try again</button></div>;
+  if (error) return <div className="auth-error" role="alert"><Sprite name="tomato" size={20} /> {error} <button className="btn sm white" onClick={onRetry}>Try again</button></div>;
   return <p className="muted px"><Sprite name="kettle" size={22} className="bob" /> Loading…</p>;
 }
 
@@ -148,7 +148,7 @@ function Overview() {
             {data.contributors.map((u) => (
               <li key={u.id} className="row" style={{ gap: 8 }}>
                 <span className="avatar" style={{ width: 30, height: 30, background: u.colour }}><Sprite name={u.sprite} size={20} /></span>
-                <b className="px">@{u.handle}</b>
+                <Link to={`/u/${u.handle}`} className="px user-link">@{u.handle}</Link>
                 <span className="small muted">{u.recipes} recipes · {u.reviews} reviews · {u.answers} answers · {u.ingredients} ingredients</span>
               </li>
             ))}
@@ -174,7 +174,7 @@ function Overview() {
       </div>
 
       <section className="pixel panel">
-        <div className="row between"><h2 style={{ margin: 0 }}>Prices not checked for a month</h2><Link to="/admin?tab=shops" className="link small">Update prices →</Link></div>
+        <div className="row between"><h2 style={{ margin: 0 }}>Prices not checked for a month</h2><Link to="/admin?tab=shops" className="btn sm white">Update prices</Link></div>
         {data.stalePrices.length === 0 ? <p className="small muted">All prices were checked in the last 30 days.</p> : (
           <div className="chips" style={{ marginTop: 10 }}>
             {data.stalePrices.map((p) => (
@@ -186,9 +186,9 @@ function Overview() {
 
       {data.newIngredients.length > 0 && (
         <section className="pixel panel">
-          <div className="row between"><h2 style={{ margin: 0 }}>Ingredients added by students</h2><Link to="/admin?tab=ingredients&show=new" className="link small">Check them →</Link></div>
+          <div className="row between"><h2 style={{ margin: 0 }}>Ingredients added by students</h2><Link to="/admin?tab=ingredients&show=new" className="btn sm white">Check them</Link></div>
           <ul className="plain-list small" style={{ marginTop: 10 }}>
-            {data.newIngredients.map((i) => <li key={i.id}><b>{i.name}</b> by @{userOf(i.addedBy).handle} · {daysAgo(i.created)} · in {i.recipes} recipes</li>)}
+            {data.newIngredients.map((i) => <li key={i.id}><b>{i.name}</b> by <UserLink userId={i.addedBy} /> · {daysAgo(i.created)} · in {i.recipes} recipes</li>)}
           </ul>
         </section>
       )}
@@ -211,7 +211,7 @@ function Reports() {
   const shown = showDone ? reports : open;
   return (
     <section>
-      {reports.length > open.length && <p><button className="text-btn" onClick={() => setShowDone((v) => !v)}>{showDone ? 'Hide handled' : 'Show handled'}</button></p>}
+      {reports.length > open.length && <p><button className="btn sm white" onClick={() => setShowDone((v) => !v)}>{showDone ? 'Hide handled' : 'Show handled'}</button></p>}
       {shown.length === 0 ? <div className="empty pixel"><Sprite name="sparkle" size={60} /><p className="muted">No open reports.</p></div> : (
         <div className="table-wrap">
           <table className="table pixel-flat">
@@ -265,7 +265,7 @@ function Recipes() {
                 <td>
                   <span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
                     <span className="mini-art" style={{ background: r.colour }}><RecipeArt recipe={r} size={26} /></span>
-                    <span><Link to={`/recipe/${r.id}`}><b>{r.title}</b></Link><br /><span className="small muted">@{userOf(r.author).handle} · {daysAgo(r.created)}{r.edited ? ' · edited' : ''}</span></span>
+                    <span><Link to={`/recipe/${r.id}`}><b>{r.title}</b></Link><br /><span className="small muted"><UserLink userId={r.author} /> · {daysAgo(r.created)}{r.edited ? ' · edited' : ''}</span></span>
                   </span>
                 </td>
                 <td><span className={`tag ${STATUS[r.status][1]}`}>{STATUS[r.status][0]}</span>{r.reason && <div className="small muted" style={{ maxWidth: 220 }}>{r.reason}</div>}</td>
@@ -683,7 +683,7 @@ function People() {
                   <td>
                     <span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
                       <span className="avatar" style={{ width: 30, height: 30, background: u.colour }}><Sprite name={u.sprite} size={20} /></span>
-                      <span><b>{u.name}</b> <span className="small muted">@{u.handle}</span>{u.suspended && <span className="tag pink mini">suspended</span>}<br /><span className="small muted">{u.email} · {u.hostel || 'no hostel'}</span></span>
+                      <span><b>{u.name}</b> <Link to={`/u/${u.handle}`} className="small user-link">@{u.handle}</Link>{u.suspended && <span className="tag pink mini">suspended</span>}<br /><span className="small muted">{u.email} · {u.hostel || 'no hostel'}</span></span>
                     </span>
                   </td>
                   <td>
@@ -765,7 +765,7 @@ function useSetting(key) {
 function SettingCard({ title, hint, s, onReset, children }) {
   return (
     <section className="pixel panel">
-      <div className="row between"><h2 style={{ margin: 0 }}>{title}</h2><button type="button" className="text-btn" disabled={!!s.busy} onClick={onReset}>{s.busy === 'reset' ? 'Resetting…' : 'Reset to default'}</button></div>
+      <div className="row between"><h2 style={{ margin: 0 }}>{title}</h2><button type="button" className="btn sm white" disabled={!!s.busy} onClick={onReset}>{s.busy === 'reset' ? 'Resetting…' : 'Reset to default'}</button></div>
       {hint && <p className="small muted" style={{ marginTop: 4 }}>{hint}</p>}
       {s.err.msg && <div className="auth-error" role="alert"><Sprite name="tomato" size={20} /> {s.err.msg}</div>}
       {children}
@@ -852,7 +852,7 @@ function ListSettings({ settingKey, title, hint, value, prefix = '', placeholder
       <Err msg={Object.values(s.err.fields)[0]} />
       <div className="row" style={{ marginTop: 10 }}>
         <button type="button" className="btn" disabled={!dirty || !!s.busy || !items.length} onClick={() => s.save(items, `${title} saved`)}>{s.busy === 'save' ? 'Saving…' : 'Save list'}</button>
-        {dirty && <button type="button" className="text-btn" onClick={() => setItems(value)}>Undo changes</button>}
+        {dirty && <button type="button" className="btn sm white" onClick={() => setItems(value)}>Undo changes</button>}
       </div>
     </SettingCard>
   );

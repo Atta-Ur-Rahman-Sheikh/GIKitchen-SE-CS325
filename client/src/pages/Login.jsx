@@ -121,11 +121,11 @@ export default function Login() {
 
         <p className="small muted auth-foot">
           {mode === 'login'
-            ? <>New here? <button type="button" className="text-btn" onClick={() => switchMode('signup')}>Create an account</button></>
-            : <>Already have an account? <button type="button" className="text-btn" onClick={() => switchMode('login')}>Log in</button></>}
+            ? <>New here? <button type="button" className="btn sm white" onClick={() => switchMode('signup')}>Create an account</button></>
+            : <>Already have an account? <button type="button" className="btn sm white" onClick={() => switchMode('login')}>Log in</button></>}
         </p>
       </section>
-      <p className="small muted" style={{ textAlign: 'center' }}><Link to="/explore" className="link">Just browsing? Explore recipes →</Link></p>
+      <p className="small muted" style={{ textAlign: 'center' }}>Just browsing? <Link to="/explore" className="btn sm white" style={{ marginLeft: 6 }}>Explore recipes</Link></p>
     </div>
   );
 }

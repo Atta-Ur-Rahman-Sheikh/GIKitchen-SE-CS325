@@ -49,7 +49,8 @@ New accounts need a `@giki.edu.pk` email. There is no email verification yet (no
 | Share / edit recipe: ingredient search, add a missing ingredient, cover and step photos, tags, live effort/cost preview. Edits by the author go back to review | F8 |
 | Shops: campus shops, prices, last confirmed date, stock, price updates, add a missing ingredient | F7 |
 | Log in / Sign up: GIKI email, password, hostel | F1 |
-| Me: profile, favourites, my recipes and their review status, cooked list, badges, pantry, change password, delete account | F1, F2, F12 |
+| Me: profile, favourites, my recipes and their review status, cooked list, 15 badges with progress, chef level, pantry, change password, delete account | F1, F2, F12 |
+| Public profiles (`/u/:handle`, from any name or avatar): recipes shared, cooked, reviews, answers, badges. Served by `GET /api/users/:handle` | F12 |
 | Admin (moderators and admins): analytics, review queue, reports, all recipes (publish, take down, edit, delete), ingredients (check new ones, edit nutrition and prices, merge duplicates), shop prices. Admins also manage shops, people (roles, suspend, reset password, delete) and site settings (challenge, announcement, tags, meal types, categories, hostels) | F9 |
 
 Guests can browse and keep a pantry on their device; it carries over when they sign up.

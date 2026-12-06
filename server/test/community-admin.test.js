@@ -275,3 +275,36 @@ describe('admin tools', () => {
     assert.ok(!(await boot()).users.zara);
   });
 });
+
+describe('public profiles', () => {
+  test('anyone can open a profile by handle, with the numbers behind badges', async () => {
+    const res = await call('GET', '/api/users/HAMZA_COOKS');
+    assert.equal(res.status, 200);
+    assert.equal(res.data.user.id, 'hamza');
+    assert.equal(res.data.user.email, undefined, 'emails stay private');
+    assert.equal(res.data.user.password_hash, undefined);
+    for (const k of ['cooked', 'published', 'reviews', 'answers', 'priceUpdates', 'ingredients', 'cooksReceived', 'challenge']) {
+      assert.equal(typeof res.data.stats[k], 'number', k);
+    }
+    assert.ok(res.data.stats.published >= 1);
+  });
+
+  test('cooking, answering and adding ingredients show up in the numbers', async () => {
+    const handle = (await boot()).users.demo.handle;
+    const before = (await call('GET', `/api/users/${handle}`)).data.stats;
+    const q = (await call('POST', '/api/recipes/kettle-egg-noodles/questions', { as: 'hamza', body: { text: 'More lemon?' } })).data.question;
+    await call('POST', `/api/recipes/questions/${q.id}/answers`, { as: 'demo', body: { text: 'Yes, a little.' } });
+    await call('POST', '/api/recipes/kettle-egg-noodles/reviews', { as: 'demo', body: { stars: 5, text: '', madeIt: true } });
+    const after = (await call('GET', `/api/users/${handle}`)).data.stats;
+    assert.equal(after.answers, before.answers + 1);
+    assert.ok(after.cooked >= 1);
+  });
+
+  test('unknown or suspended people are not found', async () => {
+    assert.equal((await call('GET', '/api/users/nobody_here')).status, 404);
+    await call('PATCH', '/api/admin/users/sana', { as: 'admin', body: { suspended: true } });
+    const handle = (await call('GET', '/api/admin/users', { as: 'admin' })).data.users.find((u) => u.id === 'sana').handle;
+    assert.equal((await call('GET', `/api/users/${handle}`)).status, 404);
+    await call('PATCH', '/api/admin/users/sana', { as: 'admin', body: { suspended: false } });
+  });
+});

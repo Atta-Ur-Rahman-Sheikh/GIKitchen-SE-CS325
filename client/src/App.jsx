@@ -13,6 +13,7 @@ import Guide from './pages/Guide.jsx';
 import Profile from './pages/Profile.jsx';
 import Moderate from './pages/Moderate.jsx';
 import Admin from './pages/Admin.jsx';
+import UserPage from './pages/UserPage.jsx';
 import Login from './pages/Login.jsx';
 
 const NAV = [
@@ -32,7 +33,7 @@ function ScrollTop() {
 const TITLES = [
   [/^\/$/, ''], [/^\/pantry/, 'What can I cook?'], [/^\/explore/, 'Explore recipes'], [/^\/add/, 'Share a recipe'],
   [/^\/recipe\/[^/]+\/edit/, 'Edit recipe'], [/^\/guide/, 'Campus shops'], [/^\/me/, 'My kitchen'], [/^\/login/, 'Log in'],
-  [/^\/admin|^\/moderate/, 'Admin'],
+  [/^\/admin|^\/moderate/, 'Admin'], [/^\/u\//, 'Profile'],
 ];
 
 /** Tab titles, so history and shared tabs say where you are. Recipe pages use the recipe's name. */
@@ -59,7 +60,7 @@ function Footer() {
   const links = [
     { to: '/add', label: 'Share a recipe', sprite: 'sparkle' },
     { to: '/guide', label: 'Campus shops', sprite: 'shop' },
-    ...(isMod ? [{ to: '/admin', label: 'Admin', sprite: 'chefhat', count: waiting }] : []),
+    { to: '/explore', label: 'Explore recipes', sprite: 'star' },
   ];
   return (
     <footer className="foot">
@@ -98,9 +99,14 @@ function Splash({ error, onRetry }) {
 
 export default function App() {
   const { pathname } = useLocation();
-  const { status, loadError, refresh, me } = useStore();
+  const { status, loadError, refresh, me, isMod, queue, reports } = useStore();
   if (status !== 'ready') return <Splash error={status === 'error' ? loadError : ''} onRetry={() => refresh({ initial: true })} />;
-  const nav = [...NAV, me ? { to: '/me', label: 'Me', sprite: 'chefhat' } : { to: '/login', label: 'Log in', sprite: 'chefhat' }];
+  const waiting = queue.length + reports.filter((r) => r.status === 'open').length;
+  const nav = [
+    ...NAV,
+    ...(isMod ? [{ to: '/admin', label: 'Admin', sprite: 'flame', count: waiting }] : []),
+    me ? { to: '/me', label: 'Me', sprite: 'chefhat' } : { to: '/login', label: 'Log in', sprite: 'chefhat' },
+  ];
   return (
     <>
       <ScrollTop />
@@ -119,6 +125,7 @@ export default function App() {
               <NavLink key={n.to} to={n.to} end={n.end}>
                 <Sprite name={n.sprite} size={22} />
                 <span>{n.label}</span>
+                {n.count > 0 && <span className="nav-count" aria-label={`${n.count} waiting`}>{n.count}</span>}
               </NavLink>
             ))}
           </nav>
@@ -138,6 +145,7 @@ export default function App() {
             <Route path="/me" element={<Profile />} />
             <Route path="/moderate" element={<Moderate />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/u/:handle" element={<UserPage />} />
             <Route path="/login" element={<Login />} />
             <Route path="*" element={
               <div className="empty pixel">
