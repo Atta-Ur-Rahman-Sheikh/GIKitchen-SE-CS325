@@ -2,8 +2,7 @@
   <img src="client/public/og.png" alt="GIKitchen pixel-art banner with the rice-cooker chef mascot" width="840">
 
   <h1>GIKitchen</h1>
-  <p><strong>Hostel recipes for what you have on hand.</strong><br>
-  A campus cookbook by GIKI CS325 Software Engineering, Group 11.</p>
+  <p><strong>Hostel recipes for what you have on hand.</strong><br></p>
 
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-Vite-ffd35c?style=for-the-badge&amp;labelColor=3b2a2a&amp;logo=react&amp;logoColor=fff8ec" alt="React and Vite"></a>
   <a href="https://expressjs.com/"><img src="https://img.shields.io/badge/Express-API-f4a3a8?style=for-the-badge&amp;labelColor=3b2a2a&amp;logo=express&amp;logoColor=fff8ec" alt="Express API"></a>
@@ -24,12 +23,12 @@ Add the ingredients and appliances in your room to see what you can make now and
 
 | | What you can do |
 | --- | --- |
-| 🥫 **Cook from your pantry** | Find full matches and near matches, build a shopping list, or filter recipes by time, budget, effort, appliance, meal, and tags. Guests can keep a pantry on their device and carry it over when they sign up. |
-| 🍳 **Follow a recipe** | Scale portions, tick off steps, and check prep and cook time, utensils, cost per serving, the Effort Index, and estimated nutrition. Keep private cooking notes. |
-| 📷 **Share what you made** | Submit recipes with cover and step photos, post a review with a photo, ask questions, or export a pixel-art story card in one of six themes. |
-| 🛒 **Browse campus shops** | See price and stock reports, suggest updates, or add a missing ingredient. New ingredients can be used immediately and are marked until a moderator checks them. |
-| ⭐ **Build your cookbook** | Save favourites, track your submissions and cooked recipes, earn badges, and browse public profiles. |
-| 🧑‍🍳 **Moderate the community** | Review submissions, reports, ingredients, and shop prices. Admins can also manage shops, accounts, and site settings. |
+|  **Cook from your pantry** | Find full matches and near matches, build a shopping list, or filter recipes by time, budget, effort, appliance, meal, and tags. Guests can keep a pantry on their device and carry it over when they sign up. |
+|  **Follow a recipe** | Scale portions, tick off steps, and check prep and cook time, utensils, cost per serving, the Effort Index, and estimated nutrition. Keep private cooking notes. |
+|  **Share what you made** | Submit recipes with cover and step photos, post a review with a photo, ask questions, or export a pixel-art story card in one of six themes. |
+|  **Browse campus shops** | See price and stock reports, suggest updates, or add a missing ingredient. New ingredients can be used immediately and are marked until a moderator checks them. |
+|  **Build your cookbook** | Save favourites, track your submissions and cooked recipes, earn badges, and browse public profiles. |
+|  **Moderate the community** | Review submissions, reports, ingredients, and shop prices. Admins can also manage shops, accounts, and site settings. |
 
 <details>
 <summary><strong>CS325 scope mapping</strong></summary>
