@@ -1,120 +1,184 @@
-# GIKitchen
+<div align="center">
+  <img src="client/public/og.png" alt="GIKitchen pixel-art banner with the rice-cooker chef mascot" width="840">
 
-A cozy, pixel-art campus kitchen for GIKI hostelites. Students enter what's in their room, find recipes they can cook now, see where to buy missing items on campus, and share their own recipes with the community.
+  <h1>GIKitchen</h1>
+  <p><strong>Hostel recipes for what you have on hand.</strong><br>
+  A campus cookbook by GIKI CS325 Software Engineering, Group 11.</p>
 
-CS325 Software Engineering · Group 11
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-Vite-ffd35c?style=for-the-badge&amp;labelColor=3b2a2a&amp;logo=react&amp;logoColor=fff8ec" alt="React and Vite"></a>
+  <a href="https://expressjs.com/"><img src="https://img.shields.io/badge/Express-API-f4a3a8?style=for-the-badge&amp;labelColor=3b2a2a&amp;logo=express&amp;logoColor=fff8ec" alt="Express API"></a>
+  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-16-bfe3b4?style=for-the-badge&amp;labelColor=3b2a2a&amp;logo=postgresql&amp;logoColor=fff8ec" alt="PostgreSQL 16"></a>
+  <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-Compose-cfe8f5?style=for-the-badge&amp;labelColor=3b2a2a&amp;logo=docker&amp;logoColor=fff8ec" alt="Docker Compose"></a>
 
-## Run it locally
+  <p>
+    <a href="#whats-in-the-kitchen">Features</a> &nbsp;·&nbsp;
+    <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+    <a href="#system-architecture">Architecture</a> &nbsp;·&nbsp;
+    <a href="#deployment">Deployment</a>
+  </p>
+</div>
 
-You need Node.js 20+ and Docker Desktop.
+## What's in the kitchen?
+
+Add the ingredients and appliances in your room to see what you can make now and what you’re missing. If you’re an onion short of pulao, check the campus shops guide for prices, stock, and when someone last checked.
+
+| | What you can do |
+| --- | --- |
+| 🥫 **Cook from your pantry** | Find full matches and near matches, build a shopping list, or filter recipes by time, budget, effort, appliance, meal, and tags. Guests can keep a pantry on their device and carry it over when they sign up. |
+| 🍳 **Follow a recipe** | Scale portions, tick off steps, and check prep and cook time, utensils, cost per serving, the Effort Index, and estimated nutrition. Keep private cooking notes. |
+| 📷 **Share what you made** | Submit recipes with cover and step photos, post a review with a photo, ask questions, or export a pixel-art story card in one of six themes. |
+| 🛒 **Browse campus shops** | See price and stock reports, suggest updates, or add a missing ingredient. New ingredients can be used immediately and are marked until a moderator checks them. |
+| ⭐ **Build your cookbook** | Save favourites, track your submissions and cooked recipes, earn badges, and browse public profiles. |
+| 🧑‍🍳 **Moderate the community** | Review submissions, reports, ingredients, and shop prices. Admins can also manage shops, accounts, and site settings. |
+
+<details>
+<summary><strong>CS325 scope mapping</strong></summary>
+
+| Screen | Scope features |
+| --- | --- |
+| Home | F3, F12 |
+| Pantry and recipe matches | F2, F3, F4, F10 |
+| Recipe detail | F5, F6, F7, F8, F12 |
+| Explore | F11 |
+| Share and edit recipe | F8 |
+| Campus shops | F7 |
+| Sign up and log in | F1 |
+| Me and public profiles | F1, F2, F12 |
+| Moderation and admin | F9 |
+
+</details>
+
+## Quick start
+
+Install **Node.js 22.12+** and start **Docker Desktop** or another Docker engine with Compose.
 
 ```bash
-npm run setup   # install everything (root, server, client)
-npm run db      # start PostgreSQL in Docker (port 5433)
-npm run seed    # create the tables and sample data
-npm run dev     # API on :4000 + site on http://localhost:5173
+git clone https://github.com/Atta-Ur-Rahman-Sheikh/GIKitchen-SE-CS325.git
+cd GIKitchen-SE-CS325
+
+npm run setup
+npm run db
+npm run seed
+npm run dev
 ```
 
-Other commands:
+Open **[GIKitchen on localhost:5173](http://localhost:5173)**. The API runs on [port 4000](http://localhost:4000/api/health) and PostgreSQL on port `5433`. See [the environment template](server/.env.example) to override local defaults.
 
-| Command | What it does |
-|---|---|
-| `npm test` | API tests (44) against a separate `gikitchen_test` database |
-| `npm run build` | Production build of the site into `client/dist` |
-| `npm start` | Build, then serve site + API from one Node process on :4000 |
-| `npm run migrate` | Bring an existing database up to date without losing data |
-| `npm run db:stop` | Stop the database container |
+> [!IMPORTANT]
+> `npm run seed` rebuilds the configured database and loads sample data. For an existing database you want to keep, use `npm run migrate`.
 
-### Sample accounts
+### Local demo accounts
 
-Every seeded account uses the password `gikitchen123` locally (set `SEED_PASSWORD` to change it).
+The default seeded password is `gikitchen123`. You can override it with `SEED_PASSWORD` before seeding.
 
-| Email | Role |
-|---|---|
-| `demo@giki.edu.pk` | Student with a starter pantry |
-| `mod@giki.edu.pk` | Moderator (Admin page: analytics, queue, reports, recipes, ingredients, prices) |
-| `admin@giki.edu.pk` | Admin (everything above, plus shops, people and site settings) |
-| `hamza@`, `ayesha@`, `bilal@`, `sana@`, `usman@`, `zara@giki.edu.pk` | Sample cooks |
+| Account | Explore |
+| --- | --- |
+| `demo@giki.edu.pk` | Student experience with a starter pantry |
+| `mod@giki.edu.pk` | Recipe approvals, reports, and catalog moderation |
+| `admin@giki.edu.pk` | Moderator tools plus shop, user, and site management |
 
-New accounts need a `@giki.edu.pk` email. There is no email verification yet (no mail server).
+New sign-ups use a GIKI student email. The app checks the address format and currently has no email verification.
 
-## Features
+<details>
+<summary><strong>More development commands</strong></summary>
 
-| Page | Scope features |
-|---|---|
-| Home: pantry matches, weekly challenge, "I made this!" feed, popular recipes | F3, F12 |
-| What can I cook?: appliances, ingredient search, cook-now / almost-there, shopping list | F2, F3, F4, F10 |
-| Recipe: times, portion scaler, cost per serving, utensils, step tips and photos, Effort Index, nutrition, where to buy, private notes, reviews with photos (one per person, editable), Q&A, share card, report an error, edit, delete | F5, F6, F7, F8, F12 |
-| Explore: search, tags, meal, appliance, time, effort, budget, vegetarian filters | F11 |
-| Share / edit recipe: ingredient search, add a missing ingredient, cover and step photos, tags, live effort/cost preview. Edits by the author go back to review | F8 |
-| Shops: campus shops, prices, last confirmed date, stock, price updates, add a missing ingredient | F7 |
-| Log in / Sign up: GIKI email, password, hostel | F1 |
-| Me: profile, favourites, my recipes and their review status, cooked list, 15 badges with progress, chef level, pantry, change password, delete account | F1, F2, F12 |
-| Public profiles (`/u/:handle`, from any name or avatar): recipes shared, cooked, reviews, answers, badges. Served by `GET /api/users/:handle` | F12 |
-| Admin (moderators and admins): analytics, review queue, reports, all recipes (publish, take down, edit, delete), ingredients (check new ones, edit nutrition and prices, merge duplicates), shop prices. Admins also manage shops, people (roles, suspend, reset password, delete) and site settings (challenge, announcement, tags, meal types, categories, hostels) | F9 |
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run the API integration tests against the separate `gikitchen_test` database. Start Docker first. |
+| `npm run build` | Build the React app into `client/dist`. |
+| `npm start` | Build and serve the site and API from a single Node process on port `4000`. |
+| `npm run migrate` | Apply schema migrations while preserving existing data. |
+| `npm run db:stop` | Stop the local database container. |
 
-Guests can browse and keep a pantry on their device; it carries over when they sign up.
+</details>
 
-Any signed-in student can add an ingredient that isn't listed (up to 15 a day). It can be used straight away and shows a "new" tag until a moderator checks it.
+## System architecture
 
-## How it fits together
+```mermaid
+flowchart LR
+    Cook["Student's browser"] --> Web["React + Vite"]
+    Web -->|JSON over /api| API["Express API"]
+    API --> DB[("PostgreSQL")]
+    API --> Photos["Photo storage"]
 
-```
-client/            React 18 + Vite single-page app
-  src/pixel/       hand-made pixel sprites and the <Sprite> renderer
-  src/data/        reference data (ingredients, shops, appliances), shared with the server
-  src/lib/         api.js (fetch wrapper), recipe maths (matching, Effort Index, cost, nutrition)
-  src/state/       store.jsx: loads everything from GET /api/bootstrap, sends changes to the API
-  src/pages/       one file per screen
-server/            Express 5 API
-  db/schema.sql    PostgreSQL schema (passwords hashed with bcrypt inside the database, via pgcrypto)
-  db/seed.js       sample users, recipes, reviews, prices
-  db/migrations.js schema changes, applied in order by seed.js and `npm run migrate`
-  src/routes/      auth, bootstrap, me, recipes, reports, catalog, admin
-  src/index.js     Node entry point
-  src/worker.js    Cloudflare Workers entry point
-  test/            end-to-end API tests (node:test)
-wrangler.jsonc     Cloudflare deployment config
+    classDef butter fill:#fff3dc,stroke:#3b2a2a,color:#3b2a2a,stroke-width:2px;
+    classDef tomato fill:#ffe0d6,stroke:#3b2a2a,color:#3b2a2a,stroke-width:2px;
+    classDef matcha fill:#d8f0d0,stroke:#3b2a2a,color:#3b2a2a,stroke-width:2px;
+    class Cook,Web butter;
+    class API tomato;
+    class DB,Photos matcha;
 ```
 
-API (all under `/api`, JSON, `Authorization: Bearer <token>` when logged in):
+The browser loads recipes, pantry data, and the catalog through `/api/bootstrap`. The React app calculates pantry matches, effort, estimated cost, and nutrition. In development, Node serves the API and stores uploaded photos in `server/uploads`. On Cloudflare, the Worker serves the built frontend and handles API requests, with PostgreSQL and photo storage on Supabase.
+
+<details>
+<summary><strong>Expand project structure</strong></summary>
+
+| Path | What's inside |
+| --- | --- |
+| [`client/src/pages/`](client/src/pages) | Recipe, pantry, search, sharing, profile, and admin screens |
+| [`client/src/pixel/`](client/src/pixel) | Hand-drawn pixel sprites and the sprite renderer |
+| [`client/src/data/`](client/src/data) | Starter recipes and catalog data shared with the server |
+| [`client/src/lib/recipeMath.js`](client/src/lib/recipeMath.js) | Matching, Effort Index, cost, and nutrition calculations |
+| [`client/src/state/store.jsx`](client/src/state/store.jsx) | Application state and API-backed actions |
+| [`server/src/routes/`](server/src/routes) | Authentication, recipes, community, catalog, and moderation routes |
+| [`server/db/`](server/db) | PostgreSQL schema, migrations, and demo seed |
+| [`server/test/`](server/test) | API integration tests |
+| [`wrangler.jsonc`](wrangler.jsonc) | Worker entry point, static assets, and scheduled database check |
+
+</details>
+
+<details>
+<summary><strong>Expand API reference</strong></summary>
+
+Paths below are relative to `/api`. Signed-in requests send `Authorization: Bearer <token>`.
 
 | Endpoint | Purpose |
-|---|---|
-| `GET /health` | Database check |
-| `POST /auth/signup`, `POST /auth/login` | Create account / log in, returns a 7-day token |
-| `GET /auth/me`, `PATCH /auth/me`, `DELETE /auth/me` | Current user, edit profile, delete account |
-| `PATCH /auth/password` | Change password |
-| `GET /bootstrap` | Everything the site needs: recipes, reviews, Q&A, prices, and your own data |
-| `PUT /me/pantry`, `PUT /me/appliances`, `PUT/DELETE /me/favourites/:id`, `PUT /me/notes/:id` | Your kitchen |
-| `POST /recipes`, `PUT /recipes/:id`, `DELETE /recipes/:id` | Submit (goes to review) / edit / delete your recipe |
-| `PATCH /recipes/:id/moderation` | Moderators: approve or send back |
-| `POST /recipes/:id/reviews`, `POST /recipes/:id/questions`, `POST /recipes/questions/:qid/answers` | Reviews (posting again updates yours) and Q&A |
-| `DELETE /recipes/reviews/:id`, `/questions/:id`, `/answers/:id` | Remove your post (moderators: any) |
-| `POST /catalog/ingredients` | Add a missing ingredient |
-| `PATCH`, `DELETE /catalog/ingredients/:id`, `POST …/approve`, `POST …/merge` | Moderators: manage ingredients |
-| `PUT /catalog/prices`, `DELETE /catalog/prices/:ing/:shop` | Moderators: shop prices |
-| `POST`, `PATCH`, `DELETE /catalog/shops/:id`, `PUT /catalog/shops/order` | Admins: shops |
-| `PUT`, `DELETE /catalog/settings/:key` | Admins: challenge, announcement, tags, meal types, categories, hostels |
-| `GET /admin/stats`, `GET /admin/recipes` | Moderators: analytics, all recipes |
-| `GET /admin/users`, `PATCH /admin/users/:id`, `POST /admin/users/:id/password`, `DELETE /admin/users/:id` | Admins: people |
-| `POST /reports`, `PATCH /reports/:id` | Report errors or price changes / moderators resolve |
+| --- | --- |
+| `GET /health`, `GET /bootstrap` | Check database connectivity and load app data |
+| `POST /auth/signup`, `POST /auth/login` | Register or log in and receive a session token |
+| `GET/PATCH/DELETE /auth/me`, `PATCH /auth/password` | Manage the current account |
+| `GET /users/:handle` | Read a public profile |
+| `PUT /me/pantry`, `PUT /me/appliances` | Update pantry items and equipment |
+| `PUT/DELETE /me/favourites/:id`, `PUT /me/notes/:id` | Save recipes and private notes |
+| `POST /recipes`, `PUT/DELETE /recipes/:id` | Submit, edit, or delete a recipe |
+| `POST /recipes/:id/reviews`, `POST /recipes/:id/questions`, `POST /recipes/questions/:qid/answers` | Post or update a review, ask a question, or reply |
+| `DELETE /recipes/reviews/:id`, `DELETE /recipes/questions/:id`, `DELETE /recipes/answers/:id` | Remove a review, question, or reply |
+| `PATCH /recipes/:id/moderation` | Approve a recipe or send it back for changes |
+| `POST /reports`, `PATCH /reports/:id` | Flag recipe issues or report shop changes, and resolve reports |
+| [`/catalog/*`](server/src/routes/catalog.js) | Ingredients, prices, shops, and site settings |
+| [`/admin/*`](server/src/routes/admin.js) | Analytics, recipe administration, and account management |
+| [`/feedback`](server/src/routes/feedback.js) | Send feedback to the project team |
 
-## Deploy (Cloudflare + Supabase, free)
+</details>
 
-The live site runs as one Cloudflare Worker: the built React app is served as static files, `/api/*` runs the Express API. Data lives in a free Supabase project (PostgreSQL + Storage for photos). A daily cron in the Worker pings the database so Supabase never pauses it for inactivity.
+## Deployment
 
-One-time setup:
+The hosted setup uses **Cloudflare Workers** for the site and API, and **Supabase** for PostgreSQL and photos.
 
-1. **Supabase**: create a project. From *Connect*, copy the **Transaction pooler** connection string (port 6543). From *Project Settings > API Keys*, copy the project URL and a **secret** key.
-2. Put them in `server/.env.production` (see `server/.env.example`), with a strong `SEED_PASSWORD`, then run `npm run seed:prod`. This creates the tables, demo accounts and the public `photos` bucket.
-3. **Cloudflare**: `npx wrangler login`, then set the secrets:
+<details>
+<summary><strong>Set up Cloudflare and Supabase</strong></summary>
+
+1. Create a Supabase project. Copy its **Transaction pooler** connection string (port `6543`), project URL, and secret key.
+2. Set `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, and a strong `SEED_PASSWORD` in `server/.env.production`. Use [the environment template](server/.env.example) as a reference. For a **fresh database**, `npm run seed:prod` creates the schema, demo accounts, and photo bucket. For an existing database, run `npm run migrate:prod`.
+3. Authenticate with Cloudflare and configure the Worker secrets. Use a long, random value for `JWT_SECRET`.
+
    ```bash
+   npx wrangler login
    npx wrangler secret put DATABASE_URL
-   npx wrangler secret put JWT_SECRET          # any long random string
+   npx wrangler secret put JWT_SECRET
    npx wrangler secret put SUPABASE_URL
    npx wrangler secret put SUPABASE_SECRET_KEY
    ```
-4. `npm run deploy`. Wrangler prints the site's `*.workers.dev` address.
 
-After that, `npm run deploy` publishes each new version. When a version changes the database, run `npm run migrate:prod` first: it applies new migrations to the live database without touching existing data, and makes sure `admin@giki.edu.pk` exists (password: your `SEED_PASSWORD`).
+4. Run `npm run deploy`. Wrangler prints the deployment URL. Run `npm run migrate:prod` before deploying releases that change the database schema.
+
+</details>
+
+---
+
+<div align="center">
+  <img src="client/public/favicon.svg" width="36" height="36" alt="">
+  <p><strong>GIKI · CS325 Software Engineering · Group 11</strong><br>
+  <a href="https://github.com/Atta-Ur-Rahman-Sheikh/GIKitchen-SE-CS325/graphs/contributors">Repository contributors</a></p>
+</div>
