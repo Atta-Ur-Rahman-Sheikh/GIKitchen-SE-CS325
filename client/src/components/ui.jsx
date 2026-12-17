@@ -11,7 +11,7 @@ import NewIngredient from './NewIngredient.jsx';
 export function EffortFlames({ score, size = 18, label = true }) {
   return (
     <span className="effort" title={`Effort ${score} of 5`} aria-label={`Effort ${score} of 5`}>
-      {[1, 2, 3, 4, 5].map((n) => <Sprite key={n} name="flame" size={size} className={n > score ? 'off' : ''} />)}
+      {[1, 2, 3, 4, 5].map((n) => <Sprite key={n} name="flame" size={size} outline={n > score} />)}
       {label && <span className="sr-only">Effort {score} of 5</span>}
     </span>
   );
@@ -44,7 +44,7 @@ export function Stars({ value, size = 18, onChange }) {
   if (!onChange) {
     return (
       <span className="stars" aria-label={`${value} out of 5 stars`}>
-        {[1, 2, 3, 4, 5].map((n) => <Sprite key={n} name="star" size={size} className={n > Math.round(shown) ? 'off' : ''} />)}
+        {[1, 2, 3, 4, 5].map((n) => <Sprite key={n} name="star" size={size} outline={n > Math.round(shown)} />)}
       </span>
     );
   }
@@ -53,7 +53,7 @@ export function Stars({ value, size = 18, onChange }) {
       {[1, 2, 3, 4, 5].map((n) => (
         <button type="button" key={n} role="radio" aria-checked={value === n} aria-label={`${n} star${n > 1 ? 's' : ''}`}
           onMouseEnter={() => setHover(n)} onClick={() => onChange(n)}>
-          <Sprite name="star" size={size} className={n > shown ? 'off' : ''} />
+          <Sprite name="star" size={size} outline={n > shown} />
         </button>
       ))}
     </span>
@@ -213,7 +213,7 @@ export function ConfirmDialog({ title, children, confirmLabel = 'Delete', onConf
         <div className="muted">{children}</div>
         <div className="row confirm-actions">
           <button type="button" className="btn white" ref={cancelRef} onClick={onCancel} disabled={busy}>Cancel</button>
-          <button type="button" className="btn red" onClick={onConfirm} disabled={busy}>{busy ? 'Working…' : confirmLabel}</button>
+          <button type="button" className="btn critical" onClick={onConfirm} disabled={busy}>{busy ? 'Working…' : confirmLabel}</button>
         </div>
       </div>
     </Modal>
@@ -244,7 +244,7 @@ export function RecipeCard({ recipe, match }) {
   return (
     <article className="recipe-tile pixel">
       <Link to={`/recipe/${recipe.id}`} className="card">
-        <div className="card-art" style={{ background: recipe.colour }}>
+        <div className="card-art" style={{ backgroundColor: recipe.colour }}>
           <RecipeArt recipe={recipe} size={84} />
         </div>
         <div className="card-body">
@@ -267,7 +267,7 @@ export function RecipeCard({ recipe, match }) {
       </Link>
       <button type="button" className="btn white icon sm corner" aria-pressed={fav}
         aria-label={`Save ${recipe.title} to favourites`} onClick={() => toggleFav(recipe.id)}>
-        <Sprite name="heart" size={18} className={fav ? '' : 'off'} />
+        <Sprite name="heart" size={18} outline={!fav} />
       </button>
     </article>
   );

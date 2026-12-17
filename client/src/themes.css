@@ -1,0 +1,409 @@
+/* The page and picker preview share a palette. Ink draws pixel outlines,
+   while text can use a separate shade for contrast. */
+:root, .theme-option {
+  --frame-drop: 5px 5px;
+  --frame-trim: inset 0 -3px #dfaa4b26;
+  --bevel: 4px;
+  --page-pattern: radial-gradient(var(--bg-dot) 1.5px, transparent 1.6px);
+  --pattern-size: auto;
+  --section-mark: var(--tomato);
+  --kitchen-ink: var(--ink);
+  --wall-finish: repeating-linear-gradient(90deg, var(--wall) 0 24px, var(--wall-stripe) 24px 27px);
+  --wood: #a8714a;
+  --worktop: #c98a5a;
+  --kettle: #f4a3a8;
+  --cooker-band: #7cb6e0;
+  --nav-motion: bob 1.6s steps(2);
+  --field-shade: color-mix(in srgb, var(--ink) 9%, transparent);
+  --text: var(--ink);
+  --on-primary: var(--paper);
+  --action: var(--butter);
+  --action-edge: var(--butter-dk);
+  --on-action: var(--text);
+  --chart: var(--tomato);
+  --chart-focus: var(--ink);
+  --overlay: color-mix(in srgb, var(--ink) 55%, transparent);
+  --primary-edge: var(--tomato-dk);
+  --gloss: rgba(255,255,255,.55);
+  --danger: #ac302e;
+  --danger-fill: #bf3935;
+  --error-bg: #fff1ee;
+  --rejected: #ffe1dc;
+  --liked: #ffe0d9;
+  --like-hover: #ffebdf;
+  --like-text: #932d28;
+  --success: #34652b;
+  --tag-text: #416039;
+  --paper-edge: #e6dccb;
+  --sky-top: #9fd0ef;
+  --sky-bottom: #d7eefa;
+  --wall: #ffe3bd;
+  --wall-stripe: #fbd9ab;
+  --shelf: #e8c99b;
+  --rule: #e6d3b3;
+  --scroll: #d9b98c;
+  --placeholder: #745e58;
+  --field-edge: var(--ink);
+  --field-hover: #fffdf7;
+  --tab-hover: #fff1d6;
+}
+
+[data-theme="chai"] {
+  --pattern-size: 18px 18px;
+  --trim: #f4d499;
+  --section-mark: linear-gradient(90deg, #c53b32 0 26px, transparent 26px 29px, #d79228 29px);
+  --primary-edge: #982b25;
+}
+
+[data-theme="pista"] {
+  --ink: #1e4a37;
+  --frame-drop: 4px 5px;
+  --frame-trim: inset 0 -4px #6eac7238, inset 0 3px #ffffff70;
+  --trim: #b6d998;
+  --bevel: 3px;
+  --gloss: #eeffd593;
+  --section-mark: linear-gradient(90deg, #15745b 0 18px, transparent 18px 21px, #59a56e 21px 29px, transparent 29px 32px, #8eb953 32px);
+  --wall: #e1f2d6;
+  --wall-finish: repeating-linear-gradient(0deg, #72a56f1f 0 13px, transparent 13px 26px), repeating-linear-gradient(90deg, #72a56f1f 0 13px, transparent 13px 26px), var(--wall);
+  --wood: #87b388;
+  --worktop: #cfe6a1;
+  --kettle: #6ac6ac;
+  --cooker-band: #88bd69;
+  --nav-motion: sway 2.4s steps(3);
+  --page-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='40'%3E%3Cpath fill='%23cde2be' d='M8 8h6v4h-2v2H8z M6 6H2v4h4z M30 26h3v3h-3z M28 29h2v2h-2z'/%3E%3C/svg%3E");
+  --sky-top: #8fd2dd;
+  --sky-bottom: #dff5e5;
+  --text: #213c32;
+  --ink-soft: #405447;
+  --bg: #e5f1da;
+  --bg-dot: #c9dfc0;
+  --paper: #f8fcef;
+  --cream: #d4e9c0;
+  --butter: #b7de78;
+  --butter-dk: #8eb953;
+  --tomato: #15745b;
+  --tomato-dk: #095641;
+  --mint: #ade3cb;
+  --leaf: #82ce9e;
+  --leaf-dk: #44956b;
+  --peach: #ffdbac;
+  --pink: #f6b4aa;
+  --sky: #c7e9ee;
+  --blue: #91c9db;
+  --lilac: #e6def6;
+  --shadow: #233e3438;
+}
+
+[data-theme="mango"] {
+  --ink: #583018;
+  --frame-drop: 5px 4px;
+  --frame-trim: inset 0 -4px #efaa3040, inset 0 3px #fffacd80;
+  --trim: #ffc44e;
+  --gloss: #fff1ad9e;
+  --section-mark: linear-gradient(90deg, #12685a 0 22px, #ffac24 22px 31px, #ea7418 31px);
+  --wall: #ffedb8;
+  --wall-finish: linear-gradient(#f3cb7d99 2px, transparent 2px) 0 0 / 32px 32px, linear-gradient(90deg, #f3cb7d99 2px, transparent 2px) 0 0 / 32px 32px, var(--wall);
+  --wood: #d28a36;
+  --worktop: #ffcd60;
+  --kettle: #ffc03f;
+  --cooker-band: #64c5b0;
+  --nav-motion: hop 2s steps(3);
+  --page-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath fill='%23f8d890' d='M8 6h2v2h2v2h-2v2H8v-2H6V8h2z M32 30h4v4h-4z M33 8h2v2h-2z M8 32h2v2H8z'/%3E%3C/svg%3E");
+  --sky-top: #86d5cc;
+  --sky-bottom: #fff4c0;
+  --text: #3d2717;
+  --ink-soft: #5e4126;
+  --bg: #fff1ca;
+  --bg-dot: #f6d995;
+  --paper: #fffcf0;
+  --cream: #ffdf8c;
+  --butter: #ffb331;
+  --butter-dk: #dd8118;
+  --tomato: #12685a;
+  --tomato-dk: #084c42;
+  --mint: #c5ebce;
+  --leaf: #89d5a9;
+  --leaf-dk: #43996d;
+  --peach: #ffc695;
+  --pink: #ffb5a2;
+  --sky: #cbefeb;
+  --blue: #97d7df;
+  --lilac: #f2dff5;
+  --shadow: #80430630;
+}
+
+/* Keep the saved berry key for Strawberry Matcha. */
+[data-theme="berry"] {
+  --ink: #572b3b;
+  --frame-drop: 4px 5px;
+  --frame-trim: inset 0 -3px #e998ad47, inset 0 3px #fffcf79c;
+  --trim: #efacbb;
+  --gloss: #fffbe397;
+  --section-mark: linear-gradient(90deg, #b5284b 0 21px, transparent 21px 24px, #5b913c 24px);
+  --kitchen-ink: var(--text);
+  --wall: color-mix(in srgb, var(--cream), var(--paper) 34%);
+  --wall-stripe: color-mix(in srgb, var(--wall), var(--kitchen-ink) 7%);
+  --phone-wall: var(--cream);
+  --nav-motion: heartbeat 2.2s steps(2);
+  --page-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='48'%3E%3Cpath fill='%23f7cdd6' d='M6 8h2v2h2V8h2v2h2v4h-2v2h-2v2H8v-2H6v-2H4v-4h2z M36 34h3v3h-3z M36 11h2v2h-2z M8 34h2v2H8z'/%3E%3C/svg%3E");
+  --sky-top: #a2d7cd;
+  --sky-bottom: #e3f4cf;
+  --text: #40242e;
+  --ink-soft: #654052;
+  --bg: #ffe9ec;
+  --bg-dot: #f4cbd2;
+  --paper: #fffaf2;
+  --cream: #ffdae2;
+  --butter: #b5d993;
+  --butter-dk: #81ab60;
+  --tomato: #b5284b;
+  --tomato-dk: #8b1836;
+  --mint: #d8edbb;
+  --leaf: #9ac87f;
+  --leaf-dk: #598946;
+  --peach: #ffdebe;
+  --pink: #ffafc0;
+  --sky: #d5eee3;
+  --blue: #99cfc2;
+  --lilac: #eadbfe;
+  --shadow: #69253833;
+}
+
+[data-theme="blueberry"] {
+  --ink: #353561;
+  --frame-drop: 5px 5px;
+  --frame-trim: inset 0 -3px #8173d53b, inset 0 3px #ffffff99;
+  --trim: #bcb4ef;
+  --bevel: 3px;
+  --gloss: #eef5ffbd;
+  --section-mark: repeating-linear-gradient(90deg, #5647b5 0 8px, transparent 8px 10px, #5483c9 10px 16px, transparent 16px 18px);
+  --wall: #e5e4ff;
+  --wall-finish: radial-gradient(#c4bfef 2px, transparent 2.5px) 0 0 / 20px 20px, var(--wall);
+  --wood: #9b89c6;
+  --worktop: #c9bafa;
+  --kettle: #ac9feb;
+  --cooker-band: #839aea;
+  --nav-motion: drift 2.8s steps(4);
+  --page-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='48'%3E%3Cpath fill='%23cdd4f9' d='M10 6h2v4h4v2h-4v4h-2v-4H6v-2h4z M36 32h2v2h2v2h-2v2h-2v-2h-2v-2h2z M38 9h2v2h-2z M8 32h2v2H8z'/%3E%3C/svg%3E");
+  --sky-top: #aaa8ed;
+  --sky-bottom: #f6daf6;
+  --text: #2a2951;
+  --ink-soft: #4f5178;
+  --bg: #e7ebff;
+  --bg-dot: #cfd6fc;
+  --paper: #faf9ff;
+  --cream: #d9dcfa;
+  --butter: #a3d7ff;
+  --butter-dk: #70abec;
+  --tomato: #5647b5;
+  --tomato-dk: #423197;
+  --mint: #b9e7e0;
+  --leaf: #7ed4bf;
+  --leaf-dk: #448e88;
+  --peach: #ffe0c2;
+  --pink: #f5bade;
+  --sky: #cee7ff;
+  --blue: #aabefa;
+  --lilac: #e2d6ff;
+  --shadow: #34327433;
+}
+
+:root[data-theme]:not([data-theme="chai"]) {
+  --rule: color-mix(in srgb, var(--paper), var(--text) 28%);
+  --shelf: color-mix(in srgb, var(--cream), var(--ink) 18%);
+  --scroll: color-mix(in srgb, var(--cream), var(--text) 32%);
+  --paper-edge: color-mix(in srgb, var(--paper), var(--ink) 17%);
+  --field-hover: color-mix(in srgb, var(--paper), var(--action) 6%);
+  --tab-hover: var(--bg);
+  --placeholder: var(--ink-soft);
+  --tag-text: var(--tomato-dk);
+}
+
+[data-theme="cocoa"] {
+  --frame-drop: 4px 6px;
+  --frame-trim: inset 0 2px #ffcc9830, inset 0 -4px #18080642;
+  --trim: #926043;
+  --section-mark: linear-gradient(90deg, #f8bc6b 0 18px, transparent 18px 21px, #ff996f 21px 27px, transparent 27px 30px, #ff996f 30px);
+  --wall: #ad7f63;
+  --phone-wall: repeating-linear-gradient(90deg, #432a20 0 3px, #563b30 3px 5px, var(--cream) 5px 34px);
+  --wall-finish: repeating-linear-gradient(90deg, #996c51 0 3px, #bb9078 3px 5px, var(--wall) 5px 34px);
+  --wood: #c38258;
+  --worktop: #ffbd7e;
+  --kettle: #f0a86c;
+  --cooker-band: #d1915d;
+  --nav-motion: bob 2.6s steps(4);
+  --page-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath fill='%233b2820' d='M6 6h6v6H6z M28 28h4v4h-4z M29 8h2v2h-2z M8 29h2v2H8z'/%3E%3C/svg%3E");
+  color-scheme: dark;
+  --ink: #140b08;
+  --text: #fff1d9;
+  --ink-soft: #e9cdb4;
+  --bg: #211613;
+  --bg-dot: #3a2721;
+  --paper: #392621;
+  --cream: #4d342b;
+  --butter: #703c21;
+  --butter-dk: #b86a30;
+  --action: #f8bc6b;
+  --action-edge: #c57a37;
+  --on-action: #341d14;
+  --tomato: #ff996f;
+  --tomato-dk: #ffc28c;
+  --primary-edge: #d15b36;
+  --on-primary: #35170d;
+  --mint: #20483d;
+  --leaf: #28604e;
+  --leaf-dk: #53987b;
+  --peach: #673529;
+  --pink: #742e49;
+  --sky: #284358;
+  --blue: #2f5474;
+  --lilac: #4d395e;
+  --shadow: #0c050454;
+  --gloss: #fff3d930;
+  --field-edge: #c29579;
+  --danger: #ffb1b1;
+  --danger-fill: #b43339;
+  --error-bg: #5e272d;
+  --rejected: #672e32;
+  --liked: #692839;
+  --like-hover: #532734;
+  --like-text: #ffc9d2;
+  --success: #a5edbd;
+  --chart: #8edac1;
+  --chart-focus: var(--action);
+  --overlay: rgb(12 6 5 / 73%);
+}
+:root[data-theme="cocoa"] :is(input, textarea, select).invalid { border-color: var(--danger); }
+:root[data-theme="cocoa"] .btn.white { --gloss: #ffdcc244; }
+:root[data-theme="cocoa"] .btn.white:not(:focus-visible, .corner, summary, .filters-toggle[aria-expanded=true]) { outline: 1px solid #bd9276; outline-offset: -1px; }
+/* Only shade the backing color. Photos and the pixel art keep their own colors. */
+:root[data-theme="cocoa"] :is(.card-art, .recipe-hero .art, .add-preview-art, .review-photo, .my-recipe-art, .mod-art, .mini-art) {
+  background-image: linear-gradient(#30180f33, #30180f33);
+}
+:root[data-theme="cocoa"] :is(.chip, .upload, .icon-btn, .appliance, .effort-pick button, .theme-swatch) {
+  border-color: #a67c62;
+}
+:root[data-theme="cocoa"] .swatch-chip.on {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+:root[data-theme="cocoa"] .theme-swatch.on,
+:root[data-theme="cocoa"] .chip.on,
+:root[data-theme="cocoa"] .icon-btn.on,
+:root[data-theme="cocoa"] .appliance.on { border-color: var(--action); }
+:root[data-theme="cocoa"] .accent-options button[aria-pressed=true] { outline-color: var(--action); }
+:root[data-theme="cocoa"] .level-bar i { background: var(--action); }
+[data-theme="cocoa"].theme-option .theme-strip i:nth-child(5) { background: var(--text); }
+
+:root[data-theme="cocoa"] .speech-up { background: #ffefd8; color: #351914; }
+:root[data-theme="cocoa"] .room-window {
+  --paper: #c58c70;
+  background: linear-gradient(#302955, #745588);
+}
+.room-window .night-moon { display: none; }
+:root[data-theme="cocoa"] .room-window .night-moon { display: block; position: absolute; top: 6px; right: 11px; }
+:root[data-theme="cocoa"] .room-window .sun { display: none; }
+:root[data-theme="cocoa"] .room-window .cloud {
+  width: 3px;
+  height: 3px;
+  background: #fff3da;
+  transform: translate(3px, -15px);
+  box-shadow: 16px -12px #ffe6c4, 7px 28px #fff3da, 22px 39px #ffe6c4;
+}
+:root[data-theme="cocoa"] .room-window .cloud:last-child { display: none; }
+
+/* Medal enamel keeps its original bright colors in the dark palette. */
+@media (hover: hover) {
+  :root[data-theme="cocoa"] button.badge:hover { color: #3b2a2a; --ink-soft: #634947; }
+}
+:root[data-theme="cocoa"] .badge-state { color: var(--ink-soft); }
+:root[data-theme="cocoa"] .badge.earned {
+  color: #3b2a2a;
+  --ink-soft: #634947;
+}
+:root[data-theme="cocoa"] .badge-progress { background: #fff3dc; }
+:root[data-theme="cocoa"] .badge-progress em { color: #28161d; }
+
+.theme-trigger {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 0 10px;
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  text-align: left;
+  cursor: pointer;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 -3px var(--shadow);
+}
+.theme-trigger .muted { font-size: .9rem; }
+.theme-trigger:hover { background: var(--butter); }
+.theme-trigger:hover .muted { color: inherit; }
+.theme-trigger:active { box-shadow: inset 0 3px var(--shadow); }
+.theme-trigger > span:last-child { font-size: 1.5rem; line-height: 1; }
+@media (max-width: 440px) {
+  .theme-trigger { grid-template-columns: auto 1fr auto; line-height: 1.25; }
+  .theme-trigger .sprite, .theme-trigger > span:last-child { grid-row: 1 / 3; }
+  .theme-trigger > span:last-child { grid-column: 3; }
+  .theme-trigger .muted { grid-column: 2; }
+}
+.modal:has(.theme-picker) { max-width: 610px; }
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 16px;
+  padding-block: 8px 4px;
+  --frame: var(--text);
+}
+.theme-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  padding: 14px 10px 12px;
+  font-size: .98rem;
+  line-height: 1.25;
+  cursor: pointer;
+  color: var(--text);
+  background: var(--bg) var(--page-pattern) 0 0 / var(--pattern-size);
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px var(--shadow), var(--frame-trim);
+}
+.theme-option b { margin-block: auto; text-wrap: balance; }
+.theme-option[aria-pressed=true] { box-shadow: 0 0 0 2px var(--frame), inset 0 -5px var(--tomato); }
+.theme-option:focus-visible { outline-color: var(--frame); }
+.theme-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+}
+.theme-strip { display: flex; width: 100%; max-width: 118px; border: 2px solid var(--ink); }
+.theme-strip i { flex: 1; height: 14px; }
+.theme-strip i:nth-child(1) { background: var(--paper); }
+.theme-strip i:nth-child(2) { background: var(--mint); }
+.theme-strip i:nth-child(3) { background: var(--action); }
+.theme-strip i:nth-child(4) { background: var(--tomato); }
+.theme-strip i:nth-child(5) { background: var(--ink); }
+.theme-actions { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-top: 18px; font-size: .9rem; }
+@media (hover: hover) {
+  .theme-option:hover > .sprite { transform: translateY(-3px); }
+}
+@media (max-width: 580px) {
+  .modal:has(.theme-picker) { padding: 16px; }
+  .theme-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .theme-option { padding: 10px 6px 12px; font-size: .94rem; gap: 6px; }
+  .theme-option > .sprite { width: 36px; height: 36px; }
+  .theme-check { top: 4px; right: 4px; }
+  .theme-check .sprite { width: 18px; height: 18px; }
+}
+@media (max-width: 365px) {
+  .theme-option { font-size: .82rem; padding-inline: 3px; }
+}

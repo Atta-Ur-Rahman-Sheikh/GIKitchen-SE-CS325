@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
 import ProfileHeader from '../components/ProfileHeader.jsx';
+import ThemePicker, { ThemeButton } from '../components/ThemePicker.jsx';
 import { ConfirmDialog, LoginPrompt, Modal, RecipeArt, RecipeCard } from '../components/ui.jsx';
 import { useStore } from '../state/store.jsx';
 import { APPLIANCE, HOSTELS, badgeProgress } from '../data/meta.js';
@@ -25,6 +26,7 @@ const SECTIONS = [
 
 function EditProfile({ me, onClose }) {
   const { updateProfile, notify } = useStore();
+  const [choosingTheme, setChoosingTheme] = useState(false);
   const [f, setF] = useState({ name: me.name, hostel: HOSTELS.includes(me.hostel) ? me.hostel : '', bio: me.bio || '', sprite: me.sprite, colour: me.colour });
   const [err, setErr] = useState({ msg: '', fields: {} });
   const [busy, setBusy] = useState(false);
@@ -54,11 +56,14 @@ function EditProfile({ me, onClose }) {
     }
   };
 
+  if (choosingTheme) return <ThemePicker onClose={() => setChoosingTheme(false)} />;
+
   return (
     <Modal label="Edit profile" onClose={onClose} busy={busy}>
       <h2>Edit profile</h2>
       <form onSubmit={save} noValidate className="profile-editor">
         <fieldset disabled={busy}>
+          <ThemeButton onClick={() => setChoosingTheme(true)} />
           <div className="me-cover avatar-preview" style={{ '--accent': f.colour }}>
             <span className="avatar" style={{ background: f.colour }}><Sprite name={f.sprite} size={48} /></span>
             <button type="button" className="btn sm white" onClick={() => {
@@ -257,7 +262,7 @@ export default function Profile({ inbox }) {
             <div className="stack">
               {submitted.map((r) => (
                 <div key={r.id} className="pixel panel row my-recipe">
-                  <div className="my-recipe-art" style={{ background: r.colour }}><RecipeArt recipe={r} size={50} /></div>
+                  <div className="my-recipe-art" style={{ backgroundColor: r.colour }}><RecipeArt recipe={r} size={50} /></div>
                   <div className="my-recipe-info">
                     <b className="px" style={{ fontSize: '1.15rem' }}>{r.title}</b>
                     <div className="small muted">Sent {daysAgo(r.created)}{r.edited ? ' · edited' : ''} · {r.ingredients.length} ingredients · {r.steps.length} steps</div>

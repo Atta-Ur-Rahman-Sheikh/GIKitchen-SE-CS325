@@ -568,7 +568,7 @@ export default function AddRecipe() {
         <aside className="stack add-aside" hidden={mobile && section !== 'card'}>
           <section className="pixel panel">
             <h2>{mobile ? 'Recipe card' : 'Card'}</h2>
-            <div className="add-preview-art" style={{ background: f.colour }}>
+            <div className="add-preview-art" style={{ backgroundColor: f.colour }}>
               {f.cover
                 ? <button type="button" className="cover-view" onClick={() => setViewer({ images: [{ src: f.cover, title: f.title || 'Cover photo' }], index: 0 })} aria-label="View cover photo"><img src={f.cover} alt="" className="cover-img" /></button>
                 : <Sprite name={f.sprite} size={84} />}

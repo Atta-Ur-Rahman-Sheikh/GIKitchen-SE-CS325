@@ -418,7 +418,7 @@ function Recipes() {
               <tr key={r.id}>
                 <td>
                   <span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
-                    <span className="mini-art" style={{ background: r.colour }}><RecipeArt recipe={r} size={26} /></span>
+                    <span className="mini-art" style={{ backgroundColor: r.colour }}><RecipeArt recipe={r} size={26} /></span>
                     <span><Link to={`/recipe/${r.id}`}><b>{r.title}</b></Link><br /><span className="small muted"><UserLink userId={r.author} /> · {daysAgo(r.created)}{r.edited ? ' · edited' : ''}</span></span>
                   </span>
                 </td>
@@ -445,7 +445,7 @@ function Recipes() {
           </label>
           <div className="dialog-actions">
             <button className="btn white" disabled={!!busy} onClick={() => setTakeDown(null)}>Cancel</button>
-            <button className="btn red" disabled={!reason.trim() || !!busy}
+            <button className="btn critical" disabled={!reason.trim() || !!busy}
               onClick={async () => { if (await run(takeDown.id, () => moderate(takeDown, 'rejected', reason.trim()), 'Taken down and sent to the author')) setTakeDown(null); }}>
               {busy ? 'Working…' : 'Take down'}
             </button>

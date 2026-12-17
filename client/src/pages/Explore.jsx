@@ -125,7 +125,7 @@ function FilterOptions({ value, change, mobile = false }) {
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} type="button" role="radio" aria-checked={maxEffort === n} aria-label={n === 5 ? 'Any effort' : EFFORT[n]} title={EFFORT[n]}
               className={n <= maxEffort ? 'lit' : ''} onClick={() => change({ effort: n })}>
-              <Sprite name="flame" size={22} />
+              <Sprite name="flame" size={22} outline={n > maxEffort} />
             </button>
           ))}
         </div>

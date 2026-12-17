@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 import { getSprite } from './sprites.js';
 
 // Renders a sprite grid as crisp SVG rectangles (horizontal runs merged).
-function Sprite({ name, size = 32, title, className = '', style }) {
+function Sprite({ name, size = 32, title, className = '', style, outline = false, tints }) {
   const rects = useMemo(() => {
     const { grid, colours } = getSprite(name);
     const out = [];
@@ -10,15 +10,16 @@ function Sprite({ name, size = 32, title, className = '', style }) {
       let x = 0;
       while (x < row.length) {
         const ch = row[x];
-        if (ch === '.' || !colours[ch]) { x++; continue; }
+        // Keep just the ink pixels for empty hearts, stars and effort indicators.
+        if ((outline && ch !== 'k') || ch === '.' || !colours[ch]) { x++; continue; }
         let end = x + 1;
         while (end < row.length && row[end] === ch) end++;
-        out.push(<rect key={`${x}-${y}`} x={x} y={y} width={end - x} height={1} fill={colours[ch]} />);
+        out.push(<rect key={`${x}-${y}`} x={x} y={y} width={end - x} height={1} fill={outline ? 'currentColor' : (tints?.[ch] ?? colours[ch])} />);
         x = end;
       }
     });
     return out;
-  }, [name]);
+  }, [name, outline, tints]);
 
   return (
     <svg

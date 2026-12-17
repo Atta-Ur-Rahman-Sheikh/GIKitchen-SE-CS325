@@ -28,7 +28,7 @@ export function QueueItem({ r }) {
   return (
     <article className="pixel panel">
       <div className="row" style={{ gap: 14, alignItems: 'flex-start' }}>
-        <div className="mod-art" style={{ background: r.colour }}><RecipeArt recipe={r} size={64} /></div>
+        <div className="mod-art" style={{ backgroundColor: r.colour }}><RecipeArt recipe={r} size={64} /></div>
         <div style={{ flex: 1, minWidth: 220 }}>
           <h3 style={{ marginBottom: 2 }}><Link to={`/recipe/${r.id}`}>{r.title}</Link></h3>
           <p className="small muted" style={{ margin: 0 }}>by <UserLink userId={r.author} /> · {daysAgo(r.created)} · {r.prep + r.cook} min · serves {r.servings}</p>
@@ -54,7 +54,7 @@ export function QueueItem({ r }) {
       {error && <span className="field-error" role="alert">{error}</span>}
       <div className="row" style={{ marginTop: 10 }}>
         <button className="btn green" disabled={!!busy} onClick={() => act('approved')}>{busy === 'approved' ? 'Publishing…' : 'Approve'}</button>
-        <button className="btn red" disabled={!!busy} onClick={() => act('rejected')}>{busy === 'rejected' ? 'Sending…' : 'Send back'}</button>
+        <button className="btn critical" disabled={!!busy} onClick={() => act('rejected')}>{busy === 'rejected' ? 'Sending…' : 'Send back'}</button>
       </div>
     </article>
   );

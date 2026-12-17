@@ -332,7 +332,7 @@ function RecipeView() {
         </div>
       )}
       <section className="recipe-hero pixel">
-        <div className={`art ${recipe.cover ? 'has-photo' : ''}`} style={{ background: recipe.colour }}>
+        <div className={`art ${recipe.cover ? 'has-photo' : ''}`} style={{ backgroundColor: recipe.colour }}>
           <RecipeArt recipe={recipe} size={154} className={recipe.cover ? '' : 'float'} loading="eager" />
           {recipe.cover && (
             <button type="button" aria-label="View recipe photo" className="view-cover"
@@ -379,7 +379,7 @@ function RecipeView() {
           )}
           <div className="recipe-actions">
             <button className={`btn ${fav ? 'red' : 'white'}`} onClick={() => toggleFav(recipe.id)} disabled={recipe.status !== 'approved'} aria-pressed={fav}>
-              <Sprite name="heart" size={20} /> {fav ? 'Saved' : 'Save'}
+              <Sprite name="heart" size={20} outline={!fav} /> {fav ? 'Saved' : 'Save'}
             </button>
             <button className="btn" onClick={() => setSharing(true)}>Share</button>
             {canManage && (
@@ -519,12 +519,12 @@ function RecipeView() {
                       {r.text && <p style={{ margin: '4px 0 0' }}>{r.text}</p>}
                       {r.photo && (
                         isPhoto(r.photo) ? (
-                          <button type="button" className="review-photo photo" style={{ background: recipe.colour }} aria-label="View review photo"
+                          <button type="button" className="review-photo photo" style={{ backgroundColor: recipe.colour }} aria-label="View review photo"
                             onClick={() => setViewer({ images: [{ src: r.photo, title: userOf(r.user).name, caption: r.text }], index: 0 })}>
                             <img src={r.photo} alt="" loading="lazy" decoding="async" /><span className="zoom-hint" aria-hidden="true">⤢</span>
                           </button>
                         ) : (
-                          <div className="review-photo" style={{ background: recipe.colour }}><Sprite name={r.photo} size={60} /></div>
+                          <div className="review-photo" style={{ backgroundColor: recipe.colour }}><Sprite name={r.photo} size={60} /></div>
                         )
                       )}
                       <Thread key={params.toString()} recipe={recipe} kind="reviews" post={r} />

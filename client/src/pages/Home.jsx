@@ -2,6 +2,8 @@ import { useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMobileList } from '../lib/useMobileList.js';
 import Sprite from '../pixel/Sprite.jsx';
+import { getSprite } from '../pixel/sprites.js';
+import { useTheme } from '../components/ThemePicker.jsx';
 import { Avatar, RatingPill, RecipeCard } from '../components/ui.jsx';
 import { useStore } from '../state/store.jsx';
 import { ANNOUNCEMENT, CHALLENGE } from '../data/meta.js';
@@ -9,18 +11,27 @@ import { discussionLink } from '../components/PostLike.jsx';
 import { isPhoto } from '../lib/api.js';
 import { avgRating, campusToday, daysAgo, rankMatches } from '../lib/recipeMath.js';
 
+// Retint only the kitchen illustration. Recipe and profile sprites keep their original palette.
+const cooker = { u: 'var(--cooker-band)' };
+const kettle = { x: 'var(--kettle)' };
+
 // Sprites have empty rows at the bottom; pull them down so they sit on surfaces.
-function Prop({ name, size, gap = 2, className = '' }) {
-  return <Sprite name={name} size={size} className={className} style={{ marginBottom: -(size * gap) / 16 }} />;
+function Prop({ name, size, className = '', tints }) {
+  const { grid } = getSprite(name);
+  let gap = 0;
+  while (gap < grid.length && !/[^.]/.test(grid[grid.length - 1 - gap])) gap++;
+  return <Sprite name={name} size={size} className={className} tints={tints} style={{ marginBottom: -(size * gap) / grid.length }} />;
 }
 
 function HeroScene() {
+  const theme = useTheme();
   return (
     <div className="room" aria-hidden="true">
       <div className="room-window">
         <span className="sun" />
+        <Sprite name="moon" size={30} className="night-moon" />
         <span className="cloud" style={{ left: 14, top: 40 }} />
-        <span className="cloud" style={{ left: 62, top: 22, width: 30 }} />
+        <span className="cloud" style={{ right: 10, top: 22, width: 30 }} />
       </div>
 
       <div className="room-shelf">
@@ -28,23 +39,23 @@ function HeroScene() {
           <Prop name="honey" size={44} />
           <Prop name="spice" size={44} />
           <Prop name="noodles" size={46} />
-          <Prop name="tomato" size={40} gap={3} />
+          <Prop name="tomato" size={40} />
         </div>
         <div className="shelf-board" />
       </div>
 
       <div className="desk">
         <div className="desk-items">
-          <Prop name="kettle" size={70} />
+          <Prop name="kettle" size={70} tints={kettle} />
           <div className="mascot">
             <div className="speech-up">Let's cook!</div>
             <span className="steam" style={{ left: '42%', top: 4 }} />
             <span className="steam" style={{ left: '56%', top: 0, animationDelay: '.8s' }} />
             <span className="steam" style={{ left: '49%', top: 8, animationDelay: '1.6s' }} />
-            <Prop name="ricecooker" size={112} gap={1} className="bob" />
+            <Prop name="ricecooker" size={112} className="bob" tints={cooker} />
           </div>
           <Prop name="daal" size={56} />
-          <Prop name="tea" size={46} gap={1} />
+          <Prop name={theme.sprite} size={46} />
         </div>
         <div className="desk-top" />
         <div className="desk-front"><span /><span /></div>
@@ -63,7 +74,7 @@ function PhoneHeader() {
   }
   return (
     <section className="home-start pixel">
-      <h1>What's cooking?<Sprite name="ricecooker" size={44} /></h1>
+      <h1>What's cooking?<Sprite name="ricecooker" size={44} tints={cooker} /></h1>
       <form role="search" onSubmit={search}>
         <input name="query" type="search" placeholder="Recipe or ingredient" aria-label="Search recipes or ingredients" enterKeyHint="search" />
         <button className="btn" aria-label="Search recipes"><Sprite name="search" size={24} /></button>
@@ -176,7 +187,7 @@ export default function Home() {
                 const u = userOf(rv.user);
                 return (
                   <Link key={rv.id} to={mobile ? discussionLink(recipe.id, 'reviews', rv.id) : `/recipe/${recipe.id}`} className="card pixel">
-                    <div className="card-art" style={{ background: u.colour }}>
+                    <div className="card-art" style={{ backgroundColor: u.colour }}>
                       {isPhoto(rv.photo) ? (
                         <img src={rv.photo} alt="" loading="lazy" decoding="async" className="cover-img" />
                       ) : (
