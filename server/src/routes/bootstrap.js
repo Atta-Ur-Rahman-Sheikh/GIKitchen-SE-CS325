@@ -16,28 +16,41 @@ router.get('/', ah(async (req, res) => {
     query('INSERT INTO daily_visits (day, visits) VALUES (campus_today(), 1) ON CONFLICT (day) DO UPDATE SET visits = daily_visits.visits + 1'),
     me && query('INSERT INTO user_activity (user_id, day) VALUES ($1, campus_today()) ON CONFLICT DO NOTHING', [me.id]),
   ]).catch(() => {});
-  const recipes = await loadRecipes(
-    `r.status = 'approved' OR r.author_id = $1 OR ($2 AND r.status = 'pending')`,
-    [me?.id || '', isMod],
-    { withReason: (r) => isMod || r.author_id === me?.id },
-  );
+  // Only discussion queries depend on recipe IDs. Overlap the other reads on the bounded pool.
+  const [recipes, users, catalog] = await Promise.all([
+    loadRecipes(
+      `r.status = 'approved' OR r.author_id = $1 OR ($2 AND r.status = 'pending')`,
+      [me?.id || '', isMod],
+      { withReason: (r) => isMod || r.author_id === me?.id },
+    ),
+    query(`SELECT ${PUBLIC_USER} FROM users`),
+    loadCatalog(),
+  ]);
   const ids = recipes.map((r) => r.id);
 
-  const [users, reviews, questions, answers, catalog] = await Promise.all([
-    query(`SELECT ${PUBLIC_USER} FROM users`),
-    query('SELECT * FROM reviews WHERE recipe_id = ANY($1) ORDER BY created_at DESC, id DESC', [ids]),
-    query('SELECT * FROM questions WHERE recipe_id = ANY($1) ORDER BY created_at DESC, id DESC', [ids]),
+  const discussion = (kind) => query(
+    `SELECT p.*, count(l.user_id)::int AS likes, coalesce(bool_or(l.user_id = $2), false) AS liked
+     FROM ${kind}s p LEFT JOIN ${kind}_likes l ON l.post_id = p.id AND l.active
+     WHERE p.recipe_id = ANY($1) GROUP BY p.id ORDER BY p.created_at DESC, p.id DESC`,
+    [ids, me?.id || null]);
+  const [reviews, questions, answers, replies] = await Promise.all([
+    discussion('review'),
+    discussion('question'),
     query('SELECT a.* FROM answers a JOIN questions q ON q.id = a.question_id WHERE q.recipe_id = ANY($1) ORDER BY a.id', [ids]),
-    loadCatalog(),
+    query(`SELECT a.review_id, a.id, a.user_id AS "user", a.text, a.created_at AS date
+           FROM review_replies a JOIN reviews v ON v.id = a.review_id
+           WHERE v.recipe_id = ANY($1) ORDER BY a.id`, [ids]),
   ]);
 
   const answersBy = answers.rows.reduce((m, a) => ((m[a.question_id] ||= []).push({ id: a.id, user: a.user_id, text: a.text, date: a.created_at }), m), {});
+  const repliesBy = {};
+  for (const { review_id, ...reply } of replies.rows) (repliesBy[review_id] ||= []).push(reply);
   const out = {
     me: me || null,
     users: Object.fromEntries(users.rows.map((u) => [u.id, u])),
     recipes,
-    reviews: reviews.rows.map(reviewOut),
-    questions: questions.rows.map((q) => ({ id: q.id, recipe: q.recipe_id, user: q.user_id, text: q.text, date: q.created_at, answers: answersBy[q.id] || [] })),
+    reviews: reviews.rows.map((r) => ({ ...reviewOut(r), replies: repliesBy[r.id] || [] })),
+    questions: questions.rows.map((q) => ({ id: q.id, recipe: q.recipe_id, user: q.user_id, text: q.text, date: q.created_at, likes: q.likes, liked: q.liked, answers: answersBy[q.id] || [] })),
     catalog,
   };
 

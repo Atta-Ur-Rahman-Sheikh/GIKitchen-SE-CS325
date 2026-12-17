@@ -1,41 +1,84 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
+import BadgeArt from '../pixel/BadgeMedal.jsx';
+import { Modal } from './ui.jsx';
 import { api } from '../lib/api.js';
-import { CHALLENGE, badgeProgress, chefLevel, chefPoints, POINTS_PER_LEVEL } from '../data/meta.js';
+import { CHALLENGE, RARITIES, BADGE_STATS, badgeProgress, chefLevel, chefPoints, POINTS_PER_LEVEL } from '../data/meta.js';
 
 /** Loads someone's public profile numbers. */
 export function useProfile(handle, version = '') {
-  const [state, setState] = useState({ data: null, error: '' });
-  const load = useCallback(async () => {
+  const [state, setState] = useState(null);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
     if (!handle) return;
-    try { setState({ data: await api(`/users/${encodeURIComponent(handle)}`, { auth: false }), error: '' }); } catch (err) { setState({ data: null, error: err.message }); }
-  }, [handle, version]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { load(); }, [load]);
-  return { ...state, reload: load };
+    let active = true;
+    api(`/users/${encodeURIComponent(handle)}`, { auth: false })
+      .then((data) => { if (active) setState({ handle, data }); })
+      .catch((err) => { if (active) setState({ handle, error: err.message, status: err.status }); });
+    return () => { active = false; };
+  }, [handle, version, attempt]);
+  const reload = () => { setState(null); retry((n) => n + 1); };
+  return { ...(state?.handle === handle ? state : null), reload };
 }
 
-/** Every badge, earned ones first, with progress towards the rest. */
-export function BadgeGrid({ stats, compact = false }) {
-  const list = badgeProgress(stats).sort((a, b) => b.earned - a.earned);
-  const earned = list.filter((b) => b.earned).length;
-  return (
-    <>
-      <p className="small muted" style={{ marginTop: -6 }}>{earned} of {list.length} earned</p>
-      <div className={`badge-grid ${compact ? 'compact' : ''}`}>
-        {list.map((b) => (
-          <div key={b.id} className={`badge ${b.earned ? 'earned' : 'locked'}`} title={b.desc}>
-            <Sprite name={b.sprite} size={34} />
-            <b className="small">{b.name}</b>
-            <span className="badge-desc">{b.desc}</span>
-            {!b.earned && b.goal > 1 && (
-              <span className="badge-progress" aria-label={`${b.n} of ${b.goal}`}><i style={{ width: `${(b.n / b.goal) * 100}%` }} /><em>{b.n}/{b.goal}</em></span>
-            )}
-          </div>
-        ))}
-      </div>
-    </>
-  );
+function BadgeStatus({ badge: b }) {
+  if (b.earned) return null;
+  if (b.stat === 'manual') return <span className="badge-state">Admin award</span>;
+  return <span className="badge-progress"><i style={{ width: (b.n / b.goal) * 100 + '%' }} /><em>{b.n} / {b.goal}</em></span>;
+}
+
+export function BadgeCard({ badge: b, onOpen }) {
+  const Frame = onOpen ? 'button' : 'article';
+  return <Frame data-tier={b.rarity} className={`badge pixel ${b.earned ? 'earned' : 'locked'}`}
+    {...(onOpen && { type: 'button', 'aria-haspopup': 'dialog', onClick: () => onOpen(b.id) })}>
+    <span className="rarity">{b.rarity}</span>
+    <BadgeArt badge={b} />
+    <b>{b.name}</b>
+    <span className="badge-desc">{b.desc}</span>
+    <BadgeStatus badge={b} />
+  </Frame>;
+}
+
+function BadgeDetails({ badge: b, close }) {
+  return <Modal label={b.name} onClose={close}>
+    <div className="badge-detail" data-tier={b.rarity}>
+      <span className="rarity">{b.rarity}</span>
+      <BadgeArt badge={b} />
+      <h2>{b.name}</h2>
+      <p>{b.desc}</p>
+      {!b.earned && b.stat !== 'manual' && <small>{BADGE_STATS[b.stat]}</small>}
+      <BadgeStatus badge={b} />
+    </div>
+  </Modal>;
+}
+
+export function BadgeGrid({ stats, earnedOnly = false }) {
+  const [opened, setOpened] = useState(null);
+  const [filter, setFilter] = useState('All');
+  const list = badgeProgress(stats).sort((a, b) => b.earned - a.earned ||
+    RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity));
+  const earned = list.filter((b) => b.earned);
+  const items = earnedOnly ? earned : list;
+  const visible = items.filter((b) => filter === 'All' || b.rarity === filter ||
+    (filter === 'Earned' && b.earned) || (filter === 'Locked' && !b.earned));
+  const selected = visible.find((b) => b.id === opened);
+  if (!list.length) return <p className="muted">No badges available yet.</p>;
+  return <>
+    <div className="row between badge-filter">
+      <span>{earned.length} of {list.length} earned</span>
+      <select aria-label="Filter badges" value={filter} onChange={(e) => setFilter(e.target.value)}>
+        <option value="All">All badges</option>
+        {!earnedOnly && <><option>Earned</option><option>Locked</option></>}
+        {RARITIES.map((r) => <option key={r}>{r}</option>)}
+      </select>
+    </div>
+    <div className="badge-grid">
+      {visible.map((b) => <BadgeCard key={b.id} badge={b} onOpen={setOpened} />)}
+    </div>
+    {selected && <BadgeDetails badge={selected} close={() => setOpened(null)} />}
+    {!visible.length && <p role="status" className="muted">No matching badges.</p>}
+  </>;
 }
 
 /** Chef level with how far it is to the next one. */
@@ -54,15 +97,20 @@ export function LevelBar({ stats, showNext = true }) {
 /** The numbers people care about, as tiles. */
 export function StatRow({ stats: s }) {
   const tiles = [
-    ['pot', s.published, 'recipes shared'], ['chefhat', s.cooked, 'cooked'], ['star', s.reviews, 'reviews'],
-    ['hand', s.answers, 'answers'], ['heart', s.cooksReceived, 'times others cooked their recipes'],
+    ['book', s.published, 'recipes shared'], ['plate', s.cooked, 'cooked'], ['star', s.reviews, 'reviews'],
+    ['reply', s.answers, 'answers'], ['heart', s.cooksReceived, 'times others cooked their recipes'],
   ];
   return (
-    <div className="stat-row">
-      {tiles.map(([sp, n, l]) => (
-        <div key={l} className="pixel panel stat-tile"><Sprite name={sp} size={26} /><b>{n || 0}</b><span className="small muted">{l}</span></div>
-      ))}
-    </div>
+    <details className="profile-stats">
+      <summary className="btn sm white">
+        <Sprite name="chart" size={20} /> Profile stats
+      </summary>
+      <div className="stat-row">
+        {tiles.map(([sp, n, l]) => (
+          <div key={l} className="pixel panel stat-tile"><Sprite name={sp} size={26} /><b>{n || 0}</b><span className="small muted">{l}</span></div>
+        ))}
+      </div>
+    </details>
   );
 }
 
@@ -77,18 +125,18 @@ const NEXT_STEP = {
 
 /** The badge someone is closest to, with a button that helps them get it. */
 export function NextBadge({ stats }) {
-  const next = badgeProgress(stats).filter((b) => !b.earned)
+  const next = badgeProgress(stats).filter((b) => !b.earned && b.stat !== 'manual')
     .sort((a, b) => b.n / b.goal - a.n / a.goal || a.goal - b.goal)[0];
-  if (!next) return <section className="pixel panel next-badge"><h2>Every badge earned</h2><p className="small muted">You've done it all. Legend.</p></section>;
+  if (!next) return null;
   const [path, label] = NEXT_STEP[next.stat] || ['/explore', 'Explore recipes'];
   const to = path || `/explore?tag=${CHALLENGE.tag}`;
   return (
-    <section className="pixel panel next-badge">
+    <section className="pixel panel next-badge" data-tier={next.rarity}>
       <h2>Next badge</h2>
       <div className="row" style={{ gap: 12, flexWrap: 'nowrap' }}>
-        <span className="next-badge-art"><Sprite name={next.sprite} size={40} /></span>
+        <BadgeArt badge={next} />
         <div className="grow">
-          <b className="px">{next.name}</b>
+          <b className="px">{next.name}</b> <span data-tier={next.rarity} className="rarity">{next.rarity}</span>
           <div className="small muted">{next.desc}</div>
           <span className="badge-progress" aria-label={`${next.n} of ${next.goal}`}><i style={{ width: `${(next.n / next.goal) * 100}%` }} /><em>{next.n}/{next.goal}</em></span>
         </div>

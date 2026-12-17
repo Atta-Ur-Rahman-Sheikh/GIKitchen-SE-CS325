@@ -1,8 +1,11 @@
-import { Link } from 'react-router-dom';
+import { useRef } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useMobileList } from '../lib/useMobileList.js';
 import Sprite from '../pixel/Sprite.jsx';
 import { Avatar, RatingPill, RecipeCard } from '../components/ui.jsx';
 import { useStore } from '../state/store.jsx';
 import { ANNOUNCEMENT, CHALLENGE } from '../data/meta.js';
+import { discussionLink } from '../components/PostLike.jsx';
 import { isPhoto } from '../lib/api.js';
 import { avgRating, campusToday, daysAgo, rankMatches } from '../lib/recipeMath.js';
 
@@ -50,23 +53,89 @@ function HeroScene() {
   );
 }
 
+function PhoneHeader() {
+  const { me } = useStore();
+  const navigate = useNavigate();
+  function search(event) {
+    event.preventDefault();
+    const q = event.currentTarget.elements.query.value.trim();
+    navigate(q ? '/explore?q=' + encodeURIComponent(q) : '/explore');
+  }
+  return (
+    <section className="home-start pixel">
+      <h1>What's cooking?<Sprite name="ricecooker" size={44} /></h1>
+      <form role="search" onSubmit={search}>
+        <input name="query" type="search" placeholder="Recipe or ingredient" aria-label="Search recipes or ingredients" enterKeyHint="search" />
+        <button className="btn" aria-label="Search recipes"><Sprite name="search" size={24} /></button>
+      </form>
+      <div className="home-shortcuts">
+        <Link to="/pantry" className="btn red">What can I cook?</Link>
+        {me ? <Link to="/me?tab=favs" className="btn white"><Sprite name="heart" size={17} />Saved</Link>
+          : <Link to="/explore" className="btn white">Browse all</Link>}
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
+  const { mobile, remember } = useMobileList();
+  const [params, setParams] = useSearchParams();
+  const switcher = useRef(null);
   const { recipes, reviews, pantrySet, applianceSet, userOf } = useStore();
   const ready = rankMatches(recipes, pantrySet, applianceSet).filter((m) => m.status !== 'far').slice(0, 3);
-  const popular = [...recipes]
-    .map((r) => ({ r, score: avgRating(reviews.filter((x) => x.recipe === r.id)) * 10 + reviews.filter((x) => x.recipe === r.id).length }))
+  const recipeById = new Map(recipes.map((recipe) => [recipe.id, recipe]));
+  const reviewsByRecipe = new Map();
+  const cookedAll = [];
+  for (const review of reviews) {
+    if (!recipeById.has(review.recipe)) continue;
+    if (!reviewsByRecipe.has(review.recipe)) reviewsByRecipe.set(review.recipe, []);
+    reviewsByRecipe.get(review.recipe).push(review);
+    if (review.madeIt) cookedAll.push(review);
+  }
+  const popular = recipes
+    .map((r) => {
+      const ratings = reviewsByRecipe.get(r.id) || [];
+      return { r, score: avgRating(ratings) * 10 + ratings.length };
+    })
     .sort((a, b) => b.score - a.score).slice(0, 8).map((x) => x.r);
-  const cookedAll = reviews.filter((r) => r.madeIt && recipes.some((x) => x.id === r.recipe));
   const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
   const thisWeek = cookedAll.filter((r) => String(r.date).slice(0, 10) >= weekAgo);
   const feed = (thisWeek.length ? thisWeek : cookedAll).slice(0, 3);
 
+  const sections = [
+    ...(ready.length ? [['matches', 'For you']] : []),
+    ['popular', 'Popular'],
+    ...(feed.length ? [['recent', 'Recent']] : []),
+  ];
+  const current = sections.find(([id]) => id === params.get('feed'))?.[0] || sections[0][0];
+  const visible = (id) => !mobile || current === id;
+
+  function choose(id) {
+    if (id !== current) setParams({ feed: id }, { replace: true });
+    // Stay below the sticky header when switching a scrolled list.
+    const bar = switcher.current;
+    if (bar.getBoundingClientRect().top <= parseFloat(getComputedStyle(bar).top) + 1) {
+      bar.parentElement.scrollIntoView({ block: 'start' });
+    }
+  }
+
+  const challenge = CHALLENGE.active && (!CHALLENGE.ends || CHALLENGE.ends >= campusToday()) && (
+    <Link to={`/explore?tag=${CHALLENGE.tag}`} className="banner pixel" style={{ textDecoration: 'none' }}>
+      <Sprite name={CHALLENGE.sprite} size={56} className="float" />
+      <div className="grow">
+        <span className="small muted px">This week's challenge</span>
+        <h3 style={{ margin: 0 }}>{CHALLENGE.title}</h3>
+      </div>
+      <span className="btn green sm">Join →</span>
+    </Link>
+  );
+
   return (
-    <>
+    <div className="home-page" onClickCapture={remember}>
       {ANNOUNCEMENT.active && ANNOUNCEMENT.text && (
-        <div className="announce pixel" role="status"><Sprite name="sparkle" size={24} /> <span>{ANNOUNCEMENT.text}</span></div>
+        <div className="announce pixel" role="status"><Sprite name="bell" size={24} /> <span>{ANNOUNCEMENT.text}</span></div>
       )}
-      <section className="hero pixel">
+      {mobile ? <PhoneHeader /> : <section className="hero pixel">
         <div>
           <h1>What's cooking in your room?</h1>
           <p className="lead">Recipes for a kettle, a rice cooker, or nothing at all.</p>
@@ -76,72 +145,72 @@ export default function Home() {
           </div>
         </div>
         <HeroScene />
-      </section>
-
-      {ready.length > 0 && (
-        <section className="section">
-          <div className="section-title">
-            <h2>Cook now</h2>
-            <Link to="/pantry" className="btn sm white">Edit pantry</Link>
+      </section>}
+      {mobile && challenge}
+      <div className="home-lists mobile-recipes">
+        {mobile && sections.length > 1 && (
+          <div className="phone-switch" ref={switcher} role="group" aria-label="Home sections">
+            {sections.map(([id, label]) => <button key={id} aria-pressed={current === id}
+              onClick={() => choose(id)}>{label}</button>)}
           </div>
-          <div className="grid">{ready.map((m) => <RecipeCard key={m.recipe.id} recipe={m.recipe} match={m} />)}</div>
-        </section>
-      )}
+        )}
 
-      {CHALLENGE.active && (!CHALLENGE.ends || CHALLENGE.ends >= campusToday()) && (
-      <Link to={`/explore?tag=${CHALLENGE.tag}`} className="banner pixel" style={{ textDecoration: 'none' }}>
-        <Sprite name={CHALLENGE.sprite} size={56} className="float" />
-        <div className="grow">
-          <span className="small muted px">This week's challenge</span>
-          <h3 style={{ margin: 0 }}>{CHALLENGE.title}</h3>
-        </div>
-        <span className="btn green sm">Join →</span>
-      </Link>
-      )}
+        {visible('matches') && ready.length > 0 && (
+          <section className="section">
+            <div className="section-title">
+              <h2>Pantry picks</h2>
+              <Link to="/pantry" className="btn sm white">Edit pantry</Link>
+            </div>
+            <div className="grid">{ready.map((m) => <RecipeCard key={m.recipe.id} recipe={m.recipe} match={m} />)}</div>
+          </section>
+        )}
 
-      {feed.length > 0 && (
-      <section className="section">
-        <div className="section-title"><h2>{thisWeek.length ? 'Made this week' : 'Recently made'}</h2></div>
-        <div className="grid">
-          {feed.map((rv) => {
-            const recipe = recipes.find((r) => r.id === rv.recipe);
-            if (!recipe) return null;
-            const u = userOf(rv.user);
-            return (
-              <Link key={rv.id} to={`/recipe/${recipe.id}`} className="card pixel">
-                <div className="card-art" style={{ background: u.colour }}>
-                  {isPhoto(rv.photo) ? (
-                    <img src={rv.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  ) : (
-                    <Sprite name={rv.photo || recipe.sprite} size={84} />
-                  )}
-                </div>
-                <div className="card-body">
-                  <div className="row" style={{ gap: 8 }}>
-                    <Avatar userId={rv.user} size={28} />
-                    <b className="px">@{u.handle}</b>
-                    <span className="small muted" style={{ marginLeft: 'auto' }}>{daysAgo(rv.date)}</span>
-                  </div>
-                  {rv.text && <p className="small" style={{ margin: '4px 0 0' }}>{rv.text}</p>}
-                  <div className="card-foot">
-                    <span className="small muted">{recipe.title}</span>
-                    <RatingPill value={rv.stars} count={1} />
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-      )}
+        {!mobile && challenge}
 
-      <section className="section">
-        <div className="section-title">
-          <h2>Popular</h2>
-          <Link to="/explore" className="btn sm white">See all recipes</Link>
-        </div>
-        <div className="grid">{popular.map((r) => <RecipeCard key={r.id} recipe={r} />)}</div>
-      </section>
-    </>
+        {visible('recent') && feed.length > 0 && (
+          <section className="section">
+            <div className="section-title"><h2>{thisWeek.length ? 'Made this week' : 'Recently made'}</h2></div>
+            <div className="grid">
+              {feed.map((rv) => {
+                const recipe = recipeById.get(rv.recipe);
+                const u = userOf(rv.user);
+                return (
+                  <Link key={rv.id} to={mobile ? discussionLink(recipe.id, 'reviews', rv.id) : `/recipe/${recipe.id}`} className="card pixel">
+                    <div className="card-art" style={{ background: u.colour }}>
+                      {isPhoto(rv.photo) ? (
+                        <img src={rv.photo} alt="" loading="lazy" decoding="async" className="cover-img" />
+                      ) : (
+                        <Sprite name={rv.photo || recipe.sprite} size={84} />
+                      )}
+                    </div>
+                    <div className="card-body">
+                      <div className="row" style={{ gap: 8 }}>
+                        <Avatar userId={rv.user} size={28} />
+                        <b className="px">{u.name}</b>
+                        <span className="small muted" style={{ marginLeft: 'auto' }}>{daysAgo(rv.date)}</span>
+                      </div>
+                      {rv.text && <p className="small" style={{ margin: '4px 0 0' }}>{rv.text}</p>}
+                      <div className="card-foot">
+                        <span className="small muted">{recipe.title}</span>
+                        <RatingPill value={rv.stars} count={1} />
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {visible('popular') && <section className="section">
+          <div className="section-title">
+            <h2>{mobile ? 'Top rated' : 'Popular'}</h2>
+            <Link to="/explore" className="btn sm white">See all recipes</Link>
+          </div>
+          <div className="grid">{popular.map((r) => <RecipeCard key={r.id} recipe={r} />)}</div>
+          {!popular.length && <p className="muted">No published recipes yet.</p>}
+        </section>}
+      </div>
+    </div>
   );
 }

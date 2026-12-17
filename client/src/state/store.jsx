@@ -40,7 +40,22 @@ export function StoreProvider({ children }) {
   const [toast, setToast] = useState(null);
   const reqId = useRef(0);
   const hasData = useRef(false);
-  const timers = useRef({});
+  const pending = useRef(new Map());
+  const saving = useRef(new Map());
+  const flush = useCallback(async () => {
+    for (const task of pending.current.values()) task.run();
+    await Promise.all(saving.current.values());
+  }, []);
+
+  useEffect(() => {
+    const onHide = () => { if (document.hidden) flush(); };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onHide);
+    };
+  }, [flush]);
 
   const notify = useCallback((msg, sprite = 'sparkle', kind = 'info') => {
     const id = Date.now() + Math.random();
@@ -65,22 +80,35 @@ export function StoreProvider({ children }) {
         }
       }
       if (mine !== reqId.current) return;
+      if (next.me && (pending.current.size || saving.current.size)) {
+        await flush();
+        if (mine !== reqId.current) return;
+        next = await api('/bootstrap');
+        if (mine !== reqId.current) return;
+      }
       applyCatalog(next.catalog, LISTS);
       hasData.current = true;
       setData(next);
       setStatus('ready');
     } catch (err) {
       if (mine !== reqId.current) return;
-      if (initial || !hasData.current) { setLoadError(err.message); setStatus('error'); } else notify(err.message, 'tomato', 'error');
+      if (initial || !hasData.current) { setLoadError(err.message); setStatus('error'); } else notify(err.message, 'warning', 'error');
     }
-  }, [notify]);
+  }, [notify, flush]);
+
+  const endSession = useCallback(() => {
+    tokenStore.set(null);
+    setData(null);
+    setToast(null);
+    hasData.current = false;
+    return refresh({ initial: true });
+  }, [refresh]);
 
   // First load, and a fresh guest view whenever a session expires.
   useEffect(() => {
     setUnauthorizedHandler((msg) => {
-      tokenStore.set(null);
-      notify(msg || 'Please log in again.', 'tomato', 'error');
-      refresh();
+      endSession();
+      notify(msg || 'Please log in again.', 'warning', 'error');
     });
     refresh({ initial: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -98,18 +126,37 @@ export function StoreProvider({ children }) {
 
   /** Debounced save so quick taps turn into one request. */
   const saveLater = useCallback((key, fn, delay = 450) => {
-    clearTimeout(timers.current[key]);
-    timers.current[key] = setTimeout(async () => {
-      try { await fn(); } catch (err) { notify(`${err.message} Your change wasn't saved.`, 'tomato', 'error'); refresh(); }
-    }, delay);
+    const token = tokenStore.get();
+    clearTimeout(pending.current.get(key)?.timer);
+    const run = () => {
+      clearTimeout(pending.current.get(key)?.timer);
+      pending.current.delete(key);
+      const previous = saving.current.get(key);
+      const save = async () => {
+        if (previous) await previous;
+        if (token !== tokenStore.get()) return;
+        try {
+          await fn();
+        } catch (err) {
+          if (token !== tokenStore.get()) return;
+          notify(`${err.message} Your change wasn't saved.`, 'warning', 'error');
+          refresh();
+        }
+      };
+      const request = save().finally(() => {
+        if (saving.current.get(key) === request) saving.current.delete(key);
+      });
+      saving.current.set(key, request);
+    };
+    pending.current.set(key, { timer: setTimeout(run, delay), run });
   }, [notify, refresh]);
 
   /** Returns true if signed in; otherwise explains why and sends the user to the login page. */
-  const requireLogin = useCallback((why = 'do that') => {
+  const requireLogin = useCallback((why = 'do that', returnTo) => {
     if (me) return true;
     notify(`Log in to ${why}`, 'chefhat');
     const here = window.location.hash.replace(/^#/, '') || '/';
-    window.location.hash = `#/login?next=${encodeURIComponent(here)}`;
+    window.location.hash = `#/login?next=${encodeURIComponent(returnTo || here)}`;
     return false;
   }, [me, notify]);
 
@@ -117,13 +164,13 @@ export function StoreProvider({ children }) {
     const setPantry = (ids) => {
       if (!me) return setGuest((g) => ({ ...g, pantry: ids }));
       patchMine(() => ({ pantry: ids }));
-      saveLater('pantry', () => api('/me/pantry', { method: 'PUT', body: { items: ids } }));
+      saveLater('pantry', () => api('/me/pantry', { method: 'PUT', keepalive: true, body: { items: ids } }));
     };
     const setAppliances = (ids) => {
       const clean = ids.filter((id) => id !== 'none');
       if (!me) return setGuest((g) => ({ ...g, appliances: clean }));
       patchMine(() => ({ appliances: clean }));
-      saveLater('appliances', () => api('/me/appliances', { method: 'PUT', body: { items: clean } }));
+      saveLater('appliances', () => api('/me/appliances', { method: 'PUT', keepalive: true, body: { items: clean } }));
     };
     const currentPantry = () => (me ? mine?.pantry || [] : guest.pantry);
     const currentAppliances = () => (me ? mine?.appliances || [] : guest.appliances);
@@ -144,16 +191,23 @@ export function StoreProvider({ children }) {
           await api(`/me/favourites/${encodeURIComponent(id)}`, { method: on ? 'DELETE' : 'PUT' });
         } catch (err) {
           patchMine((m) => ({ favourites: on ? [...m.favourites, id] : m.favourites.filter((x) => x !== id) }));
-          notify(err.message, 'tomato', 'error');
+          notify(err.message, 'warning', 'error');
         }
       },
 
       setNote: (id, text) => {
         if (!me) return;
         patchMine((m) => ({ notes: { ...m.notes, [id]: text } }));
-        saveLater(`note:${id}`, () => api(`/me/notes/${encodeURIComponent(id)}`, { method: 'PUT', body: { text } }), 700);
+        saveLater(`note:${id}`, () => api(`/me/notes/${encodeURIComponent(id)}`, { method: 'PUT', keepalive: true, body: { text } }), 700);
       },
 
+      setPostLike: async (kind, id, liked) => {
+        const result = await api(`/recipes/${kind}/${id}/like`, { method: liked ? 'PUT' : 'DELETE' });
+        setData((d) => d?.me?.id === me.id ? {
+          ...d, [kind]: d[kind].map((post) => post.id === id
+            ? { ...post, likes: result.likes, liked: result.liked } : post),
+        } : d);
+      },
       addReview: async (recipeId, review) => {
         const res = await api(`/recipes/${encodeURIComponent(recipeId)}/reviews`, { method: 'POST', body: review });
         await refresh();
@@ -178,6 +232,16 @@ export function StoreProvider({ children }) {
       addQuestion: async (recipeId, text) => {
         await api(`/recipes/${encodeURIComponent(recipeId)}/questions`, { method: 'POST', body: { text } });
         await refresh();
+      },
+      addReviewReply: async (id, text) => {
+        const { reply } = await api(`/recipes/reviews/${id}/replies`, { method: 'POST', body: { text } });
+        setData((d) => d?.me?.id === me.id ? { ...d, reviews: d.reviews.map((r) =>
+          r.id === id ? { ...r, replies: [...r.replies.filter((a) => a.id !== reply.id), reply] } : r) } : d);
+      },
+      deleteReviewReply: async (reviewId, id) => {
+        await api(`/recipes/replies/${id}`, { method: 'DELETE' });
+        setData((d) => d?.me?.id === me.id ? { ...d, reviews: d.reviews.map((r) =>
+          r.id === reviewId ? { ...r, replies: r.replies.filter((a) => a.id !== id) } : r) } : d);
       },
       addAnswer: async (questionId, text) => {
         await api(`/recipes/questions/${questionId}/answers`, { method: 'POST', body: { text } });
@@ -213,7 +277,7 @@ export function StoreProvider({ children }) {
       login: async (email, password) => {
         const { token, user } = await api('/auth/login', { method: 'POST', body: { email, password }, auth: false });
         tokenStore.set(token);
-        await refresh();
+        await refresh({ initial: true });
         return user;
       },
       signup: async (form) => {
@@ -221,22 +285,20 @@ export function StoreProvider({ children }) {
           method: 'POST', auth: false, body: { ...form, pantry: guest.pantry, appliances: guest.appliances },
         });
         tokenStore.set(token);
-        await refresh();
+        await refresh({ initial: true });
         return user;
       },
       logout: async () => {
-        Object.values(timers.current).forEach(clearTimeout);
-        tokenStore.set(null);
-        await refresh();
+        await flush();
+        await endSession();
       },
       changePassword: async (current, next) => {
         await api('/auth/password', { method: 'PATCH', body: { current, next } });
       },
       deleteAccount: async (password) => {
+        await flush();
         await api('/auth/me', { method: 'DELETE', body: { password } });
-        Object.values(timers.current).forEach(clearTimeout);
-        tokenStore.set(null);
-        await refresh();
+        await endSession();
       },
       updateProfile: async (patch) => {
         const { user } = await api('/auth/me', { method: 'PATCH', body: patch });
@@ -244,7 +306,7 @@ export function StoreProvider({ children }) {
         return user;
       },
     };
-  }, [me, mine, guest, patchMine, saveLater, refresh, requireLogin, notify]);
+  }, [me, mine, guest, patchMine, saveLater, flush, endSession, refresh, requireLogin, notify]);
 
   const derived = useMemo(() => {
     const all = data?.recipes || [];

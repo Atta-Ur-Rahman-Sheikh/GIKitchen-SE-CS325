@@ -1,23 +1,26 @@
-import { Link, useParams } from 'react-router-dom';
+import BadgeArt from '../pixel/BadgeMedal.jsx';
+import PostLike, { discussionLink } from '../components/PostLike.jsx';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
-import { Avatar, BackButton, RecipeCard, Stars } from '../components/ui.jsx';
-import { BadgeGrid, LevelBar, StatRow, useProfile } from '../components/Badges.jsx';
+import { BackButton, RecipeCard, Stars } from '../components/ui.jsx';
+import { BadgeGrid, useProfile } from '../components/Badges.jsx';
 import { useStore } from '../state/store.jsx';
 import { daysAgo } from '../lib/recipeMath.js';
-
-const ROLE = { admin: ['Admin', 'butter'], moderator: ['Moderator', 'mint'] };
+import ProfileHeader from '../components/ProfileHeader.jsx';
+import { badgeProgress } from '../data/meta.js';
 
 /** Anyone's public profile: what they cook, share and help with. */
 export default function UserPage() {
   const { handle } = useParams();
   const { me, recipes, reviews } = useStore();
-  const { data, error, reload } = useProfile(handle);
+  const [params, setParams] = useSearchParams();
+  const { data, error, status, reload } = useProfile(handle);
 
   if (error) {
     return (
       <div className="empty pixel">
         <Sprite name="chefhat" size={72} />
-        <h2>Cook not found</h2>
+        <h2>{status === 404 ? 'Cook not found' : 'Couldn’t load profile'}</h2>
         <p className="muted">{error}</p>
         <div className="row" style={{ justifyContent: 'center' }}>
           <BackButton />
@@ -31,70 +34,95 @@ export default function UserPage() {
   const { user: u, stats: s } = data;
   const mine = me?.id === u.id;
   const theirRecipes = recipes.filter((r) => r.author === u.id);
-  const theirReviews = reviews.filter((r) => r.user === u.id).slice(0, 6);
-  const role = ROLE[u.role];
+  const published = new Map(recipes.map((r) => [r.id, r]));
+  const theirReviews = reviews.filter((r) => r.user === u.id && published.has(r.recipe));
+  const badges = badgeProgress(s).filter((b) => b.earned);
+  const sections = [
+    ['recipes', 'Recipes', 'book', theirRecipes.length],
+    ['badges', 'Badges', 'medal', badges.length],
+    ['reviews', 'Reviews', 'star', theirReviews.length],
+  ];
+  const tab = sections.find(([id]) => id === params.get('tab'))?.[0] || 'recipes';
+  const select = (id) => setParams({ tab: id }, { replace: true });
 
   return (
     <>
-      <div className="back-row">
-        <BackButton />
-      </div>
-      <section className="pixel panel row profile-head">
-        <Avatar userId={u.id} size={96} />
-        <div style={{ flex: 1, minWidth: 220 }}>
-          <h1 style={{ marginBottom: 2 }}>{u.name}</h1>
-          <p className="muted" style={{ margin: 0 }}>@{u.handle}{u.hostel ? ` · ${u.hostel}` : ''} · joined {daysAgo(u.joined)}</p>
-          {u.bio && <p style={{ margin: '6px 0 0' }}>{u.bio}</p>}
-          {role && <span className={`tag ${role[1]}`} style={{ display: 'inline-block', marginTop: 8 }}>{role[0]}</span>}
-          <LevelBar stats={s} showNext={mine} />
-        </div>
-        {mine && (
-          <div className="row profile-actions">
-            <span className="small muted">This is how others see you.</span>
-            <Link to="/me" className="btn sm">Go to my kitchen</Link>
-          </div>
+      <ProfileHeader
+        key={u.id}
+        user={u}
+        stats={s}
+        joined={u.joined}
+        showNext={mine}
+        cover={<>
+          <BackButton to="/explore" />
+          {mine && <Link to="/me" className="btn sm">My kitchen</Link>}
+        </>}
+        actions={badges.length > 0 && (
+          <button className="btn sm white badge-showcase" onClick={() => select('badges')}>
+            {badges.slice(0, 3).map((b) => <BadgeArt key={b.id} badge={b} />)}
+            {badges.length} {badges.length === 1 ? 'badge' : 'badges'}
+          </button>
         )}
-      </section>
-
-      <StatRow stats={s} />
-
-      <div className="two-col" style={{ marginTop: 22 }}>
-        <div className="stack">
-          <section>
-            <div className="section-title"><h2>Recipes by @{u.handle}</h2></div>
-            {theirRecipes.length ? <div className="grid">{theirRecipes.map((r) => <RecipeCard key={r.id} recipe={r} />)}</div>
-              : <div className="empty pixel"><Sprite name="sparkle" size={56} /><p className="muted">No published recipes yet.</p>{mine && <Link to="/add" className="btn">Share your first</Link>}</div>}
-          </section>
-          {theirReviews.length > 0 && (
-            <section className="pixel panel">
-              <h2>Recent reviews</h2>
-              {theirReviews.map((rv) => {
-                const r = recipes.find((x) => x.id === rv.recipe);
-                if (!r) return null;
-                return (
-                  <div key={rv.id} className="review">
-                    <Sprite name={r.sprite} size={32} />
-                    <div>
-                      <div className="row" style={{ gap: 8 }}>
-                        <Link to={`/recipe/${r.id}`} className="px"><b>{r.title}</b></Link>
-                        <Stars value={rv.stars} size={14} />
-                        {rv.madeIt && <span className="tag butter">made it</span>}
-                        <span className="small muted">{daysAgo(rv.date)}</span>
-                      </div>
-                      {rv.text && <p style={{ margin: '4px 0 0' }}>{rv.text}</p>}
-                    </div>
-                  </div>
-                );
-              })}
-            </section>
-          )}
-        </div>
-        <aside className="stack">
+      />
+      <nav className="me-sections public-sections" aria-label="Public profile">
+        {sections.map(([id, label, icon, count]) => (
+          <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => select(id)}>
+            <Sprite name={icon} size={24} /><span>{label}</span><small>{count}</small>
+          </button>
+        ))}
+      </nav>
+      <div className="me-content mobile-recipes">
+        {tab === 'recipes' && (theirRecipes.length ? (
+          <div className="grid">{theirRecipes.map((r) => <RecipeCard key={r.id} recipe={r} />)}</div>
+        ) : (
+          <div className="empty pixel">
+            <Sprite name="book" size={56} />
+            <p className="muted">No published recipes yet.</p>
+            {mine && <Link to="/add" className="btn">Share your first</Link>}
+          </div>
+        ))}
+        {tab === 'badges' && (badges.length ? (
           <section className="pixel panel">
             <h2>Badges</h2>
-            <BadgeGrid stats={s} compact />
+            <BadgeGrid stats={s} earnedOnly />
           </section>
-        </aside>
+        ) : (
+          <div className="empty pixel">
+            <Sprite name="medal" size={56} />
+            <p className="muted">No badges earned yet.</p>
+            {mine && <Link className="btn" to="/me?tab=badges">See how to earn badges</Link>}
+          </div>
+        ))}
+        {tab === 'reviews' && (theirReviews.length ? (
+          <section className="pixel panel">
+            <h2>Reviews</h2>
+            {theirReviews.map((rv) => {
+              const r = published.get(rv.recipe);
+              return (
+                <div key={rv.id} className="review">
+                  <Sprite name={r.sprite} size={32} />
+                  <div>
+                    <div className="row" style={{ gap: 8 }}>
+                      <Link to={`/recipe/${r.id}`} className="px"><b>{r.title}</b></Link>
+                      <Stars value={rv.stars} size={14} />
+                      {rv.madeIt && <span className="tag butter">made it</span>}
+                      <span className="small muted">{daysAgo(rv.date)}</span>
+                    </div>
+                    {rv.text && <p style={{ margin: '4px 0 0' }}>{rv.text}</p>}
+                    <div className="post-actions">
+                      <PostLike kind="reviews" post={rv} />
+                      <Link className="reply-toggle" to={discussionLink(rv.recipe, 'reviews', rv.id)}>
+                        {rv.replies.length ? rv.replies.length + (rv.replies.length === 1 ? ' reply' : ' replies') : 'Reply'}
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        ) : (
+          <div className="empty pixel"><Sprite name="chat" size={56} /><p className="muted">No reviews yet.</p></div>
+        ))}
       </div>
     </>
   );

@@ -43,6 +43,67 @@ after(async () => {
   await closeDb();
 });
 
+describe('managed badges', () => {
+  const basePath = '/api/admin/badges';
+  const admin = (method, path = '', body) => call(method, basePath + path, { as: 'admin', body });
+  const badge = { name: 'Taste tester', desc: 'Helped test recipes', rarity: 'Epic', sprite: 'medal', stat: 'manual', goal: 1, active: true };
+  const profile = async () => (await call('GET', '/api/users/' + (await boot()).users.demo.handle)).data.stats;
+  const awards = async () => (await call('GET', '/api/me/notifications', { as: 'demo' })).data.filter((n) => n.kind === 'badges');
+
+  test('only admins manage badges and invalid definitions are rejected', async () => {
+    const originals = (await admin('GET')).data.badges;
+    assert.equal(originals.length, 15);
+    for (const b of originals) assert.equal((await admin('PUT', '/' + b.id, b)).status, 200, b.name);
+    for (const as of [undefined, 'demo', 'mod']) {
+      for (const [method, path] of [['GET',''], ['POST',''], ['PUT','/first'], ['PUT','/first/awards/demo'], ['DELETE','/first']]) {
+        assert.equal((await call(method, basePath + path, { as, body: method === 'GET' ? undefined : badge })).status, as ? 403 : 401);
+      }
+    }
+    for (const patch of [{ name: ' ' }, { sprite: 'fake' }, { rarity: 'fake' }, { goal: 0 }, { goal: 1.5 }, { stat: 'bogus' }]) {
+      assert.equal((await admin('POST', '', { ...badge, ...patch })).status, 400);
+    }
+  });
+
+  test('award, notify, hide, restore, revoke, update goal and delete', async () => {
+    const { badgeProgress } = await import('../../client/src/data/meta.js');
+    const { status, data } = await admin('POST', '', badge);
+    assert.equal(status, 201);
+    const path = '/' + data.id;
+    const award = path + '/awards/demo';
+    const check = async () => badgeProgress(await profile()).find((b) => b.id === data.id);
+    assert.equal((await check()).earned, false);
+    assert.equal((await admin('POST', '', { ...badge, name: '  TASTE tester ' })).status, 409);
+    assert.equal((await admin('PUT', path + '/awards/absent')).status, 400);
+    const concurrent = await Promise.all([admin('PUT', award), admin('PUT', award)]);
+    assert.deepEqual(concurrent.map((r) => r.status).sort(), [200, 400]);
+    assert.deepEqual((await admin('GET')).data.badges.find((b) => b.id === data.id).recipients, ['demo']);
+    assert.equal((await check()).earned, true);
+    assert.equal((await awards()).length, 1);
+    const mark = '/api/me/notifications/badges/' + (await awards())[0].id;
+    assert.equal((await call('PUT', mark, { as: 'mod' })).status, 404);
+    assert.equal((await call('PUT', mark, { as: 'demo' })).status, 200);
+    assert.equal((await awards())[0].read, true);
+    await admin('PUT', path, { ...badge, active: false });
+    assert.equal(await check(), undefined);
+    assert.deepEqual(await awards(), []);
+    await admin('PUT', path, { ...badge, rarity: 'Legendary' });
+    assert.equal((await check()).rarity, 'Legendary');
+    assert.equal((await check()).earned, true);
+    await admin('DELETE', award);
+    assert.equal((await check()).earned, false);
+    assert.deepEqual(await awards(), []);
+    await admin('PUT', path, { ...badge, stat: 'reviews', goal: 2 });
+    const stats = await profile();
+    const earned = (reviews) => badgeProgress({ ...stats, reviews }).find((b) => b.id === data.id).earned;
+    assert.equal(earned(1), false);
+    assert.equal(earned(2), true);
+    await admin('PUT', award);
+    assert.equal((await admin('DELETE', path)).status, 200);
+    assert.equal(await check(), undefined);
+    assert.deepEqual(await awards(), []);
+  });
+});
+
 describe('students add ingredients', () => {
   test('a student adds an ingredient with a shop price; it is usable at once and marked new', async () => {
     const res = await call('POST', '/api/catalog/ingredients', {
@@ -146,9 +207,9 @@ describe('prices, shops and settings', () => {
     assert.equal((await call('PUT', '/api/catalog/settings/nonsense', { as: 'admin', body: {} })).status, 404);
 
     await call('PUT', '/api/catalog/settings/hostels', { as: 'admin', body: ['Hostel 1', 'Hostel 2', 'Hostel 13'] });
-    const signup = await call('POST', '/api/auth/signup', { body: { name: 'New Kid', email: 'newkid@giki.edu.pk', password: 'longenough1', hostel: 'Hostel 13' } });
+    const signup = await call('POST', '/api/auth/signup', { body: { name: 'New Kid', email: 'u2025100@giki.edu.pk', password: 'longenough1', hostel: 'Hostel 13' } });
     assert.equal(signup.status, 201);
-    const old = await call('POST', '/api/auth/signup', { body: { name: 'Old Kid', email: 'oldkid@giki.edu.pk', password: 'longenough1', hostel: 'Hostel 7' } });
+    const old = await call('POST', '/api/auth/signup', { body: { name: 'Old Kid', email: 'u2025101@giki.edu.pk', password: 'longenough1', hostel: 'Hostel 7' } });
     assert.equal(old.status, 400);
     assert.equal((await call('DELETE', '/api/catalog/settings/hostels', { as: 'admin' })).status, 200);
     assert.ok((await boot()).catalog.settings.hostels.includes('Hostel 7'));
@@ -179,11 +240,12 @@ describe('editing and removing your own posts', () => {
   });
 
   test('one review per person (posting again updates it), and no reviewing your own recipe', async () => {
-    const first = await call('POST', `/api/recipes/${id}/reviews`, { as: 'demo', body: { stars: 3, text: 'OK' } });
+    const first = await call('POST', `/api/recipes/${id}/reviews`, { as: 'demo', body: { stars: 3, text: 'OK', madeIt: true } });
     assert.equal(first.status, 201);
-    const second = await call('POST', `/api/recipes/${id}/reviews`, { as: 'demo', body: { stars: 5, text: 'Better second time' } });
+    const second = await call('POST', `/api/recipes/${id}/reviews`, { as: 'demo', body: { stars: 5, text: 'Better second time', madeIt: false } });
     assert.equal(second.status, 200);
     assert.equal(second.data.updated, true);
+    assert.ok(!(await boot('demo')).mine.madeIt.includes(id));
     const mine = (await boot()).reviews.filter((r) => r.recipe === id && r.user === 'demo');
     assert.equal(mine.length, 1);
     assert.equal(mine[0].stars, 5);
@@ -205,18 +267,18 @@ describe('editing and removing your own posts', () => {
 
 describe('account settings', () => {
   test('change password needs the current one', async () => {
-    const signup = await call('POST', '/api/auth/signup', { body: { name: 'Temp User', email: 'temp@giki.edu.pk', password: 'firstpass1', hostel: 'Hostel 3' } });
+    const signup = await call('POST', '/api/auth/signup', { body: { name: 'Temp User', email: 'u2025102@giki.edu.pk', password: 'firstpass1', hostel: 'Hostel 3' } });
     tokens.temp = signup.data.token;
     assert.equal((await call('PATCH', '/api/auth/password', { as: 'temp', body: { current: 'wrong', next: 'secondpass2' } })).status, 400);
     assert.equal((await call('PATCH', '/api/auth/password', { as: 'temp', body: { current: 'firstpass1', next: 'secondpass2' } })).status, 200);
-    assert.equal((await login('temp@giki.edu.pk', 'firstpass1')).status, 401);
-    assert.equal((await login('temp@giki.edu.pk', 'secondpass2')).status, 200);
+    assert.equal((await login('u2025102@giki.edu.pk', 'firstpass1')).status, 401);
+    assert.equal((await login('u2025102@giki.edu.pk', 'secondpass2')).status, 200);
   });
 
   test('deleting your account needs your password and removes you', async () => {
     assert.equal((await call('DELETE', '/api/auth/me', { as: 'temp', body: { password: 'nope' } })).status, 400);
     assert.equal((await call('DELETE', '/api/auth/me', { as: 'temp', body: { password: 'secondpass2' } })).status, 200);
-    assert.equal((await login('temp@giki.edu.pk', 'secondpass2')).status, 401);
+    assert.equal((await login('u2025102@giki.edu.pk', 'secondpass2')).status, 401);
     assert.equal((await call('GET', '/api/bootstrap', { as: 'temp' })).status, 401);
   });
 
@@ -234,6 +296,7 @@ describe('admin tools', () => {
     assert.equal(status, 200);
     assert.ok(data.totals.users >= 9);
     assert.ok(data.totals.published >= 14);
+    assert.equal(data.stalePrices.length, Math.min(50, data.totals.stalePrices));
     assert.equal(data.visits.length, 30);
     assert.ok(data.visits.at(-1).n >= 1); // today's page loads were counted
     assert.ok(data.active.at(-1).n >= 1);

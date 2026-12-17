@@ -16,6 +16,10 @@ router.post('/', requireAuth, ah(async (req, res) => {
   } else {
     await assertIngredients([body.target], 'target');
     await assertShop(body.shop);
+    if (body.price == null) {
+      const existing = await query('SELECT 1 FROM prices WHERE ingredient_id = $1 AND shop_id = $2', [body.target, body.shop]);
+      if (!existing.rowCount) throw badRequest('Include a price for this shop’s first update.');
+    }
     await query(
       "INSERT INTO reports (user_id, kind, ingredient_id, shop_id, price, in_stock) VALUES ($1,'availability',$2,$3,$4,$5)",
       [req.user.id, body.target, body.shop, body.price, body.inStock],
@@ -28,13 +32,13 @@ router.post('/', requireAuth, ah(async (req, res) => {
 router.patch('/:id', requireModerator, ah(async (req, res) => {
   const { action } = resolveReportSchema.parse(req.body);
   const id = Number(req.params.id);
-  const { rows: [rp] } = await query('SELECT * FROM reports WHERE id = $1', [Number.isInteger(id) ? id : -1]);
-  if (!rp) throw notFound('Report not found.');
-  if (rp.status !== 'open') throw badRequest('This report has already been handled.');
-  if (action === 'apply' && rp.kind !== 'availability') throw badRequest('Only price and stock updates can be applied.');
   await tx(async (c) => {
+    const { rows: [rp] } = await c.query('SELECT * FROM reports WHERE id = $1 FOR UPDATE', [Number.isInteger(id) ? id : -1]);
+    if (!rp) throw notFound('Report not found.');
+    if (rp.status !== 'open') throw badRequest('This report has already been handled.');
+    if (action === 'apply' && rp.kind !== 'availability') throw badRequest('Only price and stock updates can be applied.');
     if (action === 'apply') {
-      const { rows: [cur] } = await c.query('SELECT price FROM prices WHERE ingredient_id = $1 AND shop_id = $2', [rp.ingredient_id, rp.shop_id]);
+      const { rows: [cur] } = await c.query('SELECT price FROM prices WHERE ingredient_id = $1 AND shop_id = $2 FOR UPDATE', [rp.ingredient_id, rp.shop_id]);
       const price = rp.price ?? cur?.price;
       if (price == null) throw badRequest('This update has no price and the shop has no price on record yet.');
       await c.query(

@@ -1,4 +1,5 @@
 // Admin page data: analytics for moderators and admins; people management for admins.
+import badges from './badges.js';
 import { Router } from 'express';
 import { randomBytes } from 'node:crypto';
 import { requireAdmin, requireModerator } from '../auth.js';
@@ -10,6 +11,7 @@ import { photosOf } from './auth.js';
 
 const router = Router();
 router.use(requireModerator);
+router.use('/badges', requireAdmin, badges);
 
 const rows = async (sql, params) => (await query(sql, params)).rows;
 
@@ -48,6 +50,7 @@ router.get('/stats', ah(async (req, res) => {
       (SELECT count(*) FROM ingredients WHERE status = 'new')::int AS "newIngredients",
       (SELECT count(*) FROM shops)::int AS shops,
       (SELECT count(*) FROM prices)::int AS prices,
+      (SELECT count(*) FROM prices WHERE confirmed < campus_today() - 30)::int AS "stalePrices",
       (SELECT count(*) FROM reports WHERE status = 'open')::int AS "openReports",
       (SELECT count(*) FROM feedback WHERE status = 'open')::int AS "openFeedback"`),
     rows(`SELECT d::date AS day, coalesce(v.visits, 0)::int AS n

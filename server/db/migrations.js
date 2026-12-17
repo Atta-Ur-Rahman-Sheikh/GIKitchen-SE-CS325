@@ -2,6 +2,7 @@
 // `npm run migrate` (or `npm run migrate:prod`) applies any that are missing, keeping all existing data.
 // `npm run seed` builds a fresh database from schema.sql and then runs all of these.
 import { INGREDIENTS, SHOPS } from '../../client/src/data/ingredients.js';
+import { BADGES } from '../../client/src/data/meta.js';
 import { RECIPES } from '../../client/src/data/recipes.js';
 
 export const MIGRATIONS = [
@@ -170,6 +171,119 @@ export const MIGRATIONS = [
           await c.query('INSERT INTO recipe_steps VALUES ($1,$2,$3,$4,$5,$6)', [r.id, pos, st.text, st.tip || null, st.photo || null, st.sprite || null]);
         }
       }
+    },
+  },
+  {
+    id: '006-recipe-notifications',
+    async up(c) {
+      for (const table of ['questions', 'reviews']) {
+        await c.query(`ALTER TABLE ${table} ADD COLUMN notified_at timestamptz, ADD COLUMN owner_read boolean NOT NULL DEFAULT false`);
+        await c.query(`ALTER TABLE ${table} ALTER COLUMN notified_at SET DEFAULT now()`);
+      }
+    },
+  },
+  {
+    id: '007-community-notifications',
+    async up(c) {
+      await c.query(`
+        ALTER TABLE answers ADD COLUMN notified_at timestamptz, ADD COLUMN owner_read boolean NOT NULL DEFAULT false;
+        ALTER TABLE answers ALTER COLUMN notified_at SET DEFAULT now();
+        CREATE TABLE community_updates (
+          id serial PRIMARY KEY, recipient text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          title text NOT NULL, text text NOT NULL, recipe text REFERENCES recipes(id) ON DELETE CASCADE,
+          notified_at timestamptz NOT NULL DEFAULT now(), owner_read boolean NOT NULL DEFAULT false
+        );
+        ALTER TABLE community_updates ENABLE ROW LEVEL SECURITY;
+        CREATE INDEX community_updates_recipient_idx ON community_updates(recipient);
+        CREATE FUNCTION record_community_update() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          IF OLD.status IS NOT DISTINCT FROM NEW.status THEN RETURN NEW; END IF;
+          CASE TG_TABLE_NAME
+            WHEN 'recipes' THEN
+              INSERT INTO community_updates(recipient,title,text,recipe) VALUES
+                (NEW.author_id, NEW.title, 'Recipe ' || NEW.status || COALESCE(' ? ' || NULLIF(NEW.reason,''),''), NEW.id);
+            WHEN 'ingredients' THEN
+              IF NEW.added_by IS NOT NULL THEN INSERT INTO community_updates(recipient,title,text)
+                VALUES (NEW.added_by,NEW.name,'Ingredient ' || NEW.status); END IF;
+            WHEN 'reports' THEN
+              INSERT INTO community_updates(recipient,title,text) VALUES (NEW.user_id,'Your report','Report ' || NEW.status);
+            WHEN 'feedback' THEN
+              IF NEW.user_id IS NOT NULL THEN INSERT INTO community_updates(recipient,title,text)
+                VALUES (NEW.user_id,'Your feedback', 'Feedback ' || NEW.status || COALESCE(' ? ' || NULLIF(NEW.note,''),'')); END IF;
+          END CASE;
+          RETURN NEW;
+        END $$;
+      `);
+      for (const table of ['recipes', 'ingredients', 'reports', 'feedback']) {
+        await c.query(`CREATE TRIGGER community_update AFTER UPDATE OF status ON ${table}
+          FOR EACH ROW EXECUTE FUNCTION record_community_update()`);
+      }
+    },
+  },
+
+  {
+    id: '008-discussion-likes',
+    async up(c) {
+      for (const kind of ['review', 'question']) {
+        await c.query(`
+          CREATE TABLE ${kind}_likes (
+            post_id integer NOT NULL REFERENCES ${kind}s(id) ON DELETE CASCADE,
+            user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            active boolean NOT NULL DEFAULT true,
+            notified_at timestamptz NOT NULL DEFAULT now(),
+            owner_read boolean NOT NULL DEFAULT false,
+            PRIMARY KEY (post_id, user_id)
+          );
+          CREATE INDEX ${kind}_likes_actor ON ${kind}_likes(user_id);
+          ALTER TABLE ${kind}_likes ENABLE ROW LEVEL SECURITY;
+        `);
+      }
+    },
+  },
+  {
+    id: '009-review-replies',
+    async up(c) {
+      await c.query(`
+        CREATE TABLE review_replies (
+          id serial PRIMARY KEY,
+          review_id integer NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+          user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          text text NOT NULL CHECK (length(trim(text)) BETWEEN 1 AND 500),
+          created_at date NOT NULL DEFAULT campus_today(),
+          notified_at timestamptz NOT NULL DEFAULT now(),
+          owner_read boolean NOT NULL DEFAULT false
+        );
+        CREATE INDEX review_replies_thread ON review_replies(review_id, id);
+        CREATE INDEX review_replies_user ON review_replies(user_id);
+        ALTER TABLE review_replies ENABLE ROW LEVEL SECURITY;
+      `);
+    },
+  },
+  {
+    id: '010-managed-badges',
+    async up(c) {
+      await c.query(`
+        CREATE TABLE badges (
+          id text PRIMARY KEY, name text NOT NULL, description text NOT NULL, sprite text NOT NULL,
+          rarity text NOT NULL CHECK (rarity IN ('Common','Rare','Epic','Legendary')),
+          stat text NOT NULL, goal integer NOT NULL CHECK (goal BETWEEN 1 AND 100000),
+          active boolean NOT NULL DEFAULT true, position serial
+        );
+        CREATE UNIQUE INDEX badge_names ON badges(lower(name));
+        CREATE TABLE badge_awards (
+          id serial PRIMARY KEY, badge_id text NOT NULL REFERENCES badges(id) ON DELETE CASCADE,
+          recipient text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          granted_by text REFERENCES users(id) ON DELETE SET NULL,
+          notified_at timestamptz NOT NULL DEFAULT now(), owner_read boolean NOT NULL DEFAULT false,
+          UNIQUE(badge_id, recipient)
+        );
+        CREATE INDEX badge_awards_recipient ON badge_awards(recipient);
+        ALTER TABLE badges ENABLE ROW LEVEL SECURITY;
+        ALTER TABLE badge_awards ENABLE ROW LEVEL SECURITY;
+      `);
+      for (const b of BADGES) await c.query(
+        'INSERT INTO badges(id,name,description,sprite,rarity,stat,goal) VALUES($1,$2,$3,$4,$5,$6,$7)',
+        [b.id,b.name,b.desc,b.sprite,b.rarity,b.stat,b.goal]);
     },
   },
 ];

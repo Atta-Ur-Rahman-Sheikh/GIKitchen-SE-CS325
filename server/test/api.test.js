@@ -82,13 +82,15 @@ describe('health and errors', () => {
 
 describe('accounts', () => {
   test('sign-up needs a GIKI email', async () => {
-    const { status, data } = await call('POST', '/api/auth/signup', { body: { name: 'Ali', email: 'ali@gmail.com', password: 'longenough1', hostel: 'Hostel 2' } });
-    assert.equal(status, 400);
-    assert.match(data.fields.email, /giki\.edu\.pk/);
+    for (const email of ['ali@gmail.com', 'ali@giki.edu.pk', 'u202123@giki.edu.pk', 'u20212345@giki.edu.pk', 'u20212x4@giki.edu.pk']) {
+      const { status, data } = await call('POST', '/api/auth/signup', { body: { name: 'Ali', email, password: 'longenough1', hostel: 'Hostel 2' } });
+      assert.equal(status, 400);
+      assert.match(data.fields.email, /giki\.edu\.pk/);
+    }
   });
 
   test('sign-up needs an 8+ character password', async () => {
-    const { status, data } = await call('POST', '/api/auth/signup', { body: { name: 'Ali', email: 'ali@giki.edu.pk', password: 'short', hostel: 'Hostel 2' } });
+    const { status, data } = await call('POST', '/api/auth/signup', { body: { name: 'Ali', email: 'u2025001@giki.edu.pk', password: 'short', hostel: 'Hostel 2' } });
     assert.equal(status, 400);
     assert.ok(data.fields.password);
   });
@@ -198,6 +200,13 @@ describe('recipes and moderation', () => {
     assert.match(data.error, /JPG, PNG/);
   });
 
+  test('no appliance cannot be combined with a kettle', async () => {
+    const body = validRecipe({ appliances: ['none', 'kettle'] });
+    const result = await call('POST', '/api/recipes', { as: 'demo', body });
+    assert.equal(result.status, 400);
+    assert.ok(result.data.fields.appliances);
+  });
+
   test('guests cannot submit recipes', async () => {
     assert.equal((await call('POST', '/api/recipes', { body: validRecipe() })).status, 401);
   });
@@ -214,6 +223,12 @@ describe('recipes and moderation', () => {
     assert.ok(existsSync(path.join(UPLOAD_DIR, path.basename(coverPath))));
     const img = await fetch(base + coverPath);
     assert.equal(img.status, 200);
+  });
+
+  test('a separate recipe cannot reuse and delete an existing upload', async () => {
+    const response = await call('POST', '/api/recipes', { as: 'hamza', body: validRecipe({ cover: coverPath }) });
+    assert.equal(response.status, 400);
+    assert.equal((await fetch(base + coverPath)).status, 200);
   });
 
   test('pending recipes are visible to the author and moderators only', async () => {
@@ -253,12 +268,107 @@ describe('recipes and moderation', () => {
     assert.match(rv.data.review.photo, /^\/uploads\//);
     const q = await call('POST', `/api/recipes/${recipeId}/questions`, { as: 'hamza', body: { text: 'Can I use water?' } });
     assert.equal(q.status, 201);
+    const inbox = () => call('GET', '/api/me/notifications', { as: 'demo' });
+    const activity = (await inbox()).data.filter((item) => item.recipe === recipeId);
+    assert.deepEqual(activity.map((item) => item.kind).sort(), ['questions', 'reviews', 'updates']);
+    assert.equal(activity.find((item) => item.kind === 'updates').text, 'Recipe approved');
+    assert.ok(activity.every((item) => !item.read));
+    const readPath = '/api/me/notifications/questions/' + q.data.question.id;
+    assert.equal((await call('PUT', readPath, { as: 'hamza' })).status, 404);
+    assert.equal((await call('PUT', readPath, { as: 'demo' })).status, 200);
+    assert.ok((await inbox()).data.find((item) => item.kind === 'questions' && item.id === q.data.question.id).read);
     const a = await call('POST', `/api/recipes/questions/${q.data.question.id}/answers`, { as: 'demo', body: { text: 'Yes!' } });
     assert.equal(a.status, 201);
+    const replies = await call('GET', '/api/me/notifications', { as: 'hamza' });
+    assert.ok(replies.data.some((item) => item.kind === 'answers' && item.id === a.data.answer.id));
     const { data } = await call('GET', '/api/bootstrap', { as: 'hamza' });
     assert.ok(data.mine.madeIt.includes(recipeId));
     const question = data.questions.find((x) => x.id === q.data.question.id);
     assert.equal(question.answers[0].text, 'Yes!');
+  });
+
+  for (const kind of ['reviews', 'questions']) {
+    test(kind + ' allow one like per member and group notifications for the author', async () => {
+      const getPost = async (as) => (await call('GET', '/api/bootstrap', { as })).data[kind]
+        .find((post) => post.recipe === recipeId);
+      const { id } = await getPost();
+      const path = '/api/recipes/' + kind + '/' + id + '/like';
+      const event = kind.slice(0, -1) + 'Likes';
+      const read = '/api/me/notifications/' + event + '/' + id;
+      const alerts = async (as) => (await call('GET', '/api/me/notifications', { as })).data
+        .filter((n) => n.kind === event && n.id === id);
+      const like = (as) => call('PUT', path, { as });
+      assert.equal((await like()).status, 401);
+      assert.equal((await like('hamza')).status, 400);
+      assert.equal((await call('PUT', path.replace('/' + id + '/', '/9999999999/'), { as: 'demo' })).status, 404);
+      for (const res of await Promise.all([like('demo'), like('demo')])) {
+        assert.deepEqual(res.data, { likes: 1, liked: true });
+      }
+      assert.equal((await call('PUT', read, { as: 'mod' })).status, 404);
+      assert.equal((await call('PUT', read, { as: 'hamza' })).status, 200);
+      assert.equal((await alerts('hamza'))[0].read, true);
+      assert.deepEqual((await like('mod')).data, { likes: 2, liked: true });
+      assert.equal((await getPost()).likes, 2);
+      assert.equal((await getPost()).liked, false);
+      assert.equal((await getPost('demo')).liked, true);
+      const grouped = await alerts('hamza');
+      assert.equal(grouped.length, 1);
+      assert.equal(grouped[0].likes, 2);
+      assert.equal(grouped[0].read, false);
+      assert.deepEqual(await alerts('demo'), []);
+      for (const as of ['mod', 'mod', 'demo']) {
+        assert.deepEqual((await call('DELETE', path, { as })).data, { liked: false, likes: as === 'demo' ? 0 : 1 });
+      }
+      assert.deepEqual(await alerts('hamza'), []);
+      await like('demo');
+      assert.equal((await alerts('hamza'))[0].read, true);
+    });
+  }
+
+  test('review replies are visible, validated, and notify only the reviewer', async () => {
+    const review = async () => (await call('GET', '/api/bootstrap')).data.reviews.find((r) => r.recipe === recipeId);
+    const path = '/api/recipes/reviews/' + (await review()).id + '/replies';
+    const post = (as, text) => call('POST', path, { as, body: { text } });
+    const inbox = async (as) => (await call('GET', '/api/me/notifications', { as })).data
+      .filter((n) => n.kind === 'replies' && n.recipe === recipeId);
+    assert.equal((await post(undefined, 'Hello')).status, 401);
+    for (const text of ['  ', 'x'.repeat(501)]) assert.equal((await post('demo', text)).status, 400);
+    const response = await post('demo', '  Glad you liked it!  ');
+    assert.equal(response.status, 201);
+    const { reply } = response.data;
+    assert.equal(reply.text, 'Glad you liked it!');
+    const own = (await post('hamza', 'Thanks!')).data.reply;
+    assert.deepEqual((await review()).replies, [reply, own]);
+    assert.deepEqual(await inbox('demo'), []);
+    const alerts = await inbox('hamza');
+    assert.equal(alerts.length, 1);
+    assert.equal(alerts[0].id, reply.id);
+    assert.equal(alerts[0].read, false);
+    const mark = '/api/me/notifications/replies/' + reply.id;
+    assert.equal((await call('PUT', mark, { as: 'demo' })).status, 404);
+    assert.equal((await call('PUT', mark, { as: 'hamza' })).status, 200);
+    assert.equal((await inbox('hamza'))[0].read, true);
+    const remove = (id, as) => call('DELETE', '/api/recipes/replies/' + id, { as });
+    assert.equal((await remove(reply.id, 'hamza')).status, 403);
+    assert.equal((await remove(reply.id, 'demo')).status, 200);
+    assert.deepEqual(await inbox('hamza'), []);
+    assert.equal((await remove(own.id, 'mod')).status, 200);
+    assert.deepEqual((await review()).replies, []);
+  });
+
+  test('editing a review keeps replies, deleting it clears replies and notifications', async () => {
+    const review = (stars) => call('POST', '/api/recipes/' + recipeId + '/reviews', { as: 'mod', body: { stars } });
+    const { id } = (await review(4)).data.review;
+    const path = '/api/recipes/reviews/' + id;
+    const reply = () => call('POST', path + '/replies', { as: 'demo', body: { text: 'How did you cook it?' } });
+    const { data } = await reply();
+    assert.equal((await review(5)).data.review.id, id);
+    const visible = async () => (await call('GET', '/api/me/notifications', { as: 'mod' })).data
+      .some((n) => n.kind === 'replies' && n.id === data.reply.id);
+    assert.equal(await visible(), true);
+    await call('DELETE', path, { as: 'mod' });
+    assert.equal(await visible(), false);
+    assert.equal((await reply()).status, 404);
   });
 
   test('a rejected recipe shows its reason to the author', async () => {
@@ -293,7 +403,9 @@ describe('reports', () => {
     const report = data.reports.find((r) => r.kind === 'availability' && r.status === 'open');
     assert.ok(report);
     assert.equal((await call('PATCH', `/api/reports/${report.id}`, { as: 'demo', body: { action: 'apply' } })).status, 403);
-    assert.equal((await call('PATCH', `/api/reports/${report.id}`, { as: 'mod', body: { action: 'apply' } })).status, 200);
+    const attempts = await Promise.all(['mod', 'admin'].map((as) =>
+      call('PATCH', `/api/reports/${report.id}`, { as, body: { action: 'apply' } })));
+    assert.deepEqual(attempts.map((result) => result.status).sort(), [200, 400]);
     const after = await call('GET', '/api/bootstrap');
     const price = after.data.catalog.prices.find((p) => p.ingredient === 'egg' && p.shop === 'store');
     assert.equal(price.price, 450);

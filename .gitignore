@@ -12,3 +12,6 @@ server/uploads/*
 # Cloudflare local secrets and build output
 .dev.vars
 .wrangler/
+
+# Local editor preview settings
+.claude/launch.json

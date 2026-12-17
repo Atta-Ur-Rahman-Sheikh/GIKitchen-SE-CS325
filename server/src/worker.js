@@ -8,7 +8,13 @@ const handler = httpServerHandler({ port: PORT });
 // The app is loaded on the first request: some middleware starts timers when created,
 // which Workers only allow inside a request.
 let ready;
-const start = () => (ready ??= import('./app.js').then(({ createApp }) => { createApp().listen(PORT); }));
+const start = () => (ready ??= import('./app.js')
+  .then(({ createApp }) => { createApp().listen(PORT); })
+  .catch((error) => {
+    // A transient startup error must not poison all future requests on this isolate.
+    ready = undefined;
+    throw error;
+  }));
 
 export default {
   async fetch(request, env, ctx) {

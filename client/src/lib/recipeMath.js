@@ -76,10 +76,11 @@ export function formatQty(qty, unit) {
   const whole = Math.floor(qty);
   const frac = Math.round((qty - whole) * 100) / 100;
   let n;
-  if (unit === 'g' || unit === 'ml') n = String(Math.round(qty));
+  if (qty > 0 && qty < 0.01) n = '<0.01';
+  else if (unit === 'g' || unit === 'ml') n = qty < 1 ? String(Math.round(qty * 100) / 100) : String(Math.round(qty));
   else if (frac === 0) n = String(whole);
   else if (NICE[frac]) n = (whole ? whole : '') + NICE[frac];
-  else n = qty.toFixed(1).replace(/\.0$/, '');
+  else n = String(Math.round(qty * 100) / 100);
   const units = { pc: '', slice: qty > 1 ? 'slices' : 'slice', g: 'g', ml: 'ml', tsp: 'tsp', tbsp: 'tbsp', bunch: 'bunch' };
   const u = units[unit] ?? unit;
   return u ? (unit === 'g' || unit === 'ml' ? `${n}${u}` : `${n} ${u}`) : n;

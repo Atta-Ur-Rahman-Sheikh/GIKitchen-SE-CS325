@@ -1,3 +1,5 @@
+import { UI_ICONS } from './interface.js';
+
 // Hand-drawn pixel sprites for GIKitchen.
 // Each sprite is a grid of characters; each character maps to a palette colour.
 // '.' is transparent. 'x' and 'z' are "fill" slots that a variant can recolour,
@@ -910,6 +912,11 @@ const SPRITES = {
 
 // Variants: a base drawing plus recolours of its 'x' / 'z' slots.
 const VARIANTS = {
+  // Recipes saved with older icon names must still render and pass edit validation.
+  toastie: { base: 'sandwich' },
+  eggBowl: { base: 'bowl', x: '#ffd35c', z: '#fffdf8' },
+  mugCake: { base: 'cup', x: '#7a4a32', z: '#f4a3a8' },
+  pulao: { base: 'bowl', x: '#ffe9a8', z: '#7cc46b' },
   kettle: { base: 'kettle', x: '#f4a3a8' },
   sandwichmaker: { base: 'sandwichmaker', x: '#b58bd6' },
   microwave: { base: 'microwave', x: '#cfc6bb' },
@@ -959,9 +966,11 @@ const VARIANTS = {
 export function getSprite(name) {
   const v = VARIANTS[name];
   const baseName = v ? v.base : name;
-  const grid = SPRITES[baseName] || SPRITES.sparkle;
+  const grid = Object.hasOwn(UI_ICONS, name) ? UI_ICONS[name]
+    : Object.hasOwn(SPRITES, baseName) ? SPRITES[baseName] : SPRITES.sparkle;
   const colours = { ...PALETTE, x: v?.x || '#cfc6bb', z: v?.z || '#8a7f77' };
   return { grid, colours };
 }
 
 export const SPRITE_NAMES = [...new Set([...Object.keys(SPRITES), ...Object.keys(VARIANTS)])];
+export const BADGE_ICONS = [...new Set([...Object.keys(UI_ICONS), ...SPRITE_NAMES])];

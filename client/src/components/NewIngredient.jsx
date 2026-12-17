@@ -54,16 +54,16 @@ export default function NewIngredient({ initialName = '', onAdded, onClose }) {
     }
   };
 
-  const Err = ({ k }) => (fields[k] ? <span className="field-error"><Sprite name="tomato" size={14} /> {fields[k]}</span> : null);
+  const Err = ({ k }) => (fields[k] ? <span className="field-error">{fields[k]}</span> : null);
 
   return (
     <Modal label="Add an ingredient" onClose={onClose}>
       <h2>Add an ingredient</h2>
       <p className="small muted" style={{ marginTop: -6 }}>Anyone can add one. It's ready to use now, and a moderator double-checks it later.</p>
-      {err.msg && <div className="auth-error" role="alert"><Sprite name="tomato" size={20} /> {err.msg}</div>}
+      {err.msg && <div className="auth-error" role="alert"><Sprite name="warning" size={20} /> {err.msg}</div>}
       <form onSubmit={save} noValidate>
         <label className="field"><span>Name</span>
-          <input type="text" maxLength={40} value={f.name} onChange={set('name')} placeholder="e.g. Paneer" className={fields.name ? 'invalid' : undefined} autoFocus />
+          <input type="text" maxLength={40} value={f.name} onChange={set('name')} placeholder="e.g. Paneer" className={fields.name ? 'invalid' : undefined} data-initial-focus />
           <Err k="name" />
         </label>
         <div className="grid two-fields">

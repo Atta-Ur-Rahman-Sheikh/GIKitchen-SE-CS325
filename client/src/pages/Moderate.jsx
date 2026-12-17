@@ -51,7 +51,7 @@ export function QueueItem({ r }) {
       </div>
       <input type="text" placeholder="Reason, if sending it back" value={reason} maxLength={300}
         onChange={(e) => { setReason(e.target.value); setError(''); }} aria-label={`Reason for rejecting ${r.title}`} className={error ? 'invalid' : undefined} />
-      {error && <span className="field-error" role="alert"><Sprite name="tomato" size={14} /> {error}</span>}
+      {error && <span className="field-error" role="alert">{error}</span>}
       <div className="row" style={{ marginTop: 10 }}>
         <button className="btn green" disabled={!!busy} onClick={() => act('approved')}>{busy === 'approved' ? 'Publishing…' : 'Approve'}</button>
         <button className="btn red" disabled={!!busy} onClick={() => act('rejected')}>{busy === 'rejected' ? 'Sending…' : 'Send back'}</button>
@@ -70,7 +70,7 @@ export function ReportRow({ rp }) {
       await resolveReport(rp.id, action);
       notify(action === 'apply' ? 'Shop price updated' : 'Report dismissed', action === 'apply' ? 'coin' : 'pot');
     } catch (err) {
-      notify(err.message, 'tomato', 'error');
+      notify(err.message, 'warning', 'error');
       setBusy('');
     }
   };

@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import PostLike, { discussionLink } from '../components/PostLike.jsx';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
-import { Avatar, BackButton, ConfirmDialog, UserLink, EffortFlames, EffortPill, Lightbox, Modal, PieChart, RatingPill, RecipeArt, Stars } from '../components/ui.jsx';
+import { Avatar, BackButton, ConfirmDialog, UserLink, EffortFlames, Lightbox, Modal, PieChart, RecipeArt, Stars } from '../components/ui.jsx';
 import ShareCard from '../components/ShareCard.jsx';
 import { useStore } from '../state/store.jsx';
 import { ING, SHOP } from '../data/ingredients.js';
@@ -22,9 +23,9 @@ function RemoveLink({ what, onRemove }) {
         <ConfirmDialog title={`Remove this ${what}?`} confirmLabel="Remove" busy={busy} onCancel={() => !busy && setAsking(false)}
           onConfirm={async () => {
             setBusy(true);
-            try { await onRemove(); notify(`Removed the ${what}`, 'trash'); setAsking(false); } catch (err) { notify(err.message, 'tomato', 'error'); setBusy(false); }
+            try { await onRemove(); notify(`Removed the ${what}`, 'trash'); setAsking(false); } catch (err) { notify(err.message, 'warning', 'error'); setBusy(false); }
           }}>
-          <p>It can't be brought back.</p>
+          <p>{what === 'reply' ? "It can't be brought back." : 'This also removes its replies and likes.'}</p>
         </ConfirmDialog>
       )}
     </>
@@ -45,7 +46,7 @@ function InlineLogin({ children }) {
   const next = encodeURIComponent(window.location.hash.replace(/^#/, '') || '/');
   return (
     <div className="inline-login">
-      <Sprite name="chefhat" size={26} />
+      <Sprite name="key" size={26} />
       <span className="grow">{children}</span>
       <Link className="btn sm" to={`/login?next=${next}`}>Log in</Link>
     </div>
@@ -55,6 +56,7 @@ function InlineLogin({ children }) {
 function ReviewForm({ recipe, mine }) {
   const { me, addReview, notify } = useStore();
   const [editing, setEditing] = useState(false);
+  const [processing, setProcessing] = useState(false);
   const [stars, setStars] = useState(mine?.stars || 0);
   const [text, setText] = useState(mine?.text || '');
   const [madeIt, setMadeIt] = useState(mine ? mine.madeIt : true);
@@ -64,19 +66,16 @@ function ReviewForm({ recipe, mine }) {
 
   if (!me) return <InlineLogin>Log in to leave a review.</InlineLogin>;
   if (recipe.status !== 'approved') return <p className="small muted">Reviews open once this recipe is published.</p>;
-  if (recipe.author === me.id) return <p className="small muted">This is your recipe, so others review it. Answer their questions in the Questions tab.</p>;
-  if (mine && !editing) {
-    return (
-      <div className="inline-login">
-        <Sprite name="heart" size={24} />
-        <span className="grow small">You reviewed this. You can change your review any time.</span>
-        <button type="button" className="btn sm white" onClick={() => setEditing(true)}>Edit my review</button>
-      </div>
-    );
-  }
+  if (recipe.author === me.id) return null;
+  if (!editing) return (
+    <button type="button" className="btn sm write-review" onClick={() => setEditing(true)}>
+      <Sprite name="star" size={18} />{mine ? 'Edit my review' : 'Write a review'}
+    </button>
+  );
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy || processing) return;
     if (!stars) return setError('Pick a star rating first.');
     setBusy(true);
     setError('');
@@ -99,30 +98,113 @@ function ReviewForm({ recipe, mine }) {
         <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={madeIt} onChange={(e) => setMadeIt(e.target.checked)} /> I made this!</label>
       </div>
       <textarea placeholder="How did it go?" value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} aria-label="Review" />
-      {error && <span className="field-error" role="alert"><Sprite name="tomato" size={14} /> {error}</span>}
+      {error && <span className="field-error" role="alert">{error}</span>}
       <div className="row between" style={{ marginTop: 10 }}>
         <div className="row" style={{ gap: 8 }}>
           <label className="upload">
             <Sprite name="camera" size={18} /> {photo ? 'Change photo' : 'Add a photo'}
-            <input type="file" accept="image/*" onChange={(e) => handleImageInput(e, (src) => { setPhoto(src); setError(''); }, setError)} />
+            <input type="file" accept="image/*" disabled={busy || processing} onChange={async (event) => {
+              setProcessing(true);
+              try {
+                await handleImageInput(event, (src) => { setPhoto(src); setError(''); }, setError);
+              } finally {
+                setProcessing(false);
+              }
+            }} />
           </label>
-          {photo && <><img src={photo} alt="Your upload preview" className="thumb" /><button type="button" className="btn sm white" onClick={() => setPhoto(null)}>Remove</button></>}
+          {photo && <><img src={photo} alt="Your upload preview" className="thumb" /><button type="button" className="btn sm white" disabled={busy || processing} onClick={() => setPhoto(null)}>Remove</button></>}
         </div>
         <div className="row" style={{ gap: 8 }}>
-          {mine && <button type="button" className="btn white" onClick={() => setEditing(false)}>Cancel</button>}
-          <button className="btn red" disabled={busy}>{busy ? 'Saving…' : mine ? 'Update review' : 'Post review'}</button>
+          <button type="button" className="btn white" disabled={busy || processing} onClick={() => {
+            setStars(mine?.stars || 0);
+            setText(mine?.text || '');
+            setPhoto(isPhoto(mine?.photo) ? mine.photo : null);
+            setMadeIt(mine?.madeIt ?? true);
+            setError('');
+            setEditing(false);
+          }}>Cancel</button>
+          <button className="btn red" disabled={busy || processing}>{processing ? 'Preparing photo…' : busy ? 'Saving…' : mine ? 'Update review' : 'Post review'}</button>
         </div>
       </div>
     </form>
   );
 }
 
+function Thread({ post, recipe, kind }) {
+  const { me, isMod, addAnswer, deleteAnswer, addReviewReply, deleteReviewReply, requireLogin } = useStore();
+  const [params] = useSearchParams();
+  const review = kind === 'reviews';
+  const items = review ? post.replies : post.answers;
+  const group = review ? 'replies' : 'answers';
+  const targeted = params.get('kind') === group && items.some((a) => String(a.id) === params.get('activity'));
+  const [expanded, setExpanded] = useState(null);
+  const showAll = expanded ?? (targeted || (review && params.get('kind') === kind && params.get('activity') === String(post.id)));
+  const preview = review ? 0 : 1;
+  const [writing, setWriting] = useState(false);
+  const [text, setText] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const published = recipe.status === 'approved';
+  const canReply = !review || published;
+  const count = items.length;
+  const label = count === 1 ? '1 reply' : count + ' replies';
+
+  async function send(e) {
+    e.preventDefault();
+    if (busy || !text.trim()) return;
+    setBusy(true);
+    setError('');
+    try {
+      await (review ? addReviewReply : addAnswer)(post.id, text.trim());
+      setText('');
+      setExpanded(true);
+      setWriting(false);
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+
+  return <>
+    <div className="post-actions">
+      {published && <PostLike kind={kind} post={post} />}
+      {canReply && !writing && <button type="button" className="reply-toggle" onClick={() => {
+        if (!requireLogin('reply', discussionLink(recipe.id, kind, post.id))) return;
+        setExpanded(true);
+        setWriting(true);
+      }}><Sprite name="reply" size={18} />Reply</button>}
+      {count > preview && <button type="button" className="thread-toggle" aria-expanded={showAll}
+        aria-label={(showAll ? 'Collapse ' : 'Show all ') + label}
+        onClick={() => setExpanded(!showAll)}>{label}</button>}
+    </div>
+    {(showAll ? items : items.slice(0, preview)).map((a) => (
+      <div key={a.id} id={group + '-' + a.id} className="answer">
+        <div className="post-meta">
+          <UserLink userId={a.user} />
+          {a.user === recipe.author && <span className="tag butter">Author</span>}
+          <span className="small muted">{daysAgo(a.date)}</span>
+          {me && (me.id === a.user || isMod) && <RemoveLink what="reply"
+            onRemove={() => review ? deleteReviewReply(post.id, a.id) : deleteAnswer(a.id)} />}
+        </div>
+        <p>{a.text}</p>
+      </div>
+    ))}
+    {writing && <form className="reply-form" onSubmit={send}>
+      <textarea autoFocus aria-label="Your reply" rows={2} maxLength={500} value={text}
+        placeholder="Write a reply…" disabled={busy} onChange={(e) => { setText(e.target.value); setError(''); }} />
+      {error && <span className="field-error" role="alert">{error}</span>}
+      <div className="row">
+        <button className="btn sm white" type="button" disabled={busy} onClick={() => { setWriting(false); setError(''); }}>Cancel</button>
+        <button className="btn sm" disabled={busy || !text.trim()}>{busy ? 'Posting…' : 'Post reply'}</button>
+      </div>
+    </form>}
+  </>;
+}
+
 function Questions({ recipe }) {
-  const { me, isMod, questions, addQuestion, addAnswer, deleteQuestion, deleteAnswer, notify, userOf } = useStore();
+  const [params] = useSearchParams();
+  const { me, isMod, questions, addQuestion, deleteQuestion, notify } = useStore();
   const canRemove = (userId) => !!me && (userId === me.id || isMod);
   const list = questions.filter((q) => q.recipe === recipe.id);
   const [text, setText] = useState('');
-  const [reply, setReply] = useState({});
   const [busy, setBusy] = useState('');
   const [error, setError] = useState({});
 
@@ -133,20 +215,9 @@ function Questions({ recipe }) {
     try {
       await addQuestion(recipe.id, text.trim());
       setText('');
-      notify('Question posted', 'sparkle');
+      notify('Question posted', 'question');
     } catch (err) { setError({ ask: err.message }); } finally { setBusy(''); }
   };
-  const answer = async (e, q) => {
-    e.preventDefault();
-    const t = (reply[q.id] || '').trim();
-    if (!t) return;
-    setBusy(q.id); setError({});
-    try {
-      await addAnswer(q.id, t);
-      setReply((r) => ({ ...r, [q.id]: '' }));
-    } catch (err) { setError({ [q.id]: err.message }); } finally { setBusy(''); }
-  };
-
   return (
     <>
       {me ? (
@@ -155,32 +226,20 @@ function Questions({ recipe }) {
             <input type="text" value={text} maxLength={300} onChange={(e) => setText(e.target.value)} placeholder="Ask a question…" aria-label="Your question" style={{ flex: 1, minWidth: 200 }} />
             <button className="btn blue" disabled={busy === 'ask'}>{busy === 'ask' ? 'Posting…' : 'Ask'}</button>
           </div>
-          {error.ask && <span className="field-error" role="alert"><Sprite name="tomato" size={14} /> {error.ask}</span>}
+          {error.ask && <span className="field-error" role="alert">{error.ask}</span>}
         </form>
       ) : <InlineLogin>Log in to ask or answer questions.</InlineLogin>}
       {list.length === 0 && <p className="muted small">No questions yet.</p>}
       {list.map((q) => (
-        <div key={q.id} className="review">
+        <div key={q.id} id={`questions-${q.id}`} className="review">
           <Avatar userId={q.user} link />
           <div>
-            <div className="row" style={{ gap: 8 }}>
+            <div className="post-meta">
               <UserLink userId={q.user} /><span className="small muted">{daysAgo(q.date)}</span>
               {canRemove(q.user) && <RemoveLink what="question" onRemove={() => deleteQuestion(q.id)} />}
             </div>
-            <p style={{ margin: '2px 0' }}><b>Q:</b> {q.text}</p>
-            {q.answers.map((a) => (
-              <div key={a.id} className="answer">
-                <UserLink userId={a.user} suffix=":" /> {a.text}
-                {canRemove(a.user) && <> <RemoveLink what="answer" onRemove={() => deleteAnswer(a.id)} /></>}
-              </div>
-            ))}
-            {me && (
-              <form className="row" style={{ marginTop: 8 }} onSubmit={(e) => answer(e, q)}>
-                <input type="text" value={reply[q.id] || ''} maxLength={500} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} placeholder="Reply…" aria-label="Answer" style={{ flex: 1, minWidth: 160, padding: '6px 10px' }} />
-                <button className="btn sm white" disabled={busy === q.id}>{busy === q.id ? '…' : 'Reply'}</button>
-              </form>
-            )}
-            {error[q.id] && <span className="field-error" role="alert"><Sprite name="tomato" size={14} /> {error[q.id]}</span>}
+            <p className="post-body">{q.text}</p>
+            <Thread key={params.toString()} recipe={recipe} kind="questions" post={q} />
           </div>
         </div>
       ))}
@@ -196,7 +255,18 @@ function RecipeView() {
   const recipe = allRecipes.find((r) => r.id === id);
   const [servings, setServings] = useState(recipe?.servings || 1);
   const [done, setDone] = useState([]);
-  const [tab, setTab] = useState('reviews');
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (!params.has('activity')) return;
+    const target = document.getElementById(params.get('kind') + '-' + params.get('activity'));
+    const section = target || document.getElementById('recipe-discussion');
+    section?.scrollIntoView({ block: 'center' });
+    target?.classList.add('activity-target');
+    return () => target?.classList.remove('activity-target');
+  }, [params, id]);
+  const tab = params.get('tab') === 'qa' ? 'qa' : 'reviews';
+  const setTab = (value) => setParams({ tab: value }, { replace: true });
+  const reviewsTab = useRef(null);
   const [sharing, setSharing] = useState(false);
   const [viewer, setViewer] = useState(null); // { images, index }
   const [deleting, setDeleting] = useState(false);
@@ -211,7 +281,7 @@ function RecipeView() {
   if (!recipe) {
     return (
       <div className="empty pixel">
-        <Sprite name="pot" size={80} />
+        <Sprite name="search" size={80} />
         <h2>Recipe not found</h2>
         <Link to="/explore" className="btn">Explore recipes</Link>
       </div>
@@ -222,12 +292,17 @@ function RecipeView() {
   const effort = effortIndex(recipe);
   const nutrition = nutritionPerServing(recipe);
   const rs = reviews.filter((r) => r.recipe === recipe.id);
-  const author = userOf(recipe.author);
+  const showReviews = () => {
+    setTab('reviews');
+    reviewsTab.current?.focus({ preventScroll: true });
+    reviewsTab.current?.scrollIntoView({ block: 'start' });
+  };
   const isMine = !!me && recipe.author === me.id;
-  const canDelete = isMine || isMod;
+  const canManage = isMine || isMod;
   const myReview = me ? rs.find((r) => r.user === me.id) : null;
   const unknown = unknownInfo(recipe);
-  const firstAppliance = APPLIANCE[recipe.appliances[0]] || { name: 'Appliance', sprite: 'pan' };
+  const appliances = recipe.appliances.map((id) => APPLIANCE[id]).filter(Boolean);
+  const cost = costPerServing(recipe);
   const fav = favourites.includes(recipe.id);
   const required = recipe.ingredients.filter((i) => !i.optional && !ING[i.id]?.always);
   const missing = required.filter((i) => !pantrySet.has(i.id));
@@ -251,64 +326,73 @@ function RecipeView() {
       )}
       {recipe.status === 'rejected' && (
         <div className="status-bar rejected" role="status">
-          <Sprite name="tomato" size={22} />
+          <Sprite name="warning" size={22} />
           <span className="grow"><b>Needs changes.</b> {recipe.reason || 'A moderator sent this back.'}</span>
           {isMine && <Link to={`/recipe/${recipe.id}/edit`} className="btn sm">Edit and resend</Link>}
         </div>
       )}
       <section className="recipe-hero pixel">
-        <div className={`art ${recipe.cover ? 'has-photo' : ''}`} style={{ background: recipe.colour }}
-          {...(recipe.cover ? { role: 'button', tabIndex: 0, title: 'View photo', onClick: () => setViewer({ images: [{ src: recipe.cover, title: recipe.title }], index: 0 }), onKeyDown: (e) => e.key === 'Enter' && setViewer({ images: [{ src: recipe.cover, title: recipe.title }], index: 0 }) } : {})}>
-          <RecipeArt recipe={recipe} size={160} className={recipe.cover ? '' : 'float'} />
-          <span className="tag butter" style={{ position: 'absolute', top: 10, left: 10 }}>{recipe.meal}</span>
+        <div className={`art ${recipe.cover ? 'has-photo' : ''}`} style={{ background: recipe.colour }}>
+          <RecipeArt recipe={recipe} size={154} className={recipe.cover ? '' : 'float'} loading="eager" />
+          {recipe.cover && (
+            <button type="button" aria-label="View recipe photo" className="view-cover"
+              onClick={() => setViewer({ images: [{ src: recipe.cover, title: recipe.title }], index: 0 })} />
+          )}
         </div>
-        <div>
-          <div className="chips" style={{ marginBottom: 8 }}>
-            {recipe.tags.slice(0, 4).map((t) => <Link key={t} to={`/explore?tag=${t}`} className="tag mint" style={{ textDecoration: 'none' }}>#{t}</Link>)}
-          </div>
-          <h1 style={{ marginBottom: 8 }}>{recipe.title}</h1>
-          <p style={{ fontSize: '1.08rem' }}>{recipe.desc}</p>
-          <div className="row small byline">
-            <Avatar userId={recipe.author} size={28} link /> <span>by <UserLink userId={recipe.author} /></span>
-            <RatingPill value={avgRating(rs)} count={rs.length} />
+        <div className="recipe-heading">
+          <Link className="tag butter" to={`/explore?meal=${encodeURIComponent(recipe.meal)}`}>{recipe.meal}</Link>
+          <h1>{recipe.title}</h1>
+        </div>
+        <div className="recipe-summary">
+          {recipe.desc && <p>{recipe.desc}</p>}
+          <div className="recipe-meta">
+            <div className="byline">
+              <Avatar userId={recipe.author} size={28} link />
+              <UserLink userId={recipe.author} />
+              <button type="button" className="recipe-rating" onClick={showReviews}>
+                <Sprite name="star" size={18} />
+                {rs.length ? <><b>{avgRating(rs).toFixed(1)}</b> <span>{rs.length} review{rs.length === 1 ? '' : 's'}</span></> : <span>Reviews</span>}
+              </button>
+            </div>
+            {recipe.tags.length > 0 && (
+              <div className="recipe-tags">
+                {recipe.tags.slice(0, 4).map((t) => <Link key={t} to={`/explore?tag=${encodeURIComponent(t)}`}>#{t}</Link>)}
+              </div>
+            )}
           </div>
           <ul className="facts">
-            <li>
-              <Sprite name="clock" size={22} />
-              <span><b>{recipe.prep + recipe.cook} min</b><small>{recipe.cook ? `${recipe.prep} prep + ${recipe.cook} cook` : 'no cooking'}</small></span>
-            </li>
+            <li><Sprite name="clock" size={22} /> <b>{recipe.prep + recipe.cook} min</b></li>
             <li>
               <Sprite name="coin" size={22} />
-              <span><b>{unknown.price.length ? '≈ ' : ''}Rs {costPerServing(recipe)}</b><small title={unknown.price.length ? `No price yet for ${unknown.price.join(', ')}` : undefined}>{unknown.price.length ? 'per serving, some prices unknown' : 'per serving'}</small></span>
+              {unknown.price.length && !cost ? <b>Price unknown</b> : (
+                <span><b>{unknown.price.length ? '≈ ' : ''}Rs {cost}</b> <small>/ serving</small></span>
+              )}
             </li>
             <li>
-              <Sprite name={firstAppliance.sprite} size={22} />
-              <span><b>{firstAppliance.name}</b><small>{recipe.appliances.length > 1 ? `+${recipe.appliances.length - 1} more` : 'appliance'}</small></span>
+              <Sprite name={appliances[0]?.sprite || 'hand'} size={22} />
+              <b>{appliances.map((a) => a.name).join(' + ') || 'No appliance'}</b>
             </li>
-            <li className={`effort-fact tone-${effort.score}`}>
-              <Sprite name="flame" size={22} />
-              <span><b>{effort.label}</b><small>effort {effort.score}/5</small></span>
-            </li>
+            <li><Sprite name="flame" size={22} /> <b>{effort.label}</b></li>
           </ul>
-          <div className="row">
+          {unknown.price.length > 0 && cost > 0 && (
+            <p className="small muted">Price excludes {unknown.price.join(', ')}.</p>
+          )}
+          <div className="recipe-actions">
             <button className={`btn ${fav ? 'red' : 'white'}`} onClick={() => toggleFav(recipe.id)} disabled={recipe.status !== 'approved'} aria-pressed={fav}>
               <Sprite name="heart" size={20} /> {fav ? 'Saved' : 'Save'}
             </button>
-            <button className="btn" onClick={() => setSharing(true)}><Sprite name="camera" size={20} /> Share card</button>
-            {canDelete && (
-              <Link to={`/recipe/${recipe.id}/edit`} className="btn white push-right"><Sprite name="hand" size={20} /> Edit</Link>
+            <button className="btn" onClick={() => setSharing(true)}>Share</button>
+            {canManage && (
+              <>
+                <Link to={`/recipe/${recipe.id}/edit`} className="btn white">Edit</Link>
+                <button type="button" className="btn white danger" onClick={() => setConfirmDelete(true)}>Delete</button>
+              </>
             )}
-            {canDelete && (
-              <button type="button" className="btn white danger" onClick={() => setConfirmDelete(true)}>
-                <Sprite name="trash" size={20} /> Delete
-              </button>
-            )}
-
           </div>
         </div>
       </section>
 
-      <div className="two-col" style={{ marginTop: 26 }}>
+      <div className="two-col recipe-body">
         <div className="stack">
           <section className="pixel panel">
             <div className="row between">
@@ -318,11 +402,11 @@ function RecipeView() {
                   {haveCount === reqCount ? '✓ You have everything' : `You have ${haveCount} of ${reqCount}`}
                 </span>
               </div>
-              <div className="scaler" aria-label="Servings">
+              <div className="scaler" role="group" aria-label="Servings">
                 <span className="small">Servings</span>
-                <button className="btn sm white" onClick={() => setServings((s) => Math.max(1, s - 1))} aria-label="Fewer servings">−</button>
-                <b>{servings}</b>
-                <button className="btn sm white" onClick={() => setServings((s) => Math.min(12, s + 1))} aria-label="More servings">+</button>
+                <button className="btn sm white" onClick={() => setServings((s) => Math.max(1, s - 1))} aria-label="Fewer servings" disabled={servings <= 1}>−</button>
+                <b aria-live="polite">{servings}</b>
+                <button className="btn sm white" onClick={() => setServings((s) => Math.min(12, s + 1))} aria-label="More servings" disabled={servings >= 12}>+</button>
               </div>
             </div>
             <ul className="ing-list" style={{ marginTop: 10 }}>
@@ -331,7 +415,7 @@ function RecipeView() {
                 if (!ing) return null;
                 const have = ing.always || pantrySet.has(i.id);
                 return (
-                  <li key={i.id} className={!have && !i.optional ? 'missing' : ''}>
+                  <li key={i.id}>
                     <Sprite name={ing.sprite} size={30} title={ing.name} />
                     <span className="qty">{formatQty(i.qty * scale, ing.unit)}</span>
                     <span className="name">{ing.name}{i.note && <span className="muted small">, {i.note}</span>}</span>
@@ -353,7 +437,12 @@ function RecipeView() {
 
           <section className="pixel panel">
             <div className="row between" style={{ marginBottom: 6 }}>
-              <h2 style={{ margin: 0 }}>Steps</h2>
+              <div>
+                <h2 style={{ margin: 0 }}>Steps</h2>
+                <span className="small muted">
+                  {[recipe.prep && `${recipe.prep} min prep`, recipe.cook ? `${recipe.cook} min cook` : 'No cooking'].filter(Boolean).join(' · ')}
+                </span>
+              </div>
               {done.length > 0 && (
                 <span className="row small" style={{ gap: 8 }}>
                   <b>{done.length}/{recipe.steps.length} done</b>
@@ -363,14 +452,18 @@ function RecipeView() {
             </div>
             <ol className="steps">
               {recipe.steps.map((s, idx) => (
-                <li key={idx} className={done.includes(idx) ? 'done' : ''} title="Click to mark done" onClick={() => setDone((d) => (d.includes(idx) ? d.filter((x) => x !== idx) : [...d, idx]))}>
+                <li key={idx} className={done.includes(idx) ? 'done' : ''}>
+                  <button type="button" className="step-toggle" aria-label={`Step ${idx + 1} complete`} aria-pressed={done.includes(idx)}
+                    onClick={() => setDone((d) => d.includes(idx) ? d.filter((x) => x !== idx) : [...d, idx])}>
+                    {done.includes(idx) ? '✓' : idx + 1}
+                  </button>
                   <div>
                     <p style={{ margin: 0 }}>{s.text}</p>
-                    {s.tip && <div className="tip"><Sprite name="sparkle" size={18} /> <span>{s.tip}</span></div>}
+                    {s.tip && <div className="tip"><Sprite name="bulb" size={18} /> <span>{s.tip}</span></div>}
                   </div>
                   {isPhoto(s.photo) ? (
-                    <button type="button" className="step-pic photo" onClick={(e) => { e.stopPropagation(); openStep(idx); }} aria-label={`View photo for step ${idx + 1}`}>
-                      <img src={s.photo} alt="" />
+                    <button type="button" className="step-pic photo" onClick={() => openStep(idx)} aria-label={`View photo for step ${idx + 1}`}>
+                      <img src={s.photo} alt="" loading="lazy" decoding="async" />
                       <span className="zoom-hint" aria-hidden="true">⤢</span>
                     </button>
                   ) : (
@@ -404,8 +497,8 @@ function RecipeView() {
           )}
 
           <section className="pixel panel">
-            <div className="tabs" role="tablist">
-              <button role="tab" aria-selected={tab === 'reviews'} className={tab === 'reviews' ? 'on' : ''} onClick={() => setTab('reviews')}>Reviews ({rs.length})</button>
+            <div id="recipe-discussion" className="tabs" role="tablist">
+              <button ref={reviewsTab} role="tab" aria-selected={tab === 'reviews'} className={tab === 'reviews' ? 'on' : ''} onClick={() => setTab('reviews')}>Reviews ({rs.length})</button>
               <button role="tab" aria-selected={tab === 'qa'} className={tab === 'qa' ? 'on' : ''} onClick={() => setTab('qa')}>Questions</button>
             </div>
             {tab === 'reviews' ? (
@@ -413,10 +506,10 @@ function RecipeView() {
                 <ReviewForm key={myReview?.id || 'new'} recipe={recipe} mine={myReview} />
                 {rs.length === 0 && <p className="muted small">No reviews yet.</p>}
                 {rs.map((r) => (
-                  <div key={r.id} className="review">
+                  <div key={r.id} id={`reviews-${r.id}`} className="review">
                     <Avatar userId={r.user} link />
                     <div>
-                      <div className="row" style={{ gap: 8 }}>
+                      <div className="post-meta">
                         <UserLink userId={r.user} />
                         <Stars value={r.stars} size={14} />
                         {r.madeIt && <span className="tag butter">made it</span>}
@@ -427,13 +520,14 @@ function RecipeView() {
                       {r.photo && (
                         isPhoto(r.photo) ? (
                           <button type="button" className="review-photo photo" style={{ background: recipe.colour }} aria-label="View review photo"
-                            onClick={() => setViewer({ images: [{ src: r.photo, title: `@${userOf(r.user).handle}`, caption: r.text }], index: 0 })}>
-                            <img src={r.photo} alt="" /><span className="zoom-hint" aria-hidden="true">⤢</span>
+                            onClick={() => setViewer({ images: [{ src: r.photo, title: userOf(r.user).name, caption: r.text }], index: 0 })}>
+                            <img src={r.photo} alt="" loading="lazy" decoding="async" /><span className="zoom-hint" aria-hidden="true">⤢</span>
                           </button>
                         ) : (
                           <div className="review-photo" style={{ background: recipe.colour }}><Sprite name={r.photo} size={60} /></div>
                         )
                       )}
+                      <Thread key={params.toString()} recipe={recipe} kind="reviews" post={r} />
                     </div>
                   </div>
                 ))}
@@ -454,7 +548,7 @@ function RecipeView() {
           </section>
 
           <section className="pixel panel">
-            <h2>Nutrition <span className="small muted" style={{ fontFamily: 'var(--font-body)' }}>per serving</span></h2>
+            <h2>Nutrition <span className="small muted">per serving</span></h2>
             <div className="pie-wrap">
               <PieChart data={pie} />
               <div>
@@ -493,7 +587,7 @@ function RecipeView() {
             )}
           </section>
           )}
-          <button className="btn sm white" onClick={() => requireLogin('report a problem') && setReporting(true)}><Sprite name="tomato" size={16} /> Report a problem</button>
+          <button className="btn sm white" onClick={() => requireLogin('report a problem') && setReporting(true)}><Sprite name="flag" size={16} /> Report a problem</button>
         </aside>
       </div>
 
@@ -505,11 +599,11 @@ function RecipeView() {
             setDeleting(true);
             try {
               const title = recipe.title;
-              navigate(isMine ? '/me' : '/explore');
               await deleteRecipe(recipe.id);
+              navigate(isMine ? '/me' : '/explore', { replace: true });
               notify(`Deleted "${title}"`, 'pot');
             } catch (err) {
-              notify(err.message, 'tomato', 'error');
+              notify(err.message, 'warning', 'error');
               setDeleting(false);
             }
           }}>
@@ -522,7 +616,7 @@ function RecipeView() {
           <h2>Report a problem</h2>
           <p className="small muted" style={{ marginTop: 0 }}>Wrong amount, missing step, unsafe advice? Tell the moderators.</p>
           <textarea value={reportText} maxLength={500} onChange={(e) => { setReportText(e.target.value); setReportErr(''); }} placeholder="What's wrong?" aria-label="Report details" />
-          {reportErr && <span className="field-error" role="alert"><Sprite name="tomato" size={14} /> {reportErr}</span>}
+          {reportErr && <span className="field-error" role="alert">{reportErr}</span>}
           <div className="row" style={{ marginTop: 12 }}>
             <button className="btn red" disabled={reportBusy} onClick={async () => {
               if (reportText.trim().length < 3) return setReportErr('Tell us what is wrong.');
@@ -530,7 +624,7 @@ function RecipeView() {
               try {
                 await report({ kind: 'error', target: recipe.id, text: reportText.trim() });
                 setReportText(''); setReporting(false);
-                notify('Thanks! Sent to moderators', 'sparkle');
+                notify('Thanks! Sent to moderators', 'flag');
               } catch (err) { setReportErr(err.message); } finally { setReportBusy(false); }
             }}>{reportBusy ? 'Sending…' : 'Send report'}</button>
           </div>

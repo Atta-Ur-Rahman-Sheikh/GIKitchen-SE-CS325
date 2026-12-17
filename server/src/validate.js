@@ -1,3 +1,4 @@
+import { studentEmailPattern, studentEmailHint } from '../../client/src/lib/studentEmail.js';
 import { z } from 'zod';
 import { APPLIANCE, SPRITES, UNIT_IDS } from './shared.js';
 
@@ -10,8 +11,7 @@ const int = (lo, hi, label) => z.coerce.number({ invalid_type_error: `${label} m
   .int(`${label} must be a whole number.`).min(lo, `${label} must be at least ${lo}.`).max(hi, `${label} must be at most ${hi}.`);
 
 export const emailSchema = z.string().trim().toLowerCase()
-  .email('Enter a valid email address.')
-  .refine((e) => e.endsWith('@giki.edu.pk'), 'Use your GIKI email (ending in @giki.edu.pk).');
+  .min(1, 'Enter your email.').regex(studentEmailPattern, studentEmailHint);
 
 export const signupSchema = z.object({
   name: trimmed(40, 'Name').min(2, 'Name needs at least 2 characters.'),
@@ -55,8 +55,9 @@ export const recipeSchema = z.object({
   sprite: z.string().refine((s) => SPRITES.has(s), 'Unknown icon.').default('pot'),
   colour: colour.default('#ffe9a8'),
   cover: photo,
-  appliances: z.array(z.string()).min(1, 'Pick at least one appliance.').max(6)
-    .refine((a) => a.every((id) => APPLIANCE[id]), 'Unknown appliance.').transform((a) => [...new Set(a)]),
+  appliances: z.array(z.string()).min(1, 'Pick at least one appliance.').max(Object.keys(APPLIANCE).length)
+    .refine((a) => a.every((id) => Object.hasOwn(APPLIANCE, id)), 'Unknown appliance.').transform((a) => [...new Set(a)])
+    .refine((a) => a.length === 1 || !a.includes('none'), 'Select No appliance on its own.'),
   utensils: z.array(trimmed(40, 'Utensil')).max(15).default([]),
   tags: z.array(z.string().max(30)).max(14).default([]).transform((t) => [...new Set(t)]),
   notes: trimmed(1000, 'Notes').default(''),

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
@@ -72,12 +72,12 @@ export function Avatar({ userId, size = 36, link = false }) {
   return link && u.handle && u.id ? <Link to={`/u/${u.handle}`} className="avatar-link" aria-label={`${u.name}'s profile`}>{face}</Link> : face;
 }
 
-/** @handle that opens the person's profile. */
+/** Display name that opens the person's profile. */
 export function UserLink({ userId, suffix = '' }) {
   const { userOf } = useStore();
   const u = userOf(userId);
-  if (!u.id) return <span className="px muted">@{u.handle}{suffix}</span>;
-  return <Link to={`/u/${u.handle}`} className="px user-link">@{u.handle}{suffix}</Link>;
+  if (!u.id) return <span className="px muted">{u.name}{suffix}</span>;
+  return <Link to={`/u/${u.handle}`} className="px user-link">{u.name}{suffix}</Link>;
 }
 
 /** Back button: goes back in the app's history, or to a sensible page when opened from a shared link. */
@@ -100,22 +100,39 @@ export function Toast() {
   );
 }
 
-export function Modal({ onClose, children, label }) {
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  // Keep the page behind still while a dialog is open (matters most on phones).
-  useEffect(() => {
+export function Modal({ onClose, children, label, busy = false }) {
+  const dialog = useRef(null);
+  useLayoutEffect(() => {
+    const trigger = document.activeElement;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
+    const initial = window.matchMedia('(pointer: fine)').matches && dialog.current.querySelector('[data-initial-focus]');
+    (initial || dialog.current).focus({ preventScroll: true });
+    return () => {
+      document.body.style.overflow = prev;
+      trigger?.focus({ preventScroll: true });
+    };
   }, []);
+
+  const onKey = (e) => {
+    if (e.defaultPrevented) return;
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      if (!busy) onClose();
+    }
+    if (e.key !== 'Tab') return;
+    const items = [...dialog.current.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')]
+      .filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length);
+    const first = items[0], last = items.at(-1);
+    if (!first || e.target === dialog.current || e.target === (e.shiftKey ? first : last)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first)?.focus();
+    }
+  };
   return createPortal(
-    <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal pixel" role="dialog" aria-modal="true" aria-label={label}>
-        <button className="btn white sm close" onClick={onClose} aria-label="Close">✕</button>
+    <div className="modal-bg" onMouseDown={(e) => !busy && e.target === e.currentTarget && onClose()}>
+      <div className="modal pixel" ref={dialog} tabIndex={-1} onKeyDown={onKey} role="dialog" aria-modal="true" aria-label={label}>
+        <button type="button" disabled={busy} className="btn white sm close" onClick={onClose} aria-label="Close">✕</button>
         {children}
       </div>
     </div>,
@@ -124,10 +141,10 @@ export function Modal({ onClose, children, label }) {
 }
 
 /** Recipe cover: the uploaded photo if there is one (and it loads), otherwise the pixel icon. */
-export function RecipeArt({ recipe, size = 84, className = '' }) {
+export function RecipeArt({ recipe, size = 84, className = '', loading = 'lazy' }) {
   const [broken, setBroken] = useState(null); // the cover address that failed, so a new photo gets a fresh try
   if (recipe.cover && broken !== recipe.cover) {
-    return <img src={recipe.cover} alt={recipe.title} className={`cover-img ${className}`} loading="lazy" decoding="async" onError={() => setBroken(recipe.cover)} />;
+    return <img src={recipe.cover} alt={recipe.title} className={`cover-img ${className}`} loading={loading} decoding="async" onError={() => setBroken(recipe.cover)} />;
   }
   return <Sprite name={recipe.sprite} size={size} title={recipe.title} className={className} />;
 }
@@ -189,13 +206,13 @@ export function ConfirmDialog({ title, children, confirmLabel = 'Delete', onConf
   const cancelRef = useRef(null);
   useEffect(() => { cancelRef.current?.focus(); }, []);
   return (
-    <Modal onClose={onCancel} label={title}>
+    <Modal onClose={onCancel} label={title} busy={busy}>
       <div className="confirm">
-        <Sprite name="tomato" size={48} />
+        <Sprite name="warning" size={48} />
         <h2>{title}</h2>
         <div className="muted">{children}</div>
         <div className="row confirm-actions">
-          <button type="button" className="btn white" ref={cancelRef} onClick={onCancel} disabled={busy}>Keep it</button>
+          <button type="button" className="btn white" ref={cancelRef} onClick={onCancel} disabled={busy}>Cancel</button>
           <button type="button" className="btn red" onClick={onConfirm} disabled={busy}>{busy ? 'Working…' : confirmLabel}</button>
         </div>
       </div>
@@ -204,7 +221,7 @@ export function ConfirmDialog({ title, children, confirmLabel = 'Delete', onConf
 }
 
 /** Shown in place of a page that needs an account. */
-export function LoginPrompt({ sprite = 'chefhat', title = 'Log in to continue', children }) {
+export function LoginPrompt({ sprite = 'key', title = 'Log in to continue', children }) {
   const next = encodeURIComponent(window.location.hash.replace(/^#/, '') || '/');
   return (
     <div className="empty pixel login-prompt">
@@ -225,35 +242,34 @@ export function RecipeCard({ recipe, match }) {
   const effort = effortIndex(recipe);
   const fav = favourites.includes(recipe.id);
   return (
-    <Link to={`/recipe/${recipe.id}`} className="card pixel">
-      <div className="card-art" style={{ background: recipe.colour }}>
-        <RecipeArt recipe={recipe} size={84} />
-        <button
-          className="btn white icon sm corner"
-          aria-label={fav ? 'Remove from favourites' : 'Save to favourites'}
-          onClick={(e) => { e.preventDefault(); toggleFav(recipe.id); }}
-        >
-          <Sprite name="heart" size={18} className={fav ? '' : 'off'} style={fav ? undefined : { opacity: 0.3, filter: 'grayscale(1)' }} />
-        </button>
-      </div>
-      <div className="card-body">
-        <h3>{recipe.title}</h3>
-        <div className="card-meta">
-          <span><Sprite name={APPLIANCE[recipe.appliances[0]]?.sprite} size={16} /> {APPLIANCE[recipe.appliances[0]]?.name}</span>
-          <span><Sprite name="clock" size={16} /> {recipe.prep + recipe.cook} min</span>
-          <span>Rs {costPerServing(recipe)}</span>
+    <article className="recipe-tile pixel">
+      <Link to={`/recipe/${recipe.id}`} className="card">
+        <div className="card-art" style={{ background: recipe.colour }}>
+          <RecipeArt recipe={recipe} size={84} />
         </div>
-        {match && match.status !== 'ready' && (
-          <div className="small missing-line">
-            Need: <b>{match.missing.map((m) => INGREDIENTS.find((i) => i.id === m.id)?.name).join(', ')}</b>
+        <div className="card-body">
+          <h3>{recipe.title}</h3>
+          <div className="card-meta">
+            <span><Sprite name={APPLIANCE[recipe.appliances[0]]?.sprite} size={16} /> {APPLIANCE[recipe.appliances[0]]?.name}</span>
+            <span><Sprite name="clock" size={16} /> {recipe.prep + recipe.cook} min</span>
+            <span>Rs {costPerServing(recipe)}</span>
           </div>
-        )}
-        <div className="card-foot">
-          <EffortPill effort={effort} />
-          <RatingPill value={avgRating(rs)} count={rs.length} />
+          {match && match.status !== 'ready' && (
+            <div className="small missing-line">
+              Need: <b>{match.missing.map((m) => INGREDIENTS.find((i) => i.id === m.id)?.name).join(', ')}</b>
+            </div>
+          )}
+          <div className="card-foot">
+            <EffortPill effort={effort} />
+            <RatingPill value={avgRating(rs)} count={rs.length} />
+          </div>
         </div>
-      </div>
-    </Link>
+      </Link>
+      <button type="button" className="btn white icon sm corner" aria-pressed={fav}
+        aria-label={`Save ${recipe.title} to favourites`} onClick={() => toggleFav(recipe.id)}>
+        <Sprite name="heart" size={18} className={fav ? '' : 'off'} />
+      </button>
+    </article>
   );
 }
 
@@ -279,6 +295,26 @@ export function PieChart({ data, size = 140 }) {
   );
 }
 
+export function ApplianceSummary({ selected, controls, expanded, onToggle }) {
+  return (
+    <button className="tool-summary" type="button" aria-expanded={expanded} aria-controls={controls} onClick={onToggle}>
+      <Sprite name={selected[0]?.sprite || 'kettle'} size={34} />
+      <span><b>Appliances</b><small>{selected.map((a) => a.name).join(', ') || 'None selected'}</small></span>
+      <span className="btn sm white">{expanded ? 'Done' : 'Edit'}</span>
+    </button>
+  );
+}
+
+export function PhoneSections({ label, sections, current, onSelect }) {
+  return (
+    <div className="phone-switch" role="group" aria-label={label}>
+      {sections.map(([key, name]) => (
+        <button type="button" key={key} aria-pressed={key === current} onClick={() => onSelect(key)}>{name}</button>
+      ))}
+    </div>
+  );
+}
+
 /** Searchable dropdown for ingredients (autocomplete). */
 export function IngredientPicker({ onPick, exclude = [], placeholder = 'Search ingredients… e.g. egg, rice, chilli', allowAdd = true }) {
   const { catalog, requireLogin } = useStore();
@@ -288,10 +324,16 @@ export function IngredientPicker({ onPick, exclude = [], placeholder = 'Search i
   const [adding, setAdding] = useState(null);
   const ref = useRef(null);
   const t = q.trim().toLowerCase();
-  const results = useMemo(() => INGREDIENTS.filter((i) => !i.always && !exclude.includes(i.id)
-    && (!t || i.name.toLowerCase().includes(t) || i.cat.toLowerCase().includes(t))).slice(0, 12),
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  [t, exclude, catalog]);
+  const results = useMemo(() => {
+    // Exact names come before partial names and broader category matches.
+    const rank = (i) => {
+      const name = i.name.toLowerCase();
+      return name === t ? 0 : name.startsWith(t) ? 1 : name.includes(t) ? 2 : 3;
+    };
+    return INGREDIENTS.filter((i) => !i.always && !exclude.includes(i.id)
+      && (!t || i.name.toLowerCase().includes(t) || i.cat.toLowerCase().includes(t)))
+      .sort((a, b) => rank(a) - rank(b)).slice(0, 12);
+  }, [t, exclude, catalog]);
   // Offer "add it" when what they typed isn't an existing ingredient.
   const canAdd = allowAdd && t.length >= 2 && !INGREDIENTS.some((i) => i.name.toLowerCase() === t);
   const options = canAdd ? [...results, { add: true }] : results;
@@ -308,6 +350,7 @@ export function IngredientPicker({ onPick, exclude = [], placeholder = 'Search i
       if (requireLogin('add an ingredient')) setAdding(q.trim());
       return;
     }
+    if (window.matchMedia('(max-width: 760px)').matches) ref.current?.querySelector('input')?.blur();
     onPick(opt); setQ(''); setActive(0);
   };
 
@@ -317,9 +360,15 @@ export function IngredientPicker({ onPick, exclude = [], placeholder = 'Search i
         type="search" value={q} placeholder={placeholder} aria-label="Search ingredients"
         role="combobox" aria-expanded={open} aria-controls="ing-list" aria-autocomplete="list"
         onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(0); }}
-        onFocus={() => setOpen(true)}
+        onFocus={(e) => {
+          setOpen(true);
+          if (window.matchMedia('(max-width: 760px)').matches && e.target.closest('.cook-page, .share-page')) {
+            requestAnimationFrame(() => ref.current?.querySelector('input')?.scrollIntoView({ block: 'start' }));
+          }
+        }}
+        onClick={() => setOpen(true)}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, options.length - 1)); setOpen(true); }
+          if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.max(0, Math.min(a + 1, options.length - 1))); setOpen(true); }
           if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
           if (e.key === 'Enter' && open && options[active]) { e.preventDefault(); pick(options[active]); }
           if (e.key === 'Escape') setOpen(false);
@@ -330,7 +379,7 @@ export function IngredientPicker({ onPick, exclude = [], placeholder = 'Search i
           {options.map((i, idx) => (i.add ? (
             <li key="add" role="option" aria-selected={idx === active} className="picker-add"
               onMouseDown={(e) => { e.preventDefault(); pick(i); }} onMouseEnter={() => setActive(idx)}>
-              <Sprite name="sparkle" size={22} />
+              <Sprite name="basket" size={22} />
               <span>
                 {results.length ? <>Can't find it? Add “{q.trim()}”</> : <>No “{q.trim()}” yet. Add it as a new ingredient</>}
                 <span className="small muted picker-add-hint">Takes a few seconds. A moderator checks it later.</span>

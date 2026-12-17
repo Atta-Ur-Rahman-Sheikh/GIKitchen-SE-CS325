@@ -10,6 +10,36 @@ import { answerSchema, moderateSchema, questionSchema, recipeSchema, reviewSchem
 
 const router = Router();
 
+// The table names come only from this fixed list. Lock the post while counting
+// so two simultaneous reactions return counts in the order they commit.
+for (const kind of ['question', 'review']) {
+  const path = `/${kind}s/:id/like`;
+  const changeLike = ah(async (req, res) => {
+    const { id } = req.params;
+    if (!/^[1-9]\d{0,9}$/.test(id)) throw notFound('Post unavailable.');
+    const liked = req.method === 'PUT';
+    const result = await tx(async (c) => {
+      const { rows: [post] } = await c.query(
+        `SELECT p.user_id FROM ${kind}s p JOIN recipes r ON r.id = p.recipe_id
+         WHERE p.id = $1::bigint AND r.status = 'approved' FOR UPDATE OF p FOR SHARE OF r`, [id]);
+      if (!post) throw notFound('This post is no longer available.');
+      if (post.user_id === req.user.id) throw badRequest(`You can't like your own ${kind}.`);
+      // Retain the read state so repeatedly liking a post cannot spam its author.
+      await c.query(liked
+        ? `INSERT INTO ${kind}_likes (post_id, user_id) VALUES ($1, $2)
+           ON CONFLICT (post_id, user_id) DO UPDATE SET active = true WHERE NOT ${kind}_likes.active`
+        : `UPDATE ${kind}_likes SET active = false, owner_read = true
+           WHERE post_id = $1 AND user_id = $2 AND active`, [id, req.user.id]);
+      const { rows: [row] } = await c.query(
+        `SELECT count(*)::int AS likes FROM ${kind}_likes WHERE post_id = $1 AND active`, [id]);
+      return { liked, likes: row.likes };
+    });
+    res.json(result);
+  });
+  router.put(path, requireAuth, changeLike);
+  router.delete(path, requireAuth, changeLike);
+}
+
 const slug = (title) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 40) || 'recipe';
 
 async function getRecipe(id) {
@@ -35,11 +65,23 @@ async function checkAgainstCatalog(body) {
 }
 
 /** Stores new photos (data URLs); keeps ones already stored. */
-async function storePhotos(body) {
-  const cover = await storeImage(body.cover, 'Cover photo');
-  const stepPhotos = [];
-  for (const [i, s] of body.steps.entries()) stepPhotos.push(await storeImage(s.photo, `Photo for step ${i + 1}`));
-  return { cover, stepPhotos };
+async function storePhotos(body, existing = []) {
+  const created = [];
+  async function save(value, label) {
+    const path = await storeImage(value, label);
+    if (path && value.startsWith('data:')) created.push(path);
+    else if (path && !existing.includes(path)) throw badRequest('Choose a photo from this recipe or upload a new one.');
+    return path;
+  }
+  try {
+    const cover = await save(body.cover, 'Cover photo');
+    const stepPhotos = [];
+    for (const [i, step] of body.steps.entries()) stepPhotos.push(await save(step.photo, `Photo for step ${i + 1}`));
+    return { cover, stepPhotos };
+  } catch (err) {
+    await removeImages(created);
+    throw err;
+  }
 }
 
 async function writeParts(c, id, body, stepPhotos) {
@@ -86,7 +128,7 @@ router.put('/:id', requireAuth, ah(async (req, res) => {
 
   const { rows: oldSteps } = await query('SELECT photo FROM recipe_steps WHERE recipe_id = $1', [r.id]);
   const before = [r.cover, ...oldSteps.map((s) => s.photo)].filter(Boolean);
-  const { cover, stepPhotos } = await storePhotos(body);
+  const { cover, stepPhotos } = await storePhotos(body, before);
   const after = new Set([cover, ...stepPhotos].filter(Boolean));
   const status = r.author_id === req.user.id && !staff ? 'pending' : r.status;
 
@@ -133,7 +175,9 @@ router.patch('/:id/moderation', requireModerator, ah(async (req, res) => {
   const { status, reason } = moderateSchema.parse(req.body);
   const r = await getRecipe(req.params.id);
   if (r.status === status) throw badRequest(`This recipe is already ${status === 'approved' ? 'published' : status}.`);
-  await query('UPDATE recipes SET status = $2, reason = $3 WHERE id = $1', [r.id, status, status === 'rejected' ? reason : null]);
+  const changed = await query('UPDATE recipes SET status = $2, reason = $3 WHERE id = $1 AND status = $4',
+    [r.id, status, status === 'rejected' ? reason : null, r.status]);
+  if (!changed.rowCount) throw badRequest('This recipe changed. Refresh before moderating it again.');
   res.json({ ok: true, status });
 }));
 
@@ -145,6 +189,9 @@ router.post('/:id/reviews', requireAuth, ah(async (req, res) => {
   if (r.author_id === req.user.id) throw badRequest("You can't review your own recipe.");
   const { rows: [old] } = await query('SELECT photo FROM reviews WHERE recipe_id = $1 AND user_id = $2', [r.id, req.user.id]);
   const photo = await storeImage(body.photo, 'Review photo');
+  if (photo && !body.photo.startsWith('data:') && photo !== old?.photo) {
+    throw badRequest('Upload a new photo or keep the one on your review.');
+  }
   const row = await tx(async (c) => {
     const { rows: [rv] } = await c.query(
       `INSERT INTO reviews (recipe_id, user_id, stars, text, made_it, photo) VALUES ($1,$2,$3,$4,$5,$6)
@@ -154,7 +201,11 @@ router.post('/:id/reviews', requireAuth, ah(async (req, res) => {
       [r.id, req.user.id, body.stars, body.text, body.madeIt, photo],
     );
     if (body.madeIt) await c.query('INSERT INTO made_it (user_id, recipe_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [req.user.id, r.id]);
+    else await c.query('DELETE FROM made_it WHERE user_id = $1 AND recipe_id = $2', [req.user.id, r.id]);
     return rv;
+  }).catch(async (err) => {
+    if (photo && photo !== old?.photo) await removeImages([photo]);
+    throw err;
   });
   if (old?.photo && old.photo !== photo) await removeImages([old.photo]);
   res.status(old ? 200 : 201).json({ review: reviewOut(row), updated: !!old });
@@ -173,6 +224,25 @@ async function deleteOwned(table, id, user) {
 router.delete('/reviews/:rid', requireAuth, ah(async (req, res) => {
   const row = await deleteOwned('reviews', req.params.rid, req.user);
   if (row.photo) await removeImages([row.photo]);
+  res.json({ ok: true });
+}));
+
+router.post('/reviews/:rid/replies', requireAuth, ah(async (req, res) => {
+  const { text } = answerSchema.parse(req.body);
+  if (!/^[1-9]\d{0,9}$/.test(req.params.rid)) throw notFound('Review unavailable.');
+  const { rows: [reply] } = await query(
+    `INSERT INTO review_replies (review_id, user_id, text)
+     SELECT v.id, $2, $3 FROM reviews v JOIN recipes r ON r.id = v.recipe_id
+     WHERE v.id = $1::bigint AND r.status = 'approved'
+     RETURNING id, user_id AS "user", text, created_at AS date`,
+    [req.params.rid, req.user.id, text]);
+  if (!reply) throw notFound('Review unavailable.');
+  res.status(201).json({ reply });
+}));
+
+router.delete('/replies/:id', requireAuth, ah(async (req, res) => {
+  if (!/^[1-9]\d{0,9}$/.test(req.params.id) || Number(req.params.id) > 2147483647) throw notFound('Reply unavailable.');
+  await deleteOwned('review_replies', req.params.id, req.user);
   res.json({ ok: true });
 }));
 

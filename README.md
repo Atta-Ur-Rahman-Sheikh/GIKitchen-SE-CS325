@@ -2,6 +2,7 @@
   <img src="client/public/og.png" alt="GIKitchen banner: a pixel-art rice cooker wearing a chef's hat" width="840">
 
   <h1>GIKitchen</h1>
+  <p><a href="https://gikitchen.atta-dev.workers.dev/">Open GIKitchen</a></p>
   <p>Recipes for hostel rooms, built around what you actually have.</p>
 
   <p>
@@ -26,13 +27,13 @@ It was built for **CS325 Software Engineering** at GIKI by Group 11.
 
 **Recipes.** Scale servings, tick off steps as you go, and see prep and cook time, utensils, cost per serving, an effort score and estimated nutrition. You can keep private notes on any recipe.
 
-**Community.** Submit your own recipes with cover and step photos, review other people's (photos allowed), ask questions, or export a pixel-art story card in one of six themes.
+**Community.** Submit recipes with cover and step photos, post photo reviews, ask questions and reply to reviews. Like other students' questions and reviews. Copy a recipe link or export a story card in one of six pixel-art themes.
 
 **Campus shops.** Browse price and stock reports, suggest corrections, or add an ingredient that's missing from the catalog. New ingredients are usable straight away and stay marked until a moderator checks them.
 
-**Profiles.** Save favourites, track what you've submitted and cooked, collect badges, and look at other people's public profiles.
+**Profiles.** Save favourites, track what you've submitted and cooked, customize your public profile and collect badges. The inbox in Me shows new activity on your posts.
 
-**Moderation.** Moderators review submissions, reports, new ingredients and shop prices. Admins can also manage shops, accounts and site settings.
+**Moderation.** Moderators review submissions, reports, new ingredients and shop prices. Admins can also manage shops, accounts, site settings and badge rules, and give individual awards.
 
 <details>
 <summary>Mapping to the CS325 scope</summary>
@@ -143,7 +144,12 @@ All paths are relative to `/api`. Signed-in requests send `Authorization: Bearer
 | `GET /health`, `GET /bootstrap` | Database check; initial app data |
 | `POST /auth/signup`, `POST /auth/login` | Register or log in, receive a session token |
 | `GET/PATCH/DELETE /auth/me`, `PATCH /auth/password` | Manage the current account |
-| `GET /users/:handle` | Public profile |
+| `GET /users/:handle` | Public profile, active badges and progress |
+| `GET /me/notifications`, `PUT /me/notifications/:kind/:id` | Read the inbox and mark a notification as read |
+| `GET/POST /admin/badges`, `PUT/DELETE /admin/badges/:id` | Manage badge definitions, rarity, goals and visibility |
+| `PUT/DELETE /admin/badges/:id/awards/:user` | Give or revoke a manual award |
+| `PUT/DELETE /recipes/questions/:id/like`, `PUT/DELETE /recipes/reviews/:id/like` | Like or unlike a question or review |
+| `POST /recipes/reviews/:rid/replies`, `DELETE /recipes/replies/:id` | Post or remove a reply to a review |
 | `PUT /me/pantry`, `PUT /me/appliances` | Update pantry and equipment |
 | `PUT/DELETE /me/favourites/:id`, `PUT /me/notes/:id` | Favourites and private notes |
 | `POST /recipes`, `PUT/DELETE /recipes/:id` | Submit, edit or delete a recipe |

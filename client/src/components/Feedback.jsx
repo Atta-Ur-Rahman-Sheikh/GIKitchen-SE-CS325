@@ -2,13 +2,12 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
 import { Modal } from './ui.jsx';
-import { useStore } from '../state/store.jsx';
 import { api } from '../lib/api.js';
 
 const KINDS = [
-  { id: 'bug', label: 'Something is broken', sprite: 'tomato', hint: 'What did you do, and what went wrong?' },
-  { id: 'idea', label: 'I have an idea', sprite: 'sparkle', hint: 'What would make GIKitchen better for you?' },
-  { id: 'other', label: 'Something else', sprite: 'tea', hint: 'Tell us anything.' },
+  { id: 'bug', label: 'Something is broken', sprite: 'bug', hint: 'What did you do, and what went wrong?' },
+  { id: 'idea', label: 'I have an idea', sprite: 'bulb', hint: 'What would make GIKitchen better for you?' },
+  { id: 'other', label: 'Something else', sprite: 'chat', hint: 'Tell us anything.' },
 ];
 
 /** Opens the feedback form from anywhere: openFeedback({ kind, text }). */
@@ -18,7 +17,7 @@ export const openFeedback = (detail = {}) => window.dispatchEvent(new CustomEven
 export function FeedbackButton({ className = 'btn sm white', label = 'Report a bug or idea', kind }) {
   return (
     <button type="button" className={className} onClick={() => openFeedback({ kind })}>
-      <Sprite name="hand" size={16} /> {label}
+      {label}
     </button>
   );
 }
@@ -35,7 +34,6 @@ export function FeedbackHost() {
 }
 
 function FeedbackForm({ initial, onClose }) {
-  const { me } = useStore();
   const { pathname, search } = useLocation();
   const [kind, setKind] = useState(initial.kind || '');
   const [text, setText] = useState(initial.text || '');
@@ -81,9 +79,9 @@ function FeedbackForm({ initial, onClose }) {
 
   return (
     <Modal label="Send feedback" onClose={onClose}>
-      <h2>Help us improve GIKitchen</h2>
-      <p className="small muted" style={{ marginTop: -6 }}>Goes straight to the people who run the site.</p>
-      {err.msg && <div className="auth-error" role="alert"><Sprite name="tomato" size={20} /> {err.msg}</div>}
+      <h2>Send feedback</h2>
+      <p className="small muted" style={{ marginTop: -6 }}>Send a bug report or idea to the GIKitchen team.</p>
+      {err.msg && <div className="auth-error" role="alert"><Sprite name="warning" size={20} /> {err.msg}</div>}
       <form onSubmit={send} noValidate>
         <div className="feedback-kinds" role="radiogroup" aria-label="What kind of note">
           {KINDS.map((x) => (
@@ -93,18 +91,18 @@ function FeedbackForm({ initial, onClose }) {
             </button>
           ))}
         </div>
-        {err.kind && <span className="field-error"><Sprite name="tomato" size={14} /> {err.kind}</span>}
+        {err.kind && <span className="field-error">{err.kind}</span>}
         <label className="field" style={{ marginTop: 12 }}><span className="field-head">Your message <small className="count">{text.length}/1000</small></span>
           <textarea value={text} maxLength={1000} rows={5} onChange={(e) => { setText(e.target.value); setErr((p) => ({ ...p, text: undefined })); }}
             placeholder={k?.hint || 'Pick one above, then write here.'} className={err.text ? 'invalid' : undefined} />
-          {err.text && <span className="field-error"><Sprite name="tomato" size={14} /> {err.text}</span>}
+          {err.text && <span className="field-error">{err.text}</span>}
         </label>
         <label className="field"><span>How can we reach you? <small className="muted">(optional)</small></span>
           <input type="text" maxLength={100} value={contact} onChange={(e) => setContact(e.target.value)}
-            placeholder={me ? `We'll know it's @${me.handle}. Add a number if you like.` : 'Email or phone, if you want a reply'} />
+            placeholder="Email or phone" />
         </label>
         <p className="small muted" style={{ marginTop: -4 }}>We also save which page you were on and your browser, to help find bugs.</p>
-        <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <div className="dialog-actions">
           <button type="button" className="btn white" onClick={onClose}>Cancel</button>
           <button className="btn red" disabled={busy}>{busy ? 'Sending…' : 'Send'}</button>
         </div>

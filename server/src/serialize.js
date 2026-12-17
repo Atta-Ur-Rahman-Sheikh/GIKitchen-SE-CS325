@@ -46,5 +46,6 @@ export async function loadRecipes(where = 'TRUE', params = [], { withReason = ()
 }
 
 export const reviewOut = (r) => clean({
+  likes: r.likes, liked: r.liked,
   id: r.id, recipe: r.recipe_id, user: r.user_id, stars: r.stars, text: r.text, madeIt: r.made_it, photo: photoUrl(r.photo), date: r.created_at,
 });

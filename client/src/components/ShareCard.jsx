@@ -81,7 +81,7 @@ function loadImg(src) {
 }
 
 async function render(canvas, { recipe, mode, photo, author, theme }) {
-  await Promise.all([document.fonts?.load('700 80px "Pixelify Sans"'), document.fonts?.load('800 40px Nunito')]).catch(() => {});
+  await document.fonts?.load('700 80px "Kitchen Pixel"', 'GIKitchen 0123456789').catch(() => {});
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas not supported');
   const t = theme;
@@ -91,7 +91,7 @@ async function render(canvas, { recipe, mode, photo, author, theme }) {
 
   // header
   ctx.fillStyle = t.text;
-  ctx.font = '700 64px "Pixelify Sans", monospace';
+  ctx.font = '700 64px "Kitchen Pixel", monospace';
   ctx.textAlign = 'center';
   ctx.fillText(mode === 'made' ? 'I MADE THIS!' : 'TRY THIS RECIPE', W / 2, 170);
   drawSprite(ctx, t.sparkle, 110, 100, 96);
@@ -119,7 +119,7 @@ async function render(canvas, { recipe, mode, photo, author, theme }) {
   let size = 84;
   let lines;
   do {
-    ctx.font = `700 ${size}px "Pixelify Sans", monospace`;
+    ctx.font = `700 ${size}px "Kitchen Pixel", monospace`;
     lines = wrap(ctx, recipe.title, W - 200);
     size -= 6;
   } while (lines.length > 2 && size > 52);
@@ -143,20 +143,20 @@ async function render(canvas, { recipe, mode, photo, author, theme }) {
     ctx.textAlign = 'left';
     ctx.fillStyle = t.statText;
     let fs = 40;
-    ctx.font = `800 ${fs}px Nunito, sans-serif`;
-    while (ctx.measureText(txt).width > bw - 124 && fs > 26) { fs -= 2; ctx.font = `800 ${fs}px Nunito, sans-serif`; }
+    ctx.font = `700 ${fs}px "Kitchen Pixel", monospace`;
+    while (ctx.measureText(txt).width > bw - 124 && fs > 26) { fs -= 2; ctx.font = `700 ${fs}px "Kitchen Pixel", monospace`; }
     ctx.fillText(txt, x + 110, y0 + 90);
   });
 
   // footer
   ctx.textAlign = 'center';
-  ctx.font = '600 48px "Pixelify Sans", monospace';
+  ctx.font = '600 48px "Kitchen Pixel", monospace';
   ctx.fillStyle = t.sub;
-  ctx.fillText(`by @${author.handle}`, W / 2, y0 + 250);
+  ctx.fillText(`by ${author.name}`, W / 2, y0 + 250, W - 180);
   pixelBox(ctx, 200, H - 230, W - 400, 140, t.badge, 10);
   drawSprite(ctx, 'logo', 230, H - 215, 110);
   ctx.fillStyle = '#3b2a2a';
-  ctx.font = '700 64px "Pixelify Sans", monospace';
+  ctx.font = '700 64px "Kitchen Pixel", monospace';
   ctx.textAlign = 'left';
   ctx.fillText('GIKitchen', 360, H - 140);
 }
@@ -169,6 +169,21 @@ export default function ShareCard({ recipe, onClose }) {
   const [photo, setPhoto] = useState(recipe.cover || null);
   const [status, setStatus] = useState('drawing'); // drawing | ready | error
   const [busy, setBusy] = useState(false);
+  const url = new URL(window.location.pathname, window.location.origin);
+  url.hash = '/recipe/' + encodeURIComponent(recipe.id);
+  const link = recipe.status === 'approved' ? url.href : '';
+  const linkField = useRef(null);
+  const [copyMessage, setCopyMessage] = useState('');
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopyMessage('Link copied!');
+    } catch {
+      linkField.current?.focus();
+      linkField.current?.select();
+      setCopyMessage('Select and copy the link above.');
+    }
+  }
   const author = userOf(recipe.author);
   const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
 
@@ -203,7 +218,7 @@ export default function ShareCard({ recipe, onClose }) {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       notify('Card saved', 'sparkle');
     } catch {
-      notify("Couldn't create the image. Please try again.", 'tomato', 'error');
+      notify("Couldn't create the image. Please try again.", 'warning', 'error');
     } finally { setBusy(false); }
   };
 
@@ -213,14 +228,14 @@ export default function ShareCard({ recipe, onClose }) {
       const blob = await getBlob();
       const file = new File([blob], fileName, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: recipe.title, text: `${recipe.title} on GIKitchen` });
+        await navigator.share({ files: [file], title: recipe.title, text: `${recipe.title} on GIKitchen`, ...(link && { url: link }) });
       } else {
         setBusy(false);
         await download();
         return;
       }
     } catch (err) {
-      if (err?.name !== 'AbortError') notify("Sharing didn't work here, so try Download instead.", 'tomato', 'error');
+      if (err?.name !== 'AbortError') notify("Sharing didn't work here, so try Download instead.", 'warning', 'error');
     } finally { setBusy(false); }
   };
 
@@ -228,7 +243,12 @@ export default function ShareCard({ recipe, onClose }) {
 
   return (
     <Modal onClose={onClose} label="Share recipe card">
-      <h2><Sprite name="camera" size={28} /> Share to your story</h2>
+      <h2><Sprite name="camera" size={28} /> Share recipe</h2>
+      {link && <div className="recipe-link">
+        <input ref={linkField} type="text" aria-label="Recipe link" readOnly value={link} onFocus={(e) => e.target.select()} />
+        <button type="button" className="btn sm" onClick={copyLink}>Copy link</button>
+        {copyMessage && <span role="status" className="small">{copyMessage}</span>}
+      </div>}
 
       <div className="share-layout">
         <div className="share-preview">
@@ -265,7 +285,7 @@ export default function ShareCard({ recipe, onClose }) {
           </div>
 
           <div className="row share-actions">
-            <button type="button" className="btn red" onClick={share} disabled={disabled}><Sprite name="sparkle" size={20} /> Share</button>
+            <button type="button" className="btn red" onClick={share} disabled={disabled}><Sprite name="card" size={20} /> Share</button>
             <button type="button" className="btn white" onClick={download} disabled={disabled}>Download</button>
           </div>
         </div>

@@ -1,14 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
-import { EffortFlames, IngredientPicker, Lightbox, LoginPrompt } from '../components/ui.jsx';
+import { ApplianceSummary, EffortFlames, IngredientPicker, Lightbox, LoginPrompt, PhoneSections } from '../components/ui.jsx';
+import { usePhone } from '../lib/useMobileList.js';
 import { useStore } from '../state/store.jsx';
 import { APPLIANCES, APPLIANCE, MEAL_TYPES, TAGS } from '../data/meta.js';
 import { ING } from '../data/ingredients.js';
 import { costPerServing, effortIndex } from '../lib/recipeMath.js';
 import { handleImageInput } from '../lib/images.js';
 
-const DRAFT_KEY = 'gikitchen:draft';
+
+const SECTIONS = [['basics', 'Basics'], ['ingredients', 'Ingredients'], ['steps', 'Steps'], ['card', 'Card']];
+function sectionForField(id) {
+  if (id === 'f-ingredients' || id.startsWith('f-qty-')) return 'ingredients';
+  if (id.startsWith('f-step-') || id === 'f-notes') return 'steps';
+  return 'basics';
+}
+
 const ICONS_SHOWN = 14;
 const COVERS = [
   'pot', 'noodles', 'rice', 'daal', 'curry', 'soup', 'salad', 'egg', 'sandwich', 'burger', 'pizza', 'pancakes', 'bread', 'cheese',
@@ -20,7 +28,7 @@ const COLOURS = ['#ffe9a8', '#ffe0d6', '#d8f0d0', '#cfe8f5', '#e6dcf5', '#f3dcc0
 const LIMITS = { title: [3, 60], desc: 160, prep: 180, cook: 240, servings: 12, step: 400 };
 
 const blank = () => ({
-  title: '', desc: '', meal: 'Dinner', prep: 5, cook: 10, servings: 1, appliances: ['kettle'], utensils: '',
+  title: '', desc: '', meal: MEAL_TYPES.includes('Dinner') ? 'Dinner' : MEAL_TYPES[0] || '', prep: 5, cook: 10, servings: 1, appliances: ['kettle'], utensils: '',
   ingredients: [], steps: [{ text: '', tip: '', photo: null }], tags: [], notes: '',
   sprite: 'pot', colour: COLOURS[0], cover: null, skill: 1, cleanup: 1,
 });
@@ -29,9 +37,9 @@ const isNum = (v, lo, hi) => v !== '' && Number.isFinite(+v) && +v >= lo && +v <
 const str = (v, d = '') => (typeof v === 'string' ? v : d);
 
 /** Restore a saved draft, keeping only fields that still make sense. */
-function loadDraft() {
+function loadDraft(draftKey) {
   try {
-    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    const d = JSON.parse(localStorage.getItem(draftKey) || 'null');
     if (!d || typeof d !== 'object') return null;
     const b = blank();
     const steps = Array.isArray(d.steps) ? d.steps.filter((s) => s && typeof s === 'object')
@@ -62,15 +70,21 @@ function fromRecipe(r) {
   return {
     ...b,
     title: r.title, desc: r.desc || '', notes: r.notes || '', utensils: (r.utensils || []).join(', '),
-    meal: r.meal, prep: r.prep, cook: r.cook, servings: r.servings, skill: r.skill || 1, cleanup: r.cleanup || 1,
-    appliances: r.appliances.filter((a) => APPLIANCE[a]), tags: [...(r.tags || [])],
+    meal: MEAL_TYPES.includes(r.meal) ? r.meal : '', prep: r.prep, cook: r.cook, servings: r.servings, skill: r.skill || 1, cleanup: r.cleanup || 1,
+    appliances: r.appliances.filter((a) => APPLIANCE[a] && (a !== 'none' || r.appliances.length === 1)), tags: (r.tags || []).filter((tag) => TAGS.includes(tag)),
     ingredients: r.ingredients.map((i) => ({ id: i.id, qty: i.qty, note: i.note || '', optional: !!i.optional })),
     steps: r.steps.length ? r.steps.map((s) => ({ text: s.text, tip: s.tip || '', photo: s.photo || null })) : b.steps,
     sprite: r.sprite || b.sprite, colour: r.colour || b.colour, cover: r.cover || null,
   };
 }
 
-const isBlank = (f) => !f.title.trim() && !f.desc.trim() && !f.ingredients.length && !f.steps.some((s) => s.text.trim() || s.photo) && !f.cover && !f.notes.trim();
+function isBlank(f) {
+  const initial = blank();
+  return !f.title.trim() && !f.desc.trim() && !f.ingredients.length && !f.cover && !f.notes.trim()
+    && !f.utensils.trim() && !f.steps.some((s) => s.text.trim() || s.photo || s.tip.trim())
+    && !f.tags.length && f.appliances.join() === initial.appliances.join()
+    && ['meal', 'prep', 'cook', 'servings', 'skill', 'cleanup', 'sprite', 'colour'].every((k) => String(f[k]) === String(initial[k]));
+}
 
 /** Field-by-field problems. Keys match element ids so the summary can jump to them. */
 function validate(f) {
@@ -83,6 +97,7 @@ function validate(f) {
   if (!isNum(f.prep, 0, LIMITS.prep)) e.prep = 'Use 0–180 min.';
   if (!isNum(f.cook, 0, LIMITS.cook)) e.cook = 'Use 0–240 min.';
   if (!isNum(f.servings, 1, LIMITS.servings) || !Number.isInteger(+f.servings)) e.servings = 'A whole number, 1–12.';
+  if (!MEAL_TYPES.includes(f.meal)) e.meal = 'Pick a current meal type.';
   if (!f.appliances.length) e.appliances = 'Pick at least one (or "No appliance").';
   if (!f.ingredients.length) e.ingredients = 'Add at least one ingredient.';
   const badQty = f.ingredients.map((i, idx) => (i.qty > 0 ? -1 : idx)).filter((i) => i >= 0);
@@ -101,6 +116,7 @@ function summaryItems(e, f) {
   if (e.prep) items.push({ id: 'f-prep', label: 'Prep time', msg: e.prep });
   if (e.cook) items.push({ id: 'f-cook', label: 'Cook time', msg: e.cook });
   if (e.servings) items.push({ id: 'f-servings', label: 'Portions', msg: e.servings });
+  if (e.meal) items.push({ id: 'f-meal', label: 'Meal', msg: e.meal });
   if (e.appliances) items.push({ id: 'f-appliances', label: 'Appliances', msg: e.appliances });
   if (e.ingredients) items.push({ id: 'f-ingredients', label: 'Ingredients', msg: e.ingredients });
   if (e.qty) items.push({ id: `f-qty-${e.qty[0]}`, label: 'Ingredients', msg: `${e.qty.map((i) => (ING[f.ingredients[i].id]?.name || 'An ingredient')).join(', ')} need${e.qty.length === 1 ? 's' : ''} an amount.` });
@@ -112,7 +128,7 @@ function summaryItems(e, f) {
 
 function FieldError({ id, msg }) {
   if (!msg) return null;
-  return <span className="field-error" id={id} role="status"><Sprite name="tomato" size={14} /> {msg}</span>;
+  return <span className="field-error" id={id} role="status">{msg}</span>;
 }
 
 export default function AddRecipe() {
@@ -122,7 +138,8 @@ export default function AddRecipe() {
   const editing = editId ? allRecipes.find((r) => r.id === editId) : null;
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState(null); // { msg, fields }
-  const [restored] = useState(() => (editId ? null : loadDraft()));
+  const draftKey = me ? 'gikitchen:draft:' + me.id : null;
+  const [restored] = useState(() => (editId || !draftKey ? null : loadDraft(draftKey)));
   const [f, setF] = useState(() => (editing ? fromRecipe(editing) : restored || blank()));
   const [showRestored, setShowRestored] = useState(!!restored && !isBlank(restored));
   const [tried, setTried] = useState(false);
@@ -132,11 +149,41 @@ export default function AddRecipe() {
   const [allIcons, setAllIcons] = useState(false);
   const [viewer, setViewer] = useState(null);
   const summaryRef = useRef(null);
+  const mobile = usePhone();
+  const [section, setSection] = useState('basics');
+  const [showTools, setShowTools] = useState(false);
+  const sectionIndex = SECTIONS.findIndex(([key]) => key === section);
+  const choose = (key) => {
+    setSection(key);
+    window.scrollTo(0, 0);
+  };
 
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
-  const toggle = (k, v) => setF((p) => ({ ...p, [k]: p[k].includes(v) ? p[k].filter((x) => x !== v) : [...p[k], v] }));
+  const toggle = (key, value) => setF((current) => {
+    const selected = current[key];
+    if (selected.includes(value)) return { ...current, [key]: selected.filter((id) => id !== value) };
+    if (key === 'appliances') {
+      const appliances = value === 'none' ? ['none'] : [...selected.filter((id) => id !== 'none'), value];
+      return { ...current, appliances };
+    }
+    return { ...current, [key]: [...selected, value] };
+  });
   const setIng = (idx, patch) => setF((p) => ({ ...p, ingredients: p.ingredients.map((x, i) => (i === idx ? { ...x, ...patch } : x)) }));
   const setStep = (idx, patch) => setF((p) => ({ ...p, steps: p.steps.map((x, i) => (i === idx ? { ...x, ...patch } : x)) }));
+  const insertStep = (idx) => {
+    if (processing || busy || f.steps.length >= 25) return;
+    setServerError(null);
+    setF((p) => ({ ...p, steps: [...p.steps.slice(0, idx), { text: '', tip: '', photo: null }, ...p.steps.slice(idx)] }));
+    setPhotoErr((errors) => Object.fromEntries(Object.entries(errors).map(([key, value]) => {
+      const n = /^step(\d+)$/.exec(key);
+      return [n && Number(n[1]) >= idx ? 'step' + (Number(n[1]) + 1) : key, value];
+    })));
+    requestAnimationFrame(() => {
+      const field = document.getElementById('f-step-' + idx);
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: 'center' });
+    });
+  };
   const removeStep = (idx) => {
     setF((p) => ({ ...p, steps: p.steps.filter((_, j) => j !== idx) }));
     setPhotoErr({});
@@ -146,7 +193,7 @@ export default function AddRecipe() {
   const errors = tried ? validate(f) : {};
   const items = summaryItems(errors, f);
   if (serverError) {
-    const FIELD_IDS = { title: 'f-title', desc: 'f-desc', prep: 'f-prep', cook: 'f-cook', servings: 'f-servings', appliances: 'f-appliances', ingredients: 'f-ingredients', steps: 'f-step-0' };
+    const FIELD_IDS = { title: 'f-title', desc: 'f-desc', prep: 'f-prep', cook: 'f-cook', servings: 'f-servings', meal: 'f-meal', utensils: 'f-utensils', notes: 'f-notes', appliances: 'f-appliances', ingredients: 'f-ingredients', steps: 'f-step-0' };
     const entries = Object.entries(serverError.fields || {});
     if (entries.length) {
       for (const [k, msg] of entries) {
@@ -157,25 +204,38 @@ export default function AddRecipe() {
     } else items.push({ id: 'f-title', label: 'Couldn’t submit', msg: serverError.msg });
   }
 
+  const pendingDraft = useRef(null);
+  useEffect(() => {
+    const flushDraft = () => pendingDraft.current?.();
+    window.addEventListener('pagehide', flushDraft);
+    return () => {
+      window.removeEventListener('pagehide', flushDraft);
+      flushDraft();
+    };
+  }, []);
+
   // Autosave a draft so a refresh or accidental tab close doesn't lose work.
   useEffect(() => {
-    if (sent || editId) return undefined;
-    const t = setTimeout(() => {
+    if (sent || editId || !draftKey) return undefined;
+    const saveDraft = () => {
+      pendingDraft.current = null;
       try {
-        if (isBlank(f)) { localStorage.removeItem(DRAFT_KEY); return; }
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(f));
+        if (isBlank(f)) { localStorage.removeItem(draftKey); return; }
+        localStorage.setItem(draftKey, JSON.stringify(f));
         setDraftNote('');
       } catch {
         try {
-          localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...f, cover: null, steps: f.steps.map((s) => ({ ...s, photo: null })) }));
+          localStorage.setItem(draftKey, JSON.stringify({ ...f, cover: null, steps: f.steps.map((s) => ({ ...s, photo: null })) }));
           setDraftNote("Draft saved without photos (they're too big for this device).");
         } catch {
           setDraftNote("Couldn't save a draft on this device.");
         }
       }
-    }, 500);
-    return () => clearTimeout(t);
-  }, [f, sent, editId]);
+    };
+    pendingDraft.current = saveDraft;
+    const timer = setTimeout(() => pendingDraft.current?.(), 500);
+    return () => clearTimeout(timer);
+  }, [f, sent, editId, draftKey]);
 
   const preview = {
     ...f,
@@ -187,26 +247,39 @@ export default function AddRecipe() {
   const cost = preview.ingredients.length ? costPerServing(preview) : 0;
 
   const jumpTo = (id) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    setTimeout(() => el.focus?.({ preventScroll: true }), 300);
+    if (mobile) {
+      setSection(sectionForField(id));
+      if (id === 'f-appliances') setShowTools(true);
+    }
+    requestAnimationFrame(() => {
+      const target = document.getElementById(id);
+      const input = target?.querySelector('input, button') || target;
+      input?.focus({ preventScroll: true });
+      input?.scrollIntoView({ block: 'center' });
+    });
   };
 
-  const photoInput = (key, onDone) => (e) => handleImageInput(
-    e,
-    (src) => { onDone(src); setPhotoErr((p) => ({ ...p, [key]: '' })); },
-    (msg) => setPhotoErr((p) => ({ ...p, [key]: msg })),
-  );
+  const [processing, setProcessing] = useState(false);
+  const photoInput = (key, onDone) => async (event) => {
+    setProcessing(true);
+    try {
+      await handleImageInput(event,
+        (src) => { onDone(src); setPhotoErr((p) => ({ ...p, [key]: '' })); },
+        (msg) => setPhotoErr((p) => ({ ...p, [key]: msg })),
+      );
+    } finally {
+      setProcessing(false);
+    }
+  };
 
   const submit = async (e) => {
     e.preventDefault();
-    if (busy) return;
+    if (busy || processing || (mobile && section !== 'card')) return;
     setTried(true);
     setServerError(null);
     const errs = validate(f);
     if (Object.keys(errs).length) {
-      notify('A few things need fixing', 'tomato', 'error');
+      if (!mobile) notify('A few things need fixing', 'warning', 'error');
       requestAnimationFrame(() => {
         summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         summaryRef.current?.focus({ preventScroll: true });
@@ -232,13 +305,14 @@ export default function AddRecipe() {
         return;
       }
       await submitRecipe(payload);
-      try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+      pendingDraft.current = null;
+      try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
       setSent(true);
       window.scrollTo({ top: 0 });
       notify('Sent to moderators!', 'sparkle');
     } catch (err) {
       setServerError({ msg: err.message, fields: err.fields });
-      notify(err.status ? 'The server found a problem with the recipe' : err.message, 'tomato', 'error');
+      notify(err.status ? 'The server found a problem with the recipe' : err.message, 'warning', 'error');
       requestAnimationFrame(() => summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     } finally {
       setBusy(false);
@@ -246,15 +320,18 @@ export default function AddRecipe() {
   };
 
   const startOver = () => {
+    pendingDraft.current = null;
+    setServerError(null);
     setF(blank()); setTried(false); setPhotoErr({}); setShowRestored(false);
-    try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+    setSection('basics'); setShowTools(false); setAllIcons(false); setDraftNote('');
+    try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
   };
 
   if (!me) {
     return (
       <>
-        <div className="page-head"><Sprite name="sparkle" size={44} /><h1>Share a recipe</h1></div>
-        <LoginPrompt sprite="sparkle" title="Log in to share a recipe">Your recipe goes to a moderator, then out to the whole campus.</LoginPrompt>
+        {!mobile && <div className="page-head"><Sprite name="sparkle" size={44} /><h1>Share a recipe</h1></div>}
+        <LoginPrompt sprite="sparkle" title="Log in to share a recipe">A moderator checks your recipe before it goes live.</LoginPrompt>
       </>
     );
   }
@@ -283,12 +360,12 @@ export default function AddRecipe() {
   if (sent) {
     return (
       <div className="empty pixel" style={{ maxWidth: 620, margin: '20px auto' }}>
-        <Sprite name="sparkle" size={90} className="float" />
+        <Sprite name="check" size={90} className="float" />
         <h1>Submitted!</h1>
         <p className="muted">A moderator will check it soon.</p>
         <div className="row" style={{ justifyContent: 'center' }}>
           <Link to="/me?tab=mine" className="btn">View my recipes ({submitted.length})</Link>
-          <button className="btn white" onClick={() => { setF(blank()); setTried(false); setSent(false); }}>Add another</button>
+          <button className="btn white" onClick={() => { startOver(); setSent(false); }}>Add another</button>
         </div>
       </div>
     );
@@ -298,20 +375,28 @@ export default function AddRecipe() {
   const stepBad = (idx) => (errors.steps && idx === 0) || errors.stepText?.empty.includes(idx) || errors.stepText?.long.includes(idx);
   const icons = allIcons ? COVERS : COVERS.slice(0, ICONS_SHOWN).concat(COVERS.indexOf(f.sprite) >= ICONS_SHOWN ? [f.sprite] : []);
 
+  const footer = (
+    <div className="share-footer">
+      {editing && <Link to={`/recipe/${editing.id}`} className="btn white" style={{ width: 'calc(100% - 6px)', marginTop: 10 }}>Cancel</Link>}
+      {editing ? null : draftNote ? <p className="small draft-note warn">{draftNote}</p> : !isBlank(f) && <p className="small muted draft-note">Draft saved on this device</p>}
+    </div>
+  );
+
   return (
-    <>
-      <div className="page-head"><Sprite name="sparkle" size={44} /><h1>{editing ? 'Edit recipe' : 'Share a recipe'}</h1></div>
+    <div className="share-page">
+      <div className="page-head"><Sprite name={editing ? 'write' : 'sparkle'} size={44} /><h1>{editing ? 'Edit recipe' : 'Share a recipe'}</h1></div>
+      {mobile && <PhoneSections label="Recipe sections" sections={SECTIONS} current={section} onSelect={choose} />}
       {editing && editing.author === me.id && !isMod && editing.status === 'approved' && (
-        <div className="draft-bar" role="note"><Sprite name="chefhat" size={22} /> <span className="grow">Saving changes hides the recipe until a moderator checks it again.</span></div>
+        <div className="draft-bar" role="note"><Sprite name="clipboard" size={22} /> <span className="grow">Saving changes hides the recipe until a moderator checks it again.</span></div>
       )}
       {editing?.status === 'rejected' && editing.reason && (
-        <div className="draft-bar" role="note"><Sprite name="tomato" size={22} /> <span className="grow"><b>Moderator:</b> {editing.reason}</span></div>
+        <div className="draft-bar" role="note"><Sprite name="warning" size={22} /> <span className="grow"><b>Moderator:</b> {editing.reason}</span></div>
       )}
 
-      {showRestored && (
+      {showRestored && (!mobile || section === 'basics') && (
         <div className="draft-bar" role="status">
-          <Sprite name="pot" size={22} /> <span className="grow">We kept your unfinished recipe.</span>
-          <button type="button" className="btn sm white" onClick={startOver}>Start over</button>
+          <Sprite name="book" size={22} /> <span className="grow">{mobile ? 'Draft restored' : 'We kept your unfinished recipe.'}</span>
+          <button type="button" className="btn sm white" disabled={processing || busy} onClick={startOver}>Start over</button>
           <button type="button" className="btn sm white" onClick={() => setShowRestored(false)} aria-label="Dismiss">✕</button>
         </div>
       )}
@@ -319,9 +404,9 @@ export default function AddRecipe() {
       {items.length > 0 && (
         <div className="error-summary pixel" role="alert" tabIndex={-1} ref={summaryRef}>
           <div className="row" style={{ gap: 10 }}>
-            <Sprite name="tomato" size={30} />
+            <Sprite name="warning" size={30} />
             <div>
-              <b className="px">Almost there! Fix {items.length === 1 ? 'this' : `these ${items.length}`} first:</b>
+              <b className="px">{items.length === 1 ? 'Check this field' : `Check these ${items.length} fields`}</b>
             </div>
           </div>
           <ul>
@@ -335,9 +420,9 @@ export default function AddRecipe() {
       )}
 
       <form className="two-col" onSubmit={submit} noValidate>
-        <div className="stack">
-          <section className="pixel panel">
-            <h2>Basics</h2>
+        <div className="stack" hidden={mobile && section === 'card'}>
+          <section className="pixel panel recipe-basics" hidden={mobile && section !== 'basics'}>
+            {!mobile && <h2>Basics</h2>}
             <label className="field">
               <span className="field-head">Recipe name * <small className={`count ${f.title.length > 50 ? 'warn' : ''}`}>{f.title.length}/60</small></span>
               <input id="f-title" type="text" value={f.title} maxLength={60} className={inv(errors.title)} aria-invalid={!!errors.title}
@@ -350,7 +435,10 @@ export default function AddRecipe() {
               <FieldError id="e-desc" msg={errors.desc} />
             </label>
             <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 12 }}>
-              <label className="field"><span>Meal</span><select value={f.meal} onChange={(e) => set('meal', e.target.value)}>{MEAL_TYPES.map((m) => <option key={m}>{m}</option>)}</select></label>
+              <label className="field"><span>Meal</span><select id="f-meal" value={f.meal} onChange={(e) => set('meal', e.target.value)}>
+                {!f.meal && <option value="" disabled>Choose a meal</option>}
+                {MEAL_TYPES.map((m) => <option key={m}>{m}</option>)}
+              </select><FieldError id="e-meal" msg={errors.meal} /></label>
               {[['prep', 'Prep (min)', 0, 180], ['cook', 'Cook (min)', 0, 240], ['servings', 'Portions', 1, 12]].map(([k, label, lo, hi]) => (
                 <label className="field" key={k}><span>{label}</span>
                   <input id={`f-${k}`} type="number" inputMode="numeric" min={lo} max={hi} value={f[k]} className={inv(errors[k])} aria-invalid={!!errors[k]}
@@ -359,8 +447,8 @@ export default function AddRecipe() {
                 </label>
               ))}
             </div>
-            <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <label className="field"><span>Skill needed</span>
+            <div className="grid skill-fields">
+              <label className="field"><span>{mobile ? 'Skill' : 'Skill needed'}</span>
                 <select value={f.skill} onChange={(e) => set('skill', +e.target.value)}><option value={1}>Beginner</option><option value={2}>Some practice</option><option value={3}>Confident cook</option></select>
               </label>
               <label className="field"><span>Cleanup</span>
@@ -369,9 +457,12 @@ export default function AddRecipe() {
             </div>
           </section>
 
-          <section className={`pixel panel ${errors.appliances ? 'has-error' : ''}`}>
-            <h2>Appliances</h2>
-            <div className="appliance-grid" id="f-appliances" tabIndex={-1}>
+          <section hidden={mobile && section !== 'basics'} className={`pixel panel ${errors.appliances ? 'has-error' : ''}`}>
+            {mobile ? (
+              <ApplianceSummary controls="f-appliances" selected={APPLIANCES.filter((a) => f.appliances.includes(a.id))}
+                expanded={showTools} onToggle={() => setShowTools(!showTools)} />
+            ) : <h2>Appliances</h2>}
+            <div className="appliance-grid" id="f-appliances" tabIndex={-1} hidden={mobile && !showTools}>
               {APPLIANCES.map((a) => (
                 <button type="button" key={a.id} className={`appliance ${f.appliances.includes(a.id) ? 'on' : ''}`} aria-pressed={f.appliances.includes(a.id)} onClick={() => toggle('appliances', a.id)}>
                   <Sprite name={a.sprite} size={38} />{a.name}
@@ -379,16 +470,16 @@ export default function AddRecipe() {
               ))}
             </div>
             <FieldError id="e-appliances" msg={errors.appliances} />
-            <label className="field" style={{ marginTop: 14 }}><span>Utensils</span><input type="text" value={f.utensils} onChange={(e) => set('utensils', e.target.value)} placeholder="Mug, spoon, plate" /></label>
+            <label className="field" style={{ marginTop: 14 }}><span>Utensils</span><input id="f-utensils" type="text" value={f.utensils} onChange={(e) => set('utensils', e.target.value)} placeholder="Mug, spoon, plate" /></label>
           </section>
 
-          <section className={`pixel panel ${errors.ingredients || errors.qty ? 'has-error' : ''}`}>
+          <section hidden={mobile && section !== 'ingredients'} className={`pixel panel ${errors.ingredients || errors.qty ? 'has-error' : ''}`}>
             <h2>Ingredients</h2>
             <div id="f-ingredients" tabIndex={-1}>
-              <IngredientPicker exclude={f.ingredients.map((i) => i.id)} placeholder="Search and add an ingredient…" onPick={(i) => set('ingredients', [...f.ingredients, { id: i.id, qty: i.unit === 'g' || i.unit === 'ml' ? 100 : 1, note: '', optional: false }])} />
+              <IngredientPicker exclude={f.ingredients.map((i) => i.id)} placeholder="Search ingredients…" onPick={(i) => set('ingredients', [...f.ingredients, { id: i.id, qty: i.unit === 'g' || i.unit === 'ml' ? 100 : 1, note: '', optional: false }])} />
             </div>
             <FieldError id="e-ingredients" msg={errors.ingredients} />
-            {f.ingredients.length === 0 && !errors.ingredients && <p className="small muted" style={{ marginBottom: 0 }}>Nothing added yet.</p>}
+            {!mobile && f.ingredients.length === 0 && !errors.ingredients && <p className="small muted" style={{ marginBottom: 0 }}>Nothing added yet.</p>}
             <ul className="ing-list" style={{ marginTop: 10 }}>
               {f.ingredients.map((i, idx) => {
                 const ing = ING[i.id];
@@ -396,11 +487,13 @@ export default function AddRecipe() {
                 return (
                   <li key={i.id} style={{ flexWrap: 'wrap' }} className={bad ? 'row-error' : undefined}>
                     <Sprite name={ing.sprite} size={30} />
-                    <b style={{ minWidth: 110 }}>{ing.name}</b>
-                    <input id={`f-qty-${idx}`} type="number" min={0} step="0.25" value={i.qty || ''} placeholder="0" className={inv(bad)} aria-invalid={!!bad}
-                      onChange={(e) => setIng(idx, { qty: e.target.value === '' ? 0 : Math.max(0, +e.target.value) })} style={{ width: 84, padding: '6px 8px' }} aria-label={`${ing.name} quantity`} />
-                    <span className="small">{ing.unit === 'pc' ? 'pcs' : ing.unit}</span>
-                    <input type="text" value={i.note} onChange={(e) => setIng(idx, { note: e.target.value })} placeholder="note, e.g. chopped" style={{ flex: 1, minWidth: 120, padding: '6px 8px' }} aria-label={`${ing.name} note`} />
+                    <b className="ingredient-name">{ing.name}</b>
+                    <div className="amount">
+                      <input id={`f-qty-${idx}`} type="number" min={0} inputMode="decimal" step="0.25" value={i.qty || ''} placeholder="0" className={inv(bad)} aria-invalid={!!bad}
+                        onChange={(e) => setIng(idx, { qty: e.target.value === '' ? 0 : Math.max(0, +e.target.value) })} style={{ width: 84, padding: '6px 8px' }} aria-label={`${ing.name} quantity`} />
+                      <span className="small">{ing.unit === 'pc' ? 'pcs' : ing.unit}</span>
+                    </div>
+                    <input type="text" value={i.note} onChange={(e) => setIng(idx, { note: e.target.value })} placeholder="note, e.g. chopped" className="ingredient-note" aria-label={`${ing.name} note`} />
                     <label className="small row" style={{ gap: 4 }}><input type="checkbox" checked={i.optional} onChange={(e) => setIng(idx, { optional: e.target.checked })} /> optional</label>
                     <button type="button" className="btn sm white" onClick={() => set('ingredients', f.ingredients.filter((_, j) => j !== idx))} aria-label={`Remove ${ing.name}`}>✕</button>
                     {bad && <FieldError msg="Needs an amount above 0." />}
@@ -410,7 +503,7 @@ export default function AddRecipe() {
             </ul>
           </section>
 
-          <section className={`pixel panel ${errors.steps || errors.stepText ? 'has-error' : ''}`}>
+          <section hidden={mobile && section !== 'steps'} className={`pixel panel ${errors.steps || errors.stepText ? 'has-error' : ''}`}>
             <h2>Steps</h2>
             {f.steps.map((s, idx) => {
               const bad = stepBad(idx);
@@ -418,7 +511,12 @@ export default function AddRecipe() {
                 || (errors.stepText?.empty.includes(idx) && 'Add some text for this step.')
                 || (errors.stepText?.long.includes(idx) && `Too long (${s.text.length}/${LIMITS.step}).`);
               return (
-                <div key={idx} className="step-edit">
+                <Fragment key={idx}>
+                {idx > 0 && f.steps.length < 25 && <div className="step-insert">
+                  <button type="button" disabled={processing || busy} onClick={() => insertStep(idx)}
+                    aria-label={`Insert a step between steps ${idx} and ${idx + 1}`}>+ Insert step</button>
+                </div>}
+                <div className="step-edit">
                   <span className="num">{idx + 1}</span>
                   <div>
                     <textarea id={`f-step-${idx}`} value={s.text} className={inv(bad)} aria-invalid={!!bad} onChange={(e) => setStep(idx, { text: e.target.value })}
@@ -427,7 +525,7 @@ export default function AddRecipe() {
                     <input type="text" value={s.tip} onChange={(e) => setStep(idx, { tip: e.target.value })} placeholder="Tip (optional)" style={{ marginTop: 6, padding: '6px 10px' }} aria-label={`Tip for step ${idx + 1}`} />
                     <div className="row" style={{ marginTop: 6 }}>
                       <label className="upload"><Sprite name="camera" size={16} /> {s.photo ? 'Change photo' : 'Add photo'}
-                        <input type="file" accept="image/*" onChange={photoInput(`step${idx}`, (photo) => setStep(idx, { photo }))} />
+                        <input type="file" disabled={processing || busy} accept="image/*" onChange={photoInput(`step${idx}`, (photo) => setStep(idx, { photo }))} />
                       </label>
                       {s.photo && (
                         <>
@@ -440,25 +538,36 @@ export default function AddRecipe() {
                     </div>
                     <FieldError msg={photoErr[`step${idx}`]} />
                   </div>
-                  <button type="button" className="btn sm white" disabled={f.steps.length === 1} onClick={() => removeStep(idx)} aria-label={`Remove step ${idx + 1}`}>✕</button>
+                  <button type="button" className="btn sm white" disabled={busy || processing || f.steps.length === 1} onClick={() => removeStep(idx)} aria-label={`Remove step ${idx + 1}`}>✕</button>
                 </div>
+                </Fragment>
               );
             })}
-            <button type="button" className="btn white" onClick={() => set('steps', [...f.steps, { text: '', tip: '', photo: null }])}>+ Add step</button>
+            {f.steps.length < 25
+              ? <button type="button" className="btn white" disabled={processing || busy} onClick={() => insertStep(f.steps.length)}>+ Add step</button>
+              : <p className="small muted">25 steps reached. Remove a step to add another.</p>}
           </section>
 
-          <section className="pixel panel">
+          <section className="pixel panel" hidden={mobile && section !== 'steps'}>
             <h2>Tags & notes</h2>
             <div className="chips">
               {TAGS.map((t) => <button type="button" key={t} className={`chip ${f.tags.includes(t) ? 'on' : ''}`} aria-pressed={f.tags.includes(t)} onClick={() => toggle('tags', t)}>#{t}</button>)}
             </div>
-            <label className="field" style={{ marginTop: 14 }}><span>Notes</span><textarea value={f.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Swaps, variations…" /></label>
+            <label className="field" style={{ marginTop: 14 }}><span>Notes</span><textarea id="f-notes" value={f.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Swaps, variations…" /></label>
           </section>
+          {mobile && section !== 'card' && (
+            <div className="share-next">
+              {sectionIndex > 0 && <button type="button" className="btn white" onClick={() => choose(SECTIONS[sectionIndex - 1][0])}>Back</button>}
+              <button type="button" className="btn red" onClick={() => choose(SECTIONS[sectionIndex + 1][0])}>
+                Next · {SECTIONS[sectionIndex + 1][1]} →
+              </button>
+            </div>
+          )}
         </div>
 
-        <aside className="stack add-aside">
+        <aside className="stack add-aside" hidden={mobile && section !== 'card'}>
           <section className="pixel panel">
-            <h2>Card</h2>
+            <h2>{mobile ? 'Recipe card' : 'Card'}</h2>
             <div className="add-preview-art" style={{ background: f.colour }}>
               {f.cover
                 ? <button type="button" className="cover-view" onClick={() => setViewer({ images: [{ src: f.cover, title: f.title || 'Cover photo' }], index: 0 })} aria-label="View cover photo"><img src={f.cover} alt="" className="cover-img" /></button>
@@ -474,7 +583,7 @@ export default function AddRecipe() {
             <p className="small px" style={{ marginTop: 14 }}>Photo</p>
             <div className="row" style={{ gap: 8 }}>
               <label className="upload"><Sprite name="camera" size={16} /> {f.cover ? 'Change photo' : 'Use my photo'}
-                <input type="file" accept="image/*" onChange={photoInput('cover', (cover) => set('cover', cover))} />
+                <input type="file" disabled={processing || busy} accept="image/*" onChange={photoInput('cover', (cover) => set('cover', cover))} />
               </label>
               {f.cover && <button type="button" className="btn sm white" onClick={() => set('cover', null)}>Use an icon instead</button>}
             </div>
@@ -500,13 +609,14 @@ export default function AddRecipe() {
               {COLOURS.map((c) => <button type="button" key={c} className={`chip swatch-chip ${f.colour === c ? 'on' : ''}`} style={{ background: c }} onClick={() => set('colour', c)} aria-label={`Colour ${c}`} aria-pressed={f.colour === c} />)}
             </div>
           </section>
-          <button className="btn red" style={{ width: 'calc(100% - 6px)' }} disabled={busy}><Sprite name="sparkle" size={22} /> {busy ? (editing ? 'Saving…' : 'Sending…') : editing ? (editing.author === me.id && !isMod ? 'Save and send for review' : 'Save changes') : 'Submit for review'}</button>
-          {editing && <Link to={`/recipe/${editing.id}`} className="btn white" style={{ width: 'calc(100% - 6px)', marginTop: 10 }}>Cancel</Link>}
-          {editing ? null : draftNote ? <p className="small draft-note warn">{draftNote}</p> : !isBlank(f) && <p className="small muted draft-note">Draft saved on this device</p>}
+          <button type="submit" className="btn red" style={{ width: 'calc(100% - 6px)' }} disabled={busy || processing}>{processing ? 'Preparing photo…' : busy ? (editing ? 'Saving…' : 'Sending…') : editing ? (editing.author === me.id && !isMod ? 'Save and send for review' : 'Save changes') : 'Submit for review'}</button>
+          {mobile && <button type="button" className="btn white" onClick={() => choose('steps')}>Back to steps</button>}
+          {!mobile && footer}
         </aside>
+        {mobile && footer}
       </form>
 
       {viewer && <Lightbox images={viewer.images} index={viewer.index} onIndex={(index) => setViewer((v) => ({ ...v, index }))} onClose={() => setViewer(null)} />}
-    </>
+    </div>
   );
 }

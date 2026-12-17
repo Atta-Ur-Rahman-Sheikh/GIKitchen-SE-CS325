@@ -33,6 +33,10 @@ export function createApp({ serveFiles = null } = {}) {
   // Photos come through our own address so phones never need to reach Supabase directly.
   api.get('/photos/:name', async (req, res, next) => { try { await sendPhoto(req.params.name, res); } catch (err) { next(err); } });
   // (Before the rate limit: a campus shares one public IP, and a page can show many photos.)
+  api.use((req, res, next) => {
+    res.set('Cache-Control', 'private, no-store');
+    next();
+  });
   api.use(rateLimit({
     windowMs: 60 * 1000, limit: 600, skip: () => config.isTest, standardHeaders: true, legacyHeaders: false,
     keyGenerator: clientKey, validate: false,

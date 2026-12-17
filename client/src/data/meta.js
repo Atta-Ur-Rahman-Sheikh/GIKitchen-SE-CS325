@@ -37,27 +37,41 @@ export const USERS = {
 };
 
 // Badges are earned from the numbers on a person's profile (stat), once they reach the goal.
+export const RARITIES = ['Common', 'Rare', 'Epic', 'Legendary'];
+export const BADGE_STATS = {
+  manual: 'Admin award only', cooked: 'Recipes cooked', challenge: 'Challenge recipes cooked',
+  lateNight: 'Late-night recipes cooked', breakfast: 'Breakfast recipes cooked',
+  appliances: 'Different appliances used', published: 'Recipes published',
+  cooksReceived: 'Cooks received', savesReceived: 'Saves received', reviews: 'Reviews posted',
+  photoReviews: 'Photo reviews', questions: 'Questions asked', answers: 'Questions answered',
+  replies: 'Replies to reviews', likesReceived: 'Likes on reviews and questions',
+  priceUpdates: 'Shop updates submitted', ingredients: 'Ingredients added',
+};
 export const BADGES = [
   { id: 'first', name: 'First Cook', sprite: 'chefhat', desc: 'Tick "I made this!" on a recipe', stat: 'cooked', goal: 1 },
   { id: 'regular', name: 'Hostel Regular', sprite: 'pot', desc: 'Cook 10 recipes', stat: 'cooked', goal: 10 },
-  { id: 'kettle', name: 'Challenge Champ', sprite: 'kettle', desc: 'Cook 3 recipes from the weekly challenge', stat: 'challenge', goal: 3 },
-  { id: 'night', name: 'Night Owl', sprite: 'noodles', desc: 'Cook a late-night recipe', stat: 'lateNight', goal: 1 },
-  { id: 'early', name: 'Early Bird', sprite: 'egg', desc: 'Cook a breakfast recipe', stat: 'breakfast', goal: 1 },
+  { id: 'kettle', name: 'Challenge Champ', sprite: 'trophy', desc: 'Cook 3 recipes from the weekly challenge', stat: 'challenge', goal: 3 },
+  { id: 'night', name: 'Night Owl', sprite: 'moon', desc: 'Cook a late-night recipe', stat: 'lateNight', goal: 1 },
+  { id: 'early', name: 'Early Bird', sprite: 'sun', desc: 'Cook a breakfast recipe', stat: 'breakfast', goal: 1 },
   { id: 'allrounder', name: 'All-Rounder', sprite: 'ricecooker', desc: 'Cook with 3 different appliances', stat: 'appliances', goal: 3 },
-  { id: 'sharer', name: 'Recipe Sharer', sprite: 'sparkle', desc: 'Get a recipe published', stat: 'published', goal: 1 },
-  { id: 'headchef', name: 'Head Chef', sprite: 'cupcake', desc: 'Get 5 recipes published', stat: 'published', goal: 5 },
+  { id: 'sharer', name: 'Recipe Sharer', sprite: 'book', desc: 'Get a recipe published', stat: 'published', goal: 1 },
+  { id: 'headchef', name: 'Head Chef', sprite: 'medal', desc: 'Get 5 recipes published', stat: 'published', goal: 5 },
   { id: 'loved', name: 'Crowd Pleaser', sprite: 'heart', desc: 'Others cook your recipes 10 times', stat: 'cooksReceived', goal: 10 },
   { id: 'critic', name: 'Kind Critic', sprite: 'star', desc: 'Leave 3 reviews', stat: 'reviews', goal: 3 },
   { id: 'photo', name: 'Food Photographer', sprite: 'camera', desc: 'Add a photo to 3 reviews', stat: 'photoReviews', goal: 3 },
-  { id: 'curious', name: 'Curious Cook', sprite: 'cup', desc: 'Ask a question on a recipe', stat: 'questions', goal: 1 },
+  { id: 'curious', name: 'Curious Cook', sprite: 'question', desc: 'Ask a question on a recipe', stat: 'questions', goal: 1 },
   { id: 'helper', name: 'Helping Hand', sprite: 'hand', desc: 'Answer 3 questions', stat: 'answers', goal: 3 },
   { id: 'scout', name: 'Price Scout', sprite: 'coin', desc: 'Send 3 price or stock updates', stat: 'priceUpdates', goal: 3 },
   { id: 'pioneer', name: 'Pantry Pioneer', sprite: 'jar', desc: 'Add an ingredient that was missing', stat: 'ingredients', goal: 1 },
-];
+].map((b) => ({ ...b, rarity: ({
+  regular: 'Epic', kettle: 'Rare', allrounder: 'Rare', headchef: 'Epic', loved: 'Legendary',
+  photo: 'Rare', helper: 'Rare', scout: 'Rare',
+})[b.id] || 'Common' }));
 
-/** Badges with progress, earned first. */
-export const badgeProgress = (stats = {}) => BADGES
-  .map((b) => ({ ...b, n: Math.min(stats[b.stat] || 0, b.goal), earned: (stats[b.stat] || 0) >= b.goal }));
+export const badgeProgress = (stats = {}) => (stats.badges ?? BADGES).map((b) => {
+  const n = b.stat === 'manual' ? 0 : Math.min(stats[b.stat] || 0, b.goal);
+  return { ...b, n, earned: !!b.awarded || n >= b.goal };
+});
 
 /** Points for everything a person gives back: cooking 2, sharing a recipe 4, everything else 1. */
 export const chefPoints = (s = {}) => (s.cooked || 0) * 2 + (s.reviews || 0) + (s.answers || 0) + (s.published || 0) * 4

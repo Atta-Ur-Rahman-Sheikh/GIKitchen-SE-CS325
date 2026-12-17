@@ -1,33 +1,44 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import Sprite from './pixel/Sprite.jsx';
 import { Toast } from './components/ui.jsx';
 import { FeedbackButton, FeedbackHost } from './components/Feedback.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { useStore } from './state/store.jsx';
+import { useInbox } from './components/Notifications.jsx';
 import Home from './pages/Home.jsx';
-import Pantry from './pages/Pantry.jsx';
-import Explore from './pages/Explore.jsx';
-import RecipePage from './pages/RecipePage.jsx';
-import AddRecipe from './pages/AddRecipe.jsx';
-import Guide from './pages/Guide.jsx';
-import Profile from './pages/Profile.jsx';
-import Moderate from './pages/Moderate.jsx';
-import Admin from './pages/Admin.jsx';
-import UserPage from './pages/UserPage.jsx';
-import Login from './pages/Login.jsx';
+
+// Fetch the requested page in parallel with the initial API call. Other pages stay lazy.
+const initialPath = window.location.hash.slice(1).split('?')[0];
+function page(pattern, load) {
+  if (pattern.test(initialPath)) load().catch(() => {}); // React retries and handles failures via ErrorBoundary.
+  return lazy(load);
+}
+
+const Pantry = page(/^\/pantry$/, () => import('./pages/Pantry.jsx'));
+const Explore = page(/^\/explore$/, () => import('./pages/Explore.jsx'));
+const RecipePage = page(/^\/recipe\/[^/]+$/, () => import('./pages/RecipePage.jsx'));
+const AddRecipe = page(/^\/(add|recipe\/[^/]+\/edit)$/, () => import('./pages/AddRecipe.jsx'));
+const Guide = page(/^\/guide$/, () => import('./pages/Guide.jsx'));
+const Profile = page(/^\/me$/, () => import('./pages/Profile.jsx'));
+const Moderate = page(/^\/moderate$/, () => import('./pages/Moderate.jsx'));
+const Admin = page(/^\/admin$/, () => import('./pages/Admin.jsx'));
+const UserPage = page(/^\/u\//, () => import('./pages/UserPage.jsx'));
+const Login = page(/^\/login$/, () => import('./pages/Login.jsx'));
 
 const NAV = [
   { to: '/', label: 'Home', sprite: 'ricecooker', end: true },
   { to: '/pantry', label: 'Cook', sprite: 'pot' },
-  { to: '/explore', label: 'Explore', sprite: 'star' },
+  { to: '/explore', label: 'Explore', sprite: 'search' },
   { to: '/add', label: 'Share', sprite: 'sparkle' },
   { to: '/guide', label: 'Shops', sprite: 'shop' },
 ];
 
 function ScrollTop() {
   const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.hash.split('?')[1]).has('activity')) window.scrollTo(0, 0);
+  }, [pathname]);
   return null;
 }
 
@@ -42,8 +53,11 @@ function PageTitle() {
   const { pathname } = useLocation();
   const { allRecipes } = useStore();
   useEffect(() => {
-    const recipe = pathname.match(/^\/recipe\/([^/]+)$/)?.[1];
-    const name = recipe ? allRecipes.find((r) => r.id === decodeURIComponent(recipe))?.title : TITLES.find(([re]) => re.test(pathname))?.[1];
+    let recipe = pathname.match(/^\/recipe\/([^/]+)$/)?.[1];
+    if (recipe) {
+      try { recipe = decodeURIComponent(recipe); } catch { recipe = ''; }
+    }
+    const name = recipe ? allRecipes.find((r) => r.id === recipe)?.title : TITLES.find(([re]) => re.test(pathname))?.[1];
     document.title = name ? `${name} · GIKitchen` : 'GIKitchen: hostel cooking at GIKI';
   }, [pathname, allRecipes]);
   return null;
@@ -56,23 +70,15 @@ function EditRecipe() {
 }
 
 function Footer() {
-  const links = [
-    { to: '/add', label: 'Share a recipe', sprite: 'sparkle' },
-    { to: '/guide', label: 'Campus shops', sprite: 'shop' },
-    { to: '/explore', label: 'Explore recipes', sprite: 'star' },
-  ];
   return (
     <footer className="foot">
       <div className="container foot-inner">
         <Link to="/" className="foot-mark" aria-label="GIKitchen home"><Sprite name="logo" size={34} /></Link>
         <nav className="foot-links" aria-label="Footer">
-          {links.map((l) => (
-            <Link key={l.to} to={l.to} className="foot-link">
-              <Sprite name={l.sprite} size={18} /> {l.label}
-            </Link>
-          ))}
+          <Link to="/add" className="foot-link">Share a recipe</Link>
+          <Link to="/explore" className="foot-link">Explore recipes</Link>
         </nav>
-        <FeedbackButton className="btn sm foot-feedback" />
+        <FeedbackButton className="foot-link foot-feedback" />
       </div>
     </footer>
   );
@@ -95,15 +101,25 @@ function Splash({ error, onRetry }) {
   );
 }
 
+function repeatTab(event) {
+  if (event.currentTarget.getAttribute('aria-current') !== 'page' ||
+      !window.matchMedia('(max-width: 760px)').matches ||
+      event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+}
+
 export default function App() {
   const { pathname } = useLocation();
-  const { status, loadError, refresh, me, isMod, queue, reports, openFeedback } = useStore();
+  const { status, loadError, refresh, me, isMod, queue, reports, openFeedback, catalog } = useStore();
+  const inbox = useInbox(me?.id);
   if (status !== 'ready') return <Splash error={status === 'error' ? loadError : ''} onRetry={() => refresh({ initial: true })} />;
-  const waiting = queue.length + reports.filter((r) => r.status === 'open').length + openFeedback;
+  const waiting = queue.length + reports.filter((r) => r.status === 'open').length + openFeedback
+    + (catalog?.ingredients?.filter((i) => i.status === 'new').length || 0);
   const nav = [
     ...NAV,
-    ...(isMod ? [{ to: '/admin', label: 'Admin', sprite: 'flame', count: waiting }] : []),
-    me ? { to: '/me', label: 'Me', sprite: 'chefhat' } : { to: '/login', label: 'Log in', sprite: 'chefhat' },
+    ...(isMod ? [{ to: '/admin', label: 'Admin', sprite: 'shield', count: waiting }] : []),
+    me ? { to: '/me', label: 'Me', sprite: 'chefhat', count: inbox.unread } : { to: '/login', label: 'Log in', sprite: 'key' },
   ];
   return (
     <>
@@ -118,12 +134,16 @@ export default function App() {
               <span className="brand-kitchen">Kitchen</span>
             </span>
           </Link>
+          {isMod && <NavLink onClick={repeatTab} className="phone-admin" to="/admin">
+            <Sprite name="shield" size={22} /> Admin
+            {waiting > 0 && <span aria-label={`${waiting} waiting`}>{waiting > 99 ? '99+' : waiting}</span>}
+          </NavLink>}
           <nav className="nav" aria-label="Main">
             {nav.map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.end}>
+              <NavLink onClick={repeatTab} key={n.to} to={n.to} end={n.end} className={n.to === '/admin' ? 'desktop-admin' : undefined}>
                 <Sprite name={n.sprite} size={22} />
                 <span>{n.label}</span>
-                {n.count > 0 && <span className="nav-count" aria-label={`${n.count} waiting`}>{n.count}</span>}
+                {n.count > 0 && <span className="nav-count" aria-label={`${n.count} ${n.to === '/me' ? 'unread notifications' : 'waiting'}`}>{n.count}</span>}
               </NavLink>
             ))}
           </nav>
@@ -132,27 +152,29 @@ export default function App() {
       <main>
         <div className="container">
           <ErrorBoundary resetKey={pathname}>
+          <Suspense fallback={<p className="empty pixel px" role="status">Loading page…</p>}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/pantry" element={<Pantry />} />
             <Route path="/explore" element={<Explore />} />
             <Route path="/recipe/:id" element={<RecipePage />} />
             <Route path="/recipe/:id/edit" element={<EditRecipe />} />
-            <Route path="/add" element={<AddRecipe />} />
+            <Route path="/add" element={<AddRecipe key={me?.id} />} />
             <Route path="/guide" element={<Guide />} />
-            <Route path="/me" element={<Profile />} />
+            <Route path="/me" element={<Profile inbox={inbox} />} />
             <Route path="/moderate" element={<Moderate />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/u/:handle" element={<UserPage />} />
             <Route path="/login" element={<Login />} />
             <Route path="*" element={
               <div className="empty pixel">
-                <Sprite name="pot" size={80} />
+                <Sprite name="search" size={80} />
                 <h2>Page not found</h2>
                 <Link className="btn" to="/">Back to the kitchen</Link>
               </div>
             } />
           </Routes>
+          </Suspense>
           </ErrorBoundary>
         </div>
       </main>
