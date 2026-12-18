@@ -9,6 +9,24 @@ import { api } from '../lib/api.js';
 const verbs = { replies: 'replied to your review on', answers: 'answered your question on', reviews: 'reviewed', questions: 'asked a question on' };
 const keyOf = (item) => item.kind + item.id;
 const likeTargets = { questionLikes: 'questions', reviewLikes: 'reviews' };
+const types = {
+  reviews: ['Review', 'star'], questions: ['Question', 'question'],
+  answers: ['Answer', 'reply'], replies: ['Reply', 'reply'],
+  badges: ['Badge', 'medal'], updates: ['Update', 'bell'],
+  reviewLikes: ['Like', 'heart'], questionLikes: ['Like', 'heart'],
+};
+const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+
+function presentation(item) {
+  if (item.kind !== 'updates') return types[item.kind];
+  if (item.recipe) return ['Recipe', 'pot'];
+  if (item.text.startsWith('Ingredient ')) return ['Ingredient', 'tomato'];
+  if (item.text.startsWith('Feedback ')) return ['Feedback', 'reply'];
+  if (item.text.startsWith('Report ')) return ['Report', 'question'];
+  return types.updates;
+}
+
 function summary(item) {
   if (item.kind === 'badges') return 'You received ' + item.title;
   if (item.kind === 'updates') return item.title;
@@ -23,6 +41,7 @@ export function useInbox(userId) {
   const [state, setState] = useState({});
   const [retry, setRetry] = useState(0);
   const seen = useRef(null);
+  const revision = useRef(0);
   const { notify } = useStore();
   useEffect(() => {
     if (!userId) { seen.current = null; return; }
@@ -31,9 +50,10 @@ export function useInbox(userId) {
     async function load() {
       if (document.hidden || loading) return;
       loading = true;
+      const started = revision.current;
       try {
         const items = await api('/me/notifications');
-        if (!active) return;
+        if (!active || started !== revision.current) return;
         const previous = seen.current;
         if (previous?.userId === userId) {
           const fresh = items.filter((row) => !row.read && (!previous.keys.has(keyOf(row)) ||
@@ -43,7 +63,7 @@ export function useInbox(userId) {
         seen.current = { userId, keys: new Map(items.map((row) => [keyOf(row), row.notified_at])) };
         setState({ userId, items });
       } catch (err) {
-        if (active) setState((s) => ({ userId, items: s.userId === userId ? s.items : [], error: err.message }));
+        if (active && started === revision.current) setState((s) => ({ userId, items: s.userId === userId ? s.items : [], error: err.message }));
       } finally { loading = false; }
     }
     load();
@@ -52,72 +72,134 @@ export function useInbox(userId) {
     return () => { active = false; clearInterval(timer); document.removeEventListener('visibilitychange', load); };
   }, [userId, retry, notify]);
   const items = state.userId === userId ? state.items || [] : [];
-  async function markRead(item) {
-    await api('/me/notifications/' + item.kind + '/' + item.id, { method: 'PUT' });
-    setState((s) => s.userId !== userId ? s : { ...s, items: s.items.map((r) => keyOf(r) === keyOf(item) ? { ...r, read: true } : r) });
+  function applyRead(matches) {
+    // Invalidate earlier polls and preserve arrivals during the write, even a new like on the same post.
+    revision.current++;
+    setState((s) => s.userId !== userId ? s : { ...s,
+      items: s.items.map((r) => !r.read && matches(r) ? { ...r, read: true } : r),
+    });
     setRetry((n) => n + 1);
   }
+  async function markRead(item) {
+    await api('/me/notifications/' + item.kind + '/' + item.id, { method: 'PUT' });
+    applyRead((r) => keyOf(r) === keyOf(item) && r.notified_at === item.notified_at);
+  }
+  async function markAllRead() {
+    const through = items[0]?.notified_at;
+    if (!through) return;
+    await api('/me/notifications/read-all', { method: 'PUT', body: { through } });
+    applyRead((r) => r.notified_at <= through);
+  }
   return { items, unread: items.filter((r) => !r.read).length, loading: state.userId !== userId,
-    error: state.userId === userId && state.error, reload: () => setRetry((n) => n + 1), markRead };
+    error: state.userId === userId && state.error, reload: () => setRetry((n) => n + 1), markRead, markAllRead };
 }
 
 export default function Notifications({ inbox }) {
   const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
-  const { refresh } = useStore();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [unreadOnly, setUnreadOnly] = useState(false);
-  const visible = unreadOnly ? inbox.items.filter((item) => !item.read) : inbox.items;
   function toggle(open) {
     const next = new URLSearchParams(params);
-    if (open) { setUnreadOnly(false); setError(''); next.set('inbox', '1'); inbox.reload(); }
+    if (open) next.set('inbox', '1');
     else next.delete('inbox');
     setParams(next, { replace: true });
   }
-  async function view(item) {
-    setBusy(true); setError('');
-    try {
-      if (!item.read) await inbox.markRead(item);
-      if (item.kind === 'badges') {
-        navigate('/me?tab=badges', { replace: true });
-      } else if (item.recipe) {
-        await refresh();
-        navigate(item.kind === 'updates' ? '/recipe/' + encodeURIComponent(item.recipe)
-          : discussionLink(item.recipe, likeTargets[item.kind] || item.kind, item.id));
-      }
-    } catch (err) { setError(err.message); }
-    finally { setBusy(false); }
-  }
   return <>
-    <button className="btn sm white inbox-trigger" onClick={() => toggle(true)}
+    <button className="btn sm white inbox-trigger" onClick={() => toggle(true)} aria-haspopup="dialog"
       aria-label={inbox.unread ? `Notifications, ${inbox.unread} unread` : 'Notifications'}>
       <span>Notifications</span><Sprite name="bell" size={24} />
       {inbox.unread > 0 && <b className="tag butter">{inbox.unread > 99 ? '99+' : inbox.unread}<span> new</span></b>}
     </button>
-    {params.has('inbox') && <Modal label="Notifications" onClose={() => toggle(false)}>
-      <header className="inbox-head"><h2>Notifications</h2>
-        <div className="inbox-filters" aria-label="Filter notifications" role="group">
-          <button aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>All</button>
-          <button aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>Unread ({inbox.unread})</button>
-        </div>
-      </header>
-      {(error || inbox.error) && <p role="alert">{error || inbox.error} <button className="btn sm" onClick={() => { setError(''); inbox.reload(); }}>Retry</button></p>}
-      <div className="inbox-list" aria-busy={inbox.loading || busy}>
-        {inbox.loading && <p role="status">Loading notifications…</p>}
-        {!inbox.loading && !inbox.error && !visible.length && <p className="inbox-empty"><Sprite name="bell" size={38} />{unreadOnly ? "You're all caught up." : 'Your inbox is empty.'}</p>}
-        {visible.map((item) => <button key={keyOf(item)} className="inbox-item" data-unread={!item.read} disabled={busy || (item.read && !item.recipe && item.kind !== 'badges')} onClick={() => view(item)}>
-          <Sprite name={({ reviews: 'star', questions: 'question', answers: 'reply', replies: 'reply', badges: 'medal', updates: 'bell', reviewLikes: 'heart', questionLikes: 'heart' })[item.kind]} size={28} />
-          <span className="inbox-copy">
-            <span className="inbox-meta">{({ reviews: 'Review', questions: 'Question', answers: 'Reply', replies: 'Reply', badges: 'Badge', updates: 'Update', reviewLikes: 'Like', questionLikes: 'Like' })[item.kind]}
-              {!item.read && <b>New</b>}
-              <time dateTime={item.notified_at}>{new Date(item.notified_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</time>
-            </span>
-            <strong>{summary(item)}</strong>
-            {item.text && <small>{item.text}</small>}
-          </span>
-        </button>)}
-      </div>
-    </Modal>}
+    {params.has('inbox') && <InboxPanel inbox={inbox} onClose={() => toggle(false)} />}
   </>;
+}
+
+function InboxPanel({ inbox, onClose }) {
+  const navigate = useNavigate();
+  const { refresh } = useStore();
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const list = useRef(null);
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    inbox.reload();
+    return () => { active.current = false; };
+  }, []);
+  useEffect(() => { list.current.scrollTop = 0; }, [unreadOnly]);
+  useEffect(() => { if (error || inbox.error) list.current.scrollTop = 0; }, [error, inbox.error]);
+  const visible = unreadOnly ? inbox.items.filter((item) => !item.read) : inbox.items;
+  async function run(key, action) {
+    if (busy) return;
+    setBusy(key);
+    setError('');
+    try { await action(); }
+    catch (err) { setError(err.message); }
+    finally { setBusy(''); }
+  }
+  function view(item) {
+    run(keyOf(item), async () => {
+      if (!item.read) await inbox.markRead(item);
+      if (!active.current) return;
+      if (item.kind === 'badges') {
+        navigate('/me?tab=badges', { replace: true });
+      } else if (item.recipe) {
+        await refresh();
+        if (!active.current) return;
+        navigate(item.kind === 'updates' ? '/recipe/' + encodeURIComponent(item.recipe)
+          : discussionLink(item.recipe, likeTargets[item.kind] || item.kind, item.id));
+      }
+    });
+  }
+  return <Modal label="Notifications" onClose={onClose}>
+    <h2 className="inbox-head"><Sprite name="bell" size={28} />Notifications</h2>
+    <div className="tabs inbox-filters" aria-label="Filter notifications" role="group">
+      <button className={!unreadOnly ? 'on' : ''} aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>All</button>
+      <button className={unreadOnly ? 'on' : ''} aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>
+        Unread{inbox.unread > 0 && ` (${inbox.unread})`}
+      </button>
+    </div>
+    <div className="inbox-list" ref={list} aria-busy={inbox.loading || !!busy}>
+      {(error || inbox.error) && <div className="inbox-error" role="alert">
+        {error || inbox.error}
+        {inbox.error && <button className="btn sm white" onClick={() => { setError(''); inbox.reload(); }}>Retry</button>}
+      </div>}
+      {inbox.loading && <p role="status">Loading notifications…</p>}
+      {!inbox.loading && !inbox.error && !visible.length && <div className="inbox-empty" role="status">
+        <Sprite name={unreadOnly ? 'chefhat' : 'bell'} size={44} />
+        <strong>{unreadOnly ? "You're all caught up!" : 'Your inbox is empty.'}</strong>
+        {unreadOnly && inbox.items.length > 0 && <button className="btn sm white" onClick={() => setUnreadOnly(false)}>View all</button>}
+      </div>}
+      {visible.map((item) => <InboxItem key={keyOf(item)} item={item} busy={busy} view={view} />)}
+    </div>
+    {inbox.items.length > 0 && (!unreadOnly || inbox.unread > 0) && <div className="inbox-actions">
+      {inbox.unread > 0 ? (
+        <button type="button" className="btn sm white" disabled={!!busy} onClick={() => run('all', inbox.markAllRead)}>
+          {busy === 'all' ? 'Marking as read…' : 'Mark all as read'}
+        </button>
+      ) : <span role="status" className="small muted">All caught up!</span>}
+    </div>}
+  </Modal>;
+}
+
+function InboxItem({ item, busy, view }) {
+  const [label, icon] = presentation(item);
+  // Older update records use a literal question mark before the moderator's note.
+  const detail = item.kind === 'updates' ? item.text.replace(/^(Feedback|Recipe) (\w+) \? /, '$1 $2. ') : item.text;
+  const when = new Date(item.notified_at);
+  const today = when.toDateString() === new Date().toDateString();
+  const passive = item.read && !item.recipe && item.kind !== 'badges';
+  const Row = passive ? 'div' : 'button';
+  return <Row className="inbox-item" data-unread={!item.read} data-kind={item.kind}
+    {...(!passive && { disabled: !!busy, onClick: () => view(item) })}>
+    <span className="inbox-icon"><Sprite name={icon} size={24} /></span>
+    <span className="inbox-copy">
+      <span className="inbox-meta">
+        <span>{label}</span>
+        {!item.read && <span className="inbox-dot" role="img" aria-label="Unread" />}
+        <time dateTime={item.notified_at} title={when.toLocaleString()}>{(today ? time : date).format(when)}</time>
+      </span>
+      <span className="inbox-summary">{summary(item)}</span>
+      {detail && <small>{detail}</small>}
+    </span>
+  </Row>;
 }

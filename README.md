@@ -146,6 +146,7 @@ All paths are relative to `/api`. Signed-in requests send `Authorization: Bearer
 | `GET/PATCH/DELETE /auth/me`, `PATCH /auth/password` | Manage the current account |
 | `GET /users/:handle` | Public profile, active badges and progress |
 | `GET /me/notifications`, `PUT /me/notifications/:kind/:id` | Read the inbox and mark a notification as read |
+| `PUT /me/notifications/read-all` | Mark the current user's inbox as read. Send the latest displayed `notified_at` as `through` to leave newer alerts unread. |
 | `GET/POST /admin/badges`, `PUT/DELETE /admin/badges/:id` | Manage badge definitions, rarity, goals and visibility |
 | `PUT/DELETE /admin/badges/:id/awards/:user` | Give or revoke a manual award |
 | `PUT/DELETE /recipes/questions/:id/like`, `PUT/DELETE /recipes/reviews/:id/like` | Like or unlike a question or review |

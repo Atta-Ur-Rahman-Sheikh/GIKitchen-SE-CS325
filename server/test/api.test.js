@@ -287,6 +287,30 @@ describe('recipes and moderation', () => {
     assert.equal(question.answers[0].text, 'Yes!');
   });
 
+  test('mark all read is private, repeatable and leaves newer activity unread', async () => {
+    const path = '/api/me/notifications';
+    const inbox = async (as) => (await call('GET', path, { as })).data;
+    const mark = (as, through) => call('PUT', path + '/read-all', { as, body: { through } });
+    assert.equal((await mark()).status, 401);
+    assert.equal((await mark('demo', 'invalid')).status, 400);
+    const snapshot = await inbox('demo');
+    const other = await inbox('hamza');
+    assert.ok(other.some(n => n.kind === 'answers' && !n.read));
+    const newer = await call('POST', `/api/recipes/${recipeId}/questions`, { as: 'mod', body: { text: 'How long does it keep?' } });
+    assert.equal(newer.status, 201);
+    assert.equal((await mark('demo', snapshot[0].notified_at)).status, 200);
+    const unread = (await inbox('demo')).filter(n => !n.read);
+    assert.deepEqual(unread.map(n => [n.kind, n.id]), [['questions', newer.data.question.id]]);
+    for (let i = 0; i < 2; i++) assert.equal((await mark('demo')).status, 200);
+    const after = await inbox('demo');
+    assert.equal(after.length, snapshot.length + 1);
+    assert.ok(after.every(n => n.read));
+    assert.deepEqual(await inbox('hamza'), other);
+    assert.equal((await mark('hamza')).status, 200);
+    assert.ok((await inbox('hamza')).every(n => n.read));
+    await call('DELETE', '/api/recipes/questions/' + newer.data.question.id, { as: 'mod' });
+  });
+
   for (const kind of ['reviews', 'questions']) {
     test(kind + ' allow one like per member and group notifications for the author', async () => {
       const getPost = async (as) => (await call('GET', '/api/bootstrap', { as })).data[kind]
@@ -315,6 +339,8 @@ describe('recipes and moderation', () => {
       assert.equal(grouped.length, 1);
       assert.equal(grouped[0].likes, 2);
       assert.equal(grouped[0].read, false);
+      assert.equal((await call('PUT', '/api/me/notifications/read-all', { as: 'hamza' })).status, 200);
+      assert.equal((await alerts('hamza'))[0].read, true);
       assert.deepEqual(await alerts('demo'), []);
       for (const as of ['mod', 'mod', 'demo']) {
         assert.deepEqual((await call('DELETE', path, { as })).data, { liked: false, likes: as === 'demo' ? 0 : 1 });
@@ -346,6 +372,8 @@ describe('recipes and moderation', () => {
     assert.equal(alerts[0].read, false);
     const mark = '/api/me/notifications/replies/' + reply.id;
     assert.equal((await call('PUT', mark, { as: 'demo' })).status, 404);
+    assert.equal((await call('PUT', '/api/me/notifications/read-all', { as: 'hamza' })).status, 200);
+    assert.equal((await inbox('hamza'))[0].read, true);
     assert.equal((await call('PUT', mark, { as: 'hamza' })).status, 200);
     assert.equal((await inbox('hamza'))[0].read, true);
     const remove = (id, as) => call('DELETE', '/api/recipes/replies/' + id, { as });

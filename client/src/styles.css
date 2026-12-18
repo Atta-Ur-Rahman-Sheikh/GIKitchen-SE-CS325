@@ -637,9 +637,8 @@ html { scrollbar-color: var(--scroll) var(--bg); }
 }
 
 /* cards */
-.card { transition: transform .1s steps(2); }
 .card-body h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.3em; }
-.recipe-tile .corner { padding: 4px; margin: 3px; }
+.recipe-tile .corner { padding: 4px; margin: 3px; transition: transform .18s steps(3); }
 @media (hover: hover) and (pointer: fine) { .recipe-tile .corner:hover { transform: scale(1.08); } }
 
 /* inputs */
@@ -751,7 +750,7 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 @media (hover: hover) and (pointer: fine) {
   .step-pic.photo:hover img, .review-photo.photo:hover img { transform: scale(1.05); }
 }
-.step-pic.photo img, .review-photo.photo img { transition: transform .15s; }
+.step-pic.photo img, .review-photo.photo img { transition: transform .28s; }
 .zoom-hint { position: absolute; right: 4px; bottom: 4px; width: 22px; height: 22px; display: grid; place-items: center; background: var(--paper); border: 2px solid var(--ink); font-size: .8rem; line-height: 1; }
 .step-pic.photo:focus-visible, .review-photo.photo:focus-visible { outline: 3px dashed var(--tomato); outline-offset: 3px; }
 .review-photo.photo { width: 160px; height: 120px; }
@@ -1024,23 +1023,47 @@ td.actions > * + * { margin-left: 4px; }
   .text-btn { min-height: 32px; padding-block: 6px; }
   .icon-btn { min-width: 36px; }
 }
-.modal:has(.inbox-head) { display: flex; flex-direction: column; overflow: hidden; }
+.modal:has(.inbox-head) {
+  display: flex; flex-direction: column; overflow: hidden;
+  width: min(100%, 510px); height: min(650px, 85dvh);
+}
 .activity-target { background: var(--bg); box-shadow: -4px 0 var(--butter-dk); }
-.inbox-head h2 { padding-right: 42px; }
-.inbox-filters { display: flex; gap: 6px; margin-bottom: 10px; }
-.inbox-filters button { min-height: 44px; padding: 6px 14px; border: 2px solid var(--ink); background: var(--paper); cursor: pointer; }
-.inbox-filters [aria-pressed=true] { background: var(--action); color: var(--on-action); font-weight: 700; }
-.inbox-list { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
-.inbox-item { display: flex; align-items: flex-start; width: 100%; gap: 12px; padding: 14px 8px; text-align: left; font: inherit; color: var(--text); background: var(--paper); border: 0; border-bottom: 1px solid var(--bg-dot); cursor: pointer; }
-.inbox-item[data-unread=true] { background: var(--bg); border-left: 3px solid var(--tomato); }
+.inbox-head { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; font-size: 1.45rem; }
+.inbox-filters { flex: none; margin-bottom: 14px; }
+.inbox-list { flex: 1; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.inbox-item {
+  display: flex; align-items: flex-start; width: 100%; gap: 12px; padding: 14px 10px;
+  text-align: left; font: inherit; line-height: 1.35; color: var(--text);
+  background: var(--paper); border: 0; border-bottom: 2px dashed var(--rule);
+}
+.inbox-item:last-child { border-bottom: 0; }
+button.inbox-item { cursor: pointer; }
+.inbox-item[data-unread=true] { background: color-mix(in srgb, var(--paper), var(--action) 13%); }
+.inbox-item[data-unread=true] .inbox-summary { font-weight: 700; }
+.inbox-dot { width: 8px; height: 8px; background: var(--tomato-dk); }
+.inbox-icon {
+  display: grid; place-items: center; flex: none; width: 38px; height: 38px;
+  background: var(--cream); border: 2px solid var(--ink); box-shadow: 2px 2px var(--shadow);
+}
+.inbox-item:is([data-kind=answers], [data-kind=replies]) .inbox-icon { background: var(--mint); }
+.inbox-item:is([data-kind=reviewLikes], [data-kind=questionLikes]) .inbox-icon { background: var(--peach); }
+@media (hover: hover) {
+  button.inbox-item:enabled:hover { background: var(--cream); }
+  button.inbox-item:enabled:hover .inbox-summary { text-decoration: underline; text-underline-offset: 3px; }
+}
 .inbox-item:focus-visible { outline-offset: -3px; }
-.inbox-item:disabled { cursor: default; }
+.inbox-item:disabled { cursor: progress; opacity: 1; }
 .inbox-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.inbox-copy small { display: block; margin-top: 2px; }
-.inbox-meta { display: flex; align-items: center; gap: 8px; font-size: .875rem; color: var(--ink-soft); }
-.inbox-meta time { margin-left: auto; }
-.inbox-meta b { color: var(--text); }
-.inbox-empty { display: grid; justify-items: center; gap: 8px; padding: 22px; }
+.inbox-copy small { display: block; margin-top: 4px; font-size: .9rem; color: var(--ink-soft); }
+.inbox-item:not([data-kind=updates]) small {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.inbox-meta { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; font-size: .85rem; color: var(--ink-soft); }
+.inbox-meta time { margin-left: auto; margin-right: 5px; }
+.inbox-empty { display: grid; height: 100%; place-content: center; justify-items: center; gap: 14px; padding: 14px; text-align: center; }
+.inbox-actions { flex: none; display: flex; justify-content: flex-end; border-top: 2px solid var(--rule); padding: 14px 3px 3px; }
+.inbox-actions .btn { min-height: 42px; }
+.inbox-error { display: grid; justify-items: start; gap: 10px; padding: 12px; background: var(--error-bg); color: var(--danger); }
 @media (max-width: 760px), (display-mode: standalone) {
   .topbar { padding-top: env(safe-area-inset-top); }
   .container { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
@@ -1059,6 +1082,18 @@ td.actions > * + * { margin-left: 4px; }
   .nav a { min-height: 44px; flex: 1; justify-content: center; }
   .modal-bg:has(.inbox-head) { align-items: end; }
   .modal:has(.inbox-head) { padding: 16px; }
+  .inbox-head { font-size: clamp(1.12rem, 5vw, 1.4rem); }
+  .inbox-item { padding: 12px 8px; gap: 10px; }
+  .inbox-icon { width: 34px; height: 34px; }
+  .inbox-actions .btn { width: 100%; min-height: 44px; }
+}
+@media (max-height: 500px) {
+  .modal:has(.inbox-head) { height: 100%; padding: 12px 16px; }
+  .inbox-head { min-height: 42px; margin-bottom: 8px; }
+  .inbox-filters { margin-bottom: 8px; }
+  .inbox-actions { padding-top: 8px; }
+  .modal:has(.inbox-head) .close { top: 7px; }
+  .modal:has(.inbox-head) > .inbox-head { min-height: 44px; margin-bottom: 12px; }
 }
 @media (min-width: 761px) and (max-width: 1080px) {
   .nav a { flex-direction: column; gap: 0; padding: 3px 5px; font-size: .85rem; }

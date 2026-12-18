@@ -3,20 +3,21 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /* Keep the link and save target still. Zoom photos from the bottom to avoid a gap. */
-  .card:focus-visible .card-art > .sprite { animation: dish-lift .42s steps(3); }
+  .card { --lift: .84s steps(5); --glint: .64s steps(6) .08s; }
+  .card:focus-visible .card-art > .sprite { animation: dish-lift var(--lift); }
   .card-art > .cover-img { transform-origin: center bottom; }
-  .card:focus-visible .card-art > .cover-img { animation: photo-lift .42s steps(3); }
+  .card:focus-visible .card-art > .cover-img { animation: photo-lift var(--lift); }
   @media (hover: hover) and (pointer: fine) {
-    .card:hover .card-art > .sprite { animation: dish-lift .42s steps(3); }
-    .card:hover .card-art > .cover-img { animation: photo-lift .42s steps(3); }
+    .card:hover .card-art > .sprite { animation: dish-lift var(--lift); }
+    .card:hover .card-art > .cover-img { animation: photo-lift var(--lift); }
   }
   .card[data-pressed] .card-art > .sprite { transform: translateY(-3px); }
   .card[data-pressed] .card-art > .cover-img { transform: scale(1.035); }
   @keyframes photo-lift {
-    35%, 60% { transform: scale(1.035); }
+    42%, 56% { transform: scale(1.03); }
   }
   @keyframes dish-lift {
-    35%, 60% { transform: translateY(-6px); }
+    42%, 56% { transform: translateY(-5px); }
   }
 
   /* A single pixel glint for food, two for a selected rating or medal. */
@@ -27,15 +28,15 @@
     clip-path: polygon(40% 0,60% 0,60% 30%,70% 30%,70% 40%,100% 40%,100% 60%,70% 60%,70% 70%,60% 70%,60% 100%,40% 100%,40% 70%,30% 70%,30% 60%,0 60%,0 40%,30% 40%,30% 30%,40% 30%);
   }
   .card-art::after { left: calc(50% + 28px); top: calc(50% - 40px); }
-  .card:focus-visible .card-art:has(> .sprite)::after { content: ''; animation: pixel-glint .36s steps(3); }
+  .card:focus-visible .card-art:has(> .sprite)::after { content: ''; animation: pixel-glint var(--glint); }
   @media (hover: hover) and (pointer: fine) {
-    .card:hover .card-art:has(> .sprite)::after { content: ''; animation: pixel-glint .36s steps(3); }
+    .card:hover .card-art:has(> .sprite)::after { content: ''; animation: pixel-glint var(--glint); }
   }
   .card[data-pressed] .card-art:has(> .sprite)::after { content: ''; opacity: 1; left: calc(50% + 18px); }
   .rating-glint::before, .rating-glint::after,
   .badge-reveal .badge-art::before, .badge-reveal .badge-art::after {
     content: ''; top: 0; right: 0; background: var(--edge, var(--tomato));
-    animation: pixel-glint .38s steps(4);
+    animation: pixel-glint .56s steps(6);
   }
   .rating-glint::after, .badge-reveal .badge-art::after {
     right: auto; left: 0; top: 22%; width: 8px; height: 8px; animation-delay: .08s;
@@ -46,12 +47,12 @@
     to { opacity: 0; transform: translateY(-12px) scale(.65); }
   }
 
-  .save-burst > svg, .like-float > svg { animation: heart-tap .24s steps(3); }
+  .save-burst > svg, .like-float > svg { animation: heart-tap .36s steps(4); }
   .save-burst::before, .save-burst::after, .like-float::after {
     content: ''; position: absolute; top: 0; left: calc(50% - 5px); width: 10px; height: 10px;
     background: var(--tomato); opacity: 0; --dx: 0px;
     clip-path: polygon(0 14%,14% 14%,14% 0,43% 0,43% 14%,57% 14%,57% 0,86% 0,86% 14%,100% 14%,100% 57%,86% 57%,86% 71%,71% 71%,71% 86%,57% 86%,57% 100%,43% 100%,43% 86%,29% 86%,29% 71%,14% 71%,14% 57%,0 57%);
-    animation: heart-flight .46s steps(6);
+    animation: heart-flight .68s steps(9);
   }
   .save-burst::before { --dx: -14px; --start: -6px; }
   .save-burst::after { --dx: 14px; --start: 7px; width: 8px; height: 8px; }
@@ -63,7 +64,7 @@
     to { opacity: 0; transform: translate(var(--dx), -22px); }
   }
 
-  .step-check svg { animation: step-tick .25s steps(6); }
+  .step-check svg { animation: step-tick .34s steps(7); }
   @keyframes step-tick {
     from { clip-path: inset(0 100% 0 0); }
     to { clip-path: inset(0); }
@@ -77,7 +78,7 @@
   .finish-burst i {
     position: absolute; width: 5px; height: 5px; background: var(--tomato);
     box-shadow: 9px -9px var(--gold); opacity: 0;
-    animation: finish-pop .58s .12s steps(7);
+    animation: finish-pop .82s .16s steps(10);
   }
   .finish-burst i:first-child { --x: -25px; }
   .finish-burst i:nth-child(2) { --x: 0px; top: -8px; background: var(--fleck); }
@@ -89,11 +90,11 @@
     to { transform: translate(var(--x), -6px); opacity: 0; }
   }
 
-  .badge-reveal .badge-art { position: relative; animation: medal-reveal .65s steps(5); }
-  .badge-reveal .badge-art::before, .badge-reveal .badge-art::after { animation-delay: .25s; }
+  .badge-reveal .badge-art { position: relative; animation: medal-reveal .94s steps(7); }
+  .badge-reveal .badge-art::before, .badge-reveal .badge-art::after { animation-delay: .34s; }
   .badge-reveal .badge-art::after { top: 72%; }
   /* Let the reveal finish before the existing rarity motion starts. */
-  .badge-detail.badge-reveal .badge-art { --offset: .85s; }
+  .badge-detail.badge-reveal .badge-art { --offset: 1s; }
   .badge-grid .badge-reveal .badge-art :is(.medal-float,.medal-wing,.medal-gem,.medal-crown,.medal-spark) { animation: none; }
   @keyframes medal-reveal {
     from { transform: translateY(6px) scale(.84); }

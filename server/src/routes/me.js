@@ -1,5 +1,6 @@
 // The signed-in user's own kitchen: pantry, appliances, favourites and private notes.
 import { Router } from 'express';
+import { z } from 'zod';
 import { requireAuth } from '../auth.js';
 import { query, tx } from '../db.js';
 import { ah, notFound } from '../errors.js';
@@ -8,7 +9,7 @@ import { appliancesSchema, noteSchema, pantrySchema } from '../validate.js';
 const router = Router();
 router.use(requireAuth);
 
-router.get('/notifications', ah(async (req, res) => {
+function inboxQuery() {
   const activity = ['questions', 'reviews'].map((table) => `
     SELECT '${table}' AS kind, a.id, a.text, a.owner_read AS read, a.notified_at,
            r.id AS recipe, r.title, u.name, NULL::int AS likes
@@ -30,13 +31,42 @@ router.get('/notifications', ah(async (req, res) => {
       JOIN users u ON u.id = l.user_id JOIN recipes r ON r.id = p.recipe_id
       WHERE p.user_id = $1 AND r.status = 'approved' GROUP BY p.id, r.id`);
   }
-  const { rows } = await query(activity.join(' UNION ALL ') + ' ORDER BY notified_at DESC, kind, id DESC', [req.user.id]);
+  return activity.join(' UNION ALL ');
+}
+
+const inbox = inboxQuery();
+router.get('/notifications', ah(async (req, res) => {
+  const { rows } = await query(inbox + ' ORDER BY notified_at DESC, kind, id DESC', [req.user.id]);
   res.json(rows);
+}));
+
+// Reuse the inbox's recipient and visibility rules. One statement gives every
+// update the same snapshot, including all active likes in a grouped alert.
+const sources = [
+  ['questions', 'questions'], ['reviews', 'reviews'], ['answers', 'answers'],
+  ['replies', 'review_replies'], ['badges', 'badge_awards'], ['updates', 'community_updates'],
+  ['questionLikes', 'question_likes', 'post_id'], ['reviewLikes', 'review_likes', 'post_id'],
+];
+const readAll = sources.map(([kind, table, key = 'id']) => `
+  read_${table} AS (
+    UPDATE ${table} a SET owner_read = true FROM unread u
+    WHERE u.kind = '${kind}' AND a.${key} = u.id AND NOT a.owner_read
+      ${key === 'post_id' ? 'AND a.active' : ''}
+  )`);
+
+router.put('/notifications/read-all', ah(async (req, res) => {
+  const through = z.string().datetime().optional().parse(req.body?.through);
+  // pg serializes timestamps as JS dates, so compare at millisecond precision.
+  await query(`WITH unread AS (
+    SELECT kind, id FROM (${inbox}) activity
+    WHERE NOT read AND ($2::timestamptz IS NULL OR date_trunc('milliseconds', notified_at) <= $2)
+  ), ${readAll.join(', ')} SELECT 1`, [req.user.id, through]);
+  res.json({ ok: true });
 }));
 
 router.put('/notifications/:kind/:id', ah(async (req, res) => {
   const { kind, id } = req.params;
-  if (!['questions', 'reviews', 'answers', 'replies', 'badges', 'updates', 'questionLikes', 'reviewLikes'].includes(kind) || !/^[0-9]{1,10}$/.test(id)) throw notFound('Notification unavailable.');
+  if (!sources.some(([name]) => name === kind) || !/^[0-9]{1,10}$/.test(id)) throw notFound('Notification unavailable.');
   if (kind.endsWith('Likes')) {
     const post = kind === 'reviewLikes' ? 'review' : 'question';
     const result = await query(`UPDATE ${post}_likes l SET owner_read = true FROM ${post}s p

@@ -81,6 +81,8 @@ describe('managed badges', () => {
     assert.equal((await awards()).length, 1);
     const mark = '/api/me/notifications/badges/' + (await awards())[0].id;
     assert.equal((await call('PUT', mark, { as: 'mod' })).status, 404);
+    assert.equal((await call('PUT', '/api/me/notifications/read-all', { as: 'demo' })).status, 200);
+    assert.equal((await awards())[0].read, true);
     assert.equal((await call('PUT', mark, { as: 'demo' })).status, 200);
     assert.equal((await awards())[0].read, true);
     await admin('PUT', path, { ...badge, active: false });
