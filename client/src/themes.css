@@ -9,10 +9,15 @@
   --section-mark: var(--tomato);
   --kitchen-ink: var(--ink);
   --wall-finish: repeating-linear-gradient(90deg, var(--wall) 0 24px, var(--wall-stripe) 24px 27px);
-  --wood: #a8714a;
-  --worktop: #c98a5a;
-  --kettle: #f4a3a8;
-  --cooker-band: #7cb6e0;
+  --cooker-band: #82afc6;
+  --stall-stripe: #cf6a56;
+  --stall-canvas: #fff1d4;
+  --stall-wood: #dfa775;
+  --stall-sky: #c6e1e5;
+  --stall-hills: #acc5ad;
+  --stall-trees: #86aa83;
+  --stall-brick: #c68964;
+  --stall-window: #ffebbc;
   --nav-motion: bob 1.6s steps(2);
   --field-shade: color-mix(in srgb, var(--ink) 9%, transparent);
   --text: var(--ink);
@@ -35,8 +40,6 @@
   --success: #34652b;
   --tag-text: #416039;
   --paper-edge: #e6dccb;
-  --sky-top: #9fd0ef;
-  --sky-bottom: #d7eefa;
   --wall: #ffe3bd;
   --wall-stripe: #fbd9ab;
   --shelf: #e8c99b;
@@ -65,14 +68,11 @@
   --section-mark: linear-gradient(90deg, #15745b 0 18px, transparent 18px 21px, #59a56e 21px 29px, transparent 29px 32px, #8eb953 32px);
   --wall: #e1f2d6;
   --wall-finish: repeating-linear-gradient(0deg, #72a56f1f 0 13px, transparent 13px 26px), repeating-linear-gradient(90deg, #72a56f1f 0 13px, transparent 13px 26px), var(--wall);
-  --wood: #87b388;
-  --worktop: #cfe6a1;
-  --kettle: #6ac6ac;
   --cooker-band: #88bd69;
+  --stall-stripe: #609d83;
+  --stall-sky: #cde9df;
   --nav-motion: sway 2.4s steps(3);
   --page-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='40'%3E%3Cpath fill='%23cde2be' d='M8 8h6v4h-2v2H8z M6 6H2v4h4z M30 26h3v3h-3z M28 29h2v2h-2z'/%3E%3C/svg%3E");
-  --sky-top: #8fd2dd;
-  --sky-bottom: #dff5e5;
   --text: #213c32;
   --ink-soft: #405447;
   --bg: #e5f1da;
@@ -103,14 +103,11 @@
   --section-mark: linear-gradient(90deg, #12685a 0 22px, #ffac24 22px 31px, #ea7418 31px);
   --wall: #ffedb8;
   --wall-finish: linear-gradient(#f3cb7d99 2px, transparent 2px) 0 0 / 32px 32px, linear-gradient(90deg, #f3cb7d99 2px, transparent 2px) 0 0 / 32px 32px, var(--wall);
-  --wood: #d28a36;
-  --worktop: #ffcd60;
-  --kettle: #ffc03f;
   --cooker-band: #64c5b0;
+  --stall-stripe: #df9043;
+  --stall-sky: #cce4de;
   --nav-motion: hop 2s steps(3);
   --page-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath fill='%23f8d890' d='M8 6h2v2h2v2h-2v2H8v-2H6V8h2z M32 30h4v4h-4z M33 8h2v2h-2z M8 32h2v2H8z'/%3E%3C/svg%3E");
-  --sky-top: #86d5cc;
-  --sky-bottom: #fff4c0;
   --text: #3d2717;
   --ink-soft: #5e4126;
   --bg: #fff1ca;
@@ -144,10 +141,13 @@
   --wall: color-mix(in srgb, var(--cream), var(--paper) 34%);
   --wall-stripe: color-mix(in srgb, var(--wall), var(--kitchen-ink) 7%);
   --phone-wall: var(--cream);
+  --stall-stripe: #d87887;
+  --stall-canvas: #fff3e8;
+  --stall-sky: #f8ddd9;
+  --stall-hills: #dec0b9;
+  --stall-trees: #c89e96;
   --nav-motion: heartbeat 2.2s steps(2);
   --page-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='48'%3E%3Cpath fill='%23f7cdd6' d='M6 8h2v2h2V8h2v2h2v4h-2v2h-2v2H8v-2H6v-2H4v-4h2z M36 34h3v3h-3z M36 11h2v2h-2z M8 34h2v2H8z'/%3E%3C/svg%3E");
-  --sky-top: #a2d7cd;
-  --sky-bottom: #e3f4cf;
   --text: #40242e;
   --ink-soft: #654052;
   --bg: #ffe9ec;
@@ -179,14 +179,13 @@
   --section-mark: repeating-linear-gradient(90deg, #5647b5 0 8px, transparent 8px 10px, #5483c9 10px 16px, transparent 16px 18px);
   --wall: #e5e4ff;
   --wall-finish: radial-gradient(#c4bfef 2px, transparent 2.5px) 0 0 / 20px 20px, var(--wall);
-  --wood: #9b89c6;
-  --worktop: #c9bafa;
-  --kettle: #ac9feb;
   --cooker-band: #839aea;
+  --stall-stripe: #9283bb;
+  --stall-sky: #d8dcf4;
+  --stall-hills: #afb8d2;
+  --stall-trees: #879bb2;
   --nav-motion: drift 2.8s steps(4);
   --page-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='48'%3E%3Cpath fill='%23cdd4f9' d='M10 6h2v4h4v2h-4v4h-2v-4H6v-2h4z M36 32h2v2h2v2h-2v2h-2v-2h-2v-2h2z M38 9h2v2h-2z M8 32h2v2H8z'/%3E%3C/svg%3E");
-  --sky-top: #aaa8ed;
-  --sky-bottom: #f6daf6;
   --text: #2a2951;
   --ink-soft: #4f5178;
   --bg: #e7ebff;
@@ -227,10 +226,15 @@
   --wall: #ad7f63;
   --phone-wall: repeating-linear-gradient(90deg, #432a20 0 3px, #563b30 3px 5px, var(--cream) 5px 34px);
   --wall-finish: repeating-linear-gradient(90deg, #996c51 0 3px, #bb9078 3px 5px, var(--wall) 5px 34px);
-  --wood: #c38258;
-  --worktop: #ffbd7e;
-  --kettle: #f0a86c;
   --cooker-band: #d1915d;
+  --stall-stripe: #914d41;
+  --stall-canvas: #ecc99e;
+  --stall-wood: #c68c62;
+  --stall-sky: #504765;
+  --stall-hills: #71627d;
+  --stall-trees: #554659;
+  --stall-brick: #a36d56;
+  --stall-window: #ffcc7b;
   --nav-motion: bob 2.6s steps(4);
   --page-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath fill='%233b2820' d='M6 6h6v6H6z M28 28h4v4h-4z M29 8h2v2h-2z M8 29h2v2H8z'/%3E%3C/svg%3E");
   color-scheme: dark;
@@ -294,23 +298,6 @@
 :root[data-theme="cocoa"] .accent-options button[aria-pressed=true] { outline-color: var(--action); }
 :root[data-theme="cocoa"] .level-bar i { background: var(--action); }
 [data-theme="cocoa"].theme-option .theme-strip i:nth-child(5) { background: var(--text); }
-
-:root[data-theme="cocoa"] .speech-up { background: #ffefd8; color: #351914; }
-:root[data-theme="cocoa"] .room-window {
-  --paper: #c58c70;
-  background: linear-gradient(#302955, #745588);
-}
-.room-window .night-moon { display: none; }
-:root[data-theme="cocoa"] .room-window .night-moon { display: block; position: absolute; top: 6px; right: 11px; }
-:root[data-theme="cocoa"] .room-window .sun { display: none; }
-:root[data-theme="cocoa"] .room-window .cloud {
-  width: 3px;
-  height: 3px;
-  background: #fff3da;
-  transform: translate(3px, -15px);
-  box-shadow: 16px -12px #ffe6c4, 7px 28px #fff3da, 22px 39px #ffe6c4;
-}
-:root[data-theme="cocoa"] .room-window .cloud:last-child { display: none; }
 
 /* Medal enamel keeps its original bright colors in the dark palette. */
 @media (hover: hover) {
