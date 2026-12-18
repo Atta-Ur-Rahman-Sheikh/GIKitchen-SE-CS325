@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMobileList } from '../lib/useMobileList.js';
 import Sprite from '../pixel/Sprite.jsx';
 import ChaiStall from '../pixel/ChaiStall.jsx';
-import { Avatar, RatingPill, RecipeCard } from '../components/ui.jsx';
+import { Avatar, RatingPill, RecipeArt, RecipeCard, RecipeLink } from '../components/ui.jsx';
 import { useStore } from '../state/store.jsx';
 import { ANNOUNCEMENT, CHALLENGE } from '../data/meta.js';
 import { discussionLink } from '../components/PostLike.jsx';
@@ -132,10 +132,10 @@ export default function Home() {
                 const recipe = recipeById.get(rv.recipe);
                 const u = userOf(rv.user);
                 return (
-                  <Link key={rv.id} to={mobile ? discussionLink(recipe.id, 'reviews', rv.id) : `/recipe/${recipe.id}`} className="card pixel">
+                  <RecipeLink key={rv.id} to={mobile ? discussionLink(recipe.id, 'reviews', rv.id) : `/recipe/${recipe.id}`} className="card pixel">
                     <div className="card-art" style={{ backgroundColor: u.colour }}>
                       {isPhoto(rv.photo) ? (
-                        <img src={rv.photo} alt="" loading="lazy" decoding="async" className="cover-img" />
+                        <RecipeArt recipe={recipe} cover={rv.photo} />
                       ) : (
                         <Sprite name={rv.photo || recipe.sprite} size={84} />
                       )}
@@ -152,7 +152,7 @@ export default function Home() {
                         <RatingPill value={rv.stars} count={1} />
                       </div>
                     </div>
-                  </Link>
+                  </RecipeLink>
                 );
               })}
             </div>

@@ -251,43 +251,44 @@ export default function ShareCard({ recipe, onClose }) {
       </div>}
 
       <div className="share-layout">
-        <div className="share-preview">
-          <canvas ref={ref} width={W} height={H} aria-label={`Preview of the ${theme.name} share card`} />
-          {status === 'drawing' && <span className="share-status">Drawing…</span>}
-          {status === 'error' && <span className="share-status error">Couldn't draw the card.</span>}
+        <div className="share-options">
+          <div className="share-preview">
+            <canvas ref={ref} width={W} height={H} aria-label={`Preview of the ${theme.name} share card`} />
+            {status === 'drawing' && <span className="share-status">Drawing…</span>}
+            {status === 'error' && <span className="share-status error">Couldn't draw the card.</span>}
+          </div>
+
+          <div className="share-controls">
+            <p className="px small">Style</p>
+            <div className="theme-grid" role="radiogroup" aria-label="Card style">
+              {THEMES.map((t) => (
+                <button key={t.id} type="button" role="radio" aria-checked={themeId === t.id}
+                  className={`theme-swatch ${themeId === t.id ? 'on' : ''}`} onClick={() => setThemeId(t.id)}>
+                  <span className="swatch" style={{ background: t.bg }}><i style={{ background: t.badge }} /></span>
+                  {t.name}
+                </button>
+              ))}
+            </div>
+
+            <p className="px small">Text</p>
+            <div className="chips">
+              <button type="button" className={`chip ${mode === 'try' ? 'on' : ''}`} aria-pressed={mode === 'try'} onClick={() => setMode('try')}>Try this recipe</button>
+              <button type="button" className={`chip ${mode === 'made' ? 'on' : ''}`} aria-pressed={mode === 'made'} onClick={() => setMode('made')}>I made this!</button>
+            </div>
+
+            <p className="px small">Photo</p>
+            <div className="chips">
+              <label className="upload">
+                <Sprite name="camera" size={18} /> {photo ? 'Change photo' : 'Use my photo'}
+                <input type="file" accept="image/*" onChange={(e) => handleImageInput(e, setPhoto, (msg) => notify(msg, 'camera', 'error'))} />
+              </label>
+              {photo && <button type="button" className="chip" onClick={() => setPhoto(null)}>Remove</button>}
+            </div>
+          </div>
         </div>
-
-        <div className="share-controls">
-          <p className="px small">Style</p>
-          <div className="theme-grid" role="radiogroup" aria-label="Card style">
-            {THEMES.map((t) => (
-              <button key={t.id} type="button" role="radio" aria-checked={themeId === t.id}
-                className={`theme-swatch ${themeId === t.id ? 'on' : ''}`} onClick={() => setThemeId(t.id)}>
-                <span className="swatch" style={{ background: t.bg }}><i style={{ background: t.badge }} /></span>
-                {t.name}
-              </button>
-            ))}
-          </div>
-
-          <p className="px small">Text</p>
-          <div className="chips">
-            <button type="button" className={`chip ${mode === 'try' ? 'on' : ''}`} aria-pressed={mode === 'try'} onClick={() => setMode('try')}>Try this recipe</button>
-            <button type="button" className={`chip ${mode === 'made' ? 'on' : ''}`} aria-pressed={mode === 'made'} onClick={() => setMode('made')}>I made this!</button>
-          </div>
-
-          <p className="px small">Photo</p>
-          <div className="chips">
-            <label className="upload">
-              <Sprite name="camera" size={18} /> {photo ? 'Change photo' : 'Use my photo'}
-              <input type="file" accept="image/*" onChange={(e) => handleImageInput(e, setPhoto, (msg) => notify(msg, 'camera', 'error'))} />
-            </label>
-            {photo && <button type="button" className="chip" onClick={() => setPhoto(null)}>Remove</button>}
-          </div>
-
-          <div className="row share-actions">
-            <button type="button" className="btn red" onClick={share} disabled={disabled}>Share</button>
-            <button type="button" className="btn white" onClick={download} disabled={disabled}>Download</button>
-          </div>
+        <div className="row share-actions">
+          <button type="button" className="btn red" onClick={share} disabled={disabled}>Share</button>
+          <button type="button" className="btn white" onClick={download} disabled={disabled}>Download</button>
         </div>
       </div>
     </Modal>

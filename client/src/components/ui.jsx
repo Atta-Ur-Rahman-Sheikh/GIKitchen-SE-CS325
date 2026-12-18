@@ -98,7 +98,7 @@ export function Toast() {
   if (!toast) return null;
   return (
     <div className={`toast pixel ${toast.kind === 'error' ? 'error' : ''}`} role={toast.kind === 'error' ? 'alert' : 'status'} key={toast.id}>
-      <Sprite name={toast.sprite} size={28} /> {toast.msg}
+      <Sprite name={toast.sprite} size={28} /><span>{toast.msg}</span>
     </div>
   );
 }
@@ -144,12 +144,15 @@ export function Modal({ onClose, children, label, busy = false }) {
 }
 
 /** Recipe cover: the uploaded photo if there is one (and it loads), otherwise the pixel icon. */
-export function RecipeArt({ recipe, size = 84, className = '', loading = 'lazy' }) {
-  const [broken, setBroken] = useState(null); // the cover address that failed, so a new photo gets a fresh try
-  if (recipe.cover && broken !== recipe.cover) {
-    return <img src={recipe.cover} alt={recipe.title} className={`cover-img ${className}`} loading={loading} decoding="async" onError={() => setBroken(recipe.cover)} />;
-  }
-  return <Sprite name={recipe.sprite} size={size} title={recipe.title} className={className} />;
+export function RecipeArt({ recipe, cover = recipe.cover, size = 84, className = '', loading = 'lazy' }) {
+  const [loaded, setLoaded] = useState(null);
+  const [broken, setBroken] = useState(null);
+  const showPhoto = cover && broken !== cover;
+  return <>
+    {(!showPhoto || loaded !== cover) && <Sprite name={recipe.sprite} size={size} title={showPhoto ? undefined : recipe.title} className={className} />}
+    {showPhoto && <img key={cover} src={cover} alt={recipe.title} className={`cover-img ${className}`}
+      loading={loading} decoding="async" onLoad={() => setLoaded(cover)} onError={() => setBroken(cover)} />}
+  </>;
 }
 
 /** Full-screen photo viewer: arrows, swipe on phones, arrow keys, and Esc to close. */
@@ -240,17 +243,21 @@ export function LoginPrompt({ sprite = 'key', title = 'Log in to continue', chil
 }
 
 export function SaveButton({ recipe, compact = false }) {
-  const { me, favourites, toggleFav } = useStore();
+  const { favourites, toggleFav } = useStore();
+  const [pending, setPending] = useState(false);
   const [burst, setBurst] = useState(false);
   const fav = favourites.includes(recipe.id);
-  function toggle() {
+  async function toggle() {
+    if (pending) return;
     // Only animate the button that was pressed, even when a recipe appears twice.
-    setBurst(!!me && !fav);
-    toggleFav(recipe.id);
+    setBurst(false);
+    setPending(true);
+    try { setBurst(await toggleFav(recipe.id)); }
+    finally { setPending(false); }
   }
   return (
     <button type="button" className={compact ? 'btn white icon sm corner' : `btn ${fav ? 'red' : 'white'}`}
-      disabled={!compact && recipe.status !== 'approved'} aria-pressed={fav}
+      disabled={!compact && recipe.status !== 'approved'} aria-pressed={fav} aria-busy={pending}
       aria-label={compact ? `Save ${recipe.title} to favourites` : undefined} onClick={toggle}>
       <span className={burst && fav ? 'heart-fx save-burst' : 'heart-fx'}
         onAnimationEnd={(e) => { if (e.animationName === 'heart-flight') setBurst(false); }}>
@@ -261,13 +268,26 @@ export function SaveButton({ recipe, compact = false }) {
   );
 }
 
+// Touch browsers can defer :active until after release. Clear the press as soon
+// as the browser takes over a scroll, without delaying navigation or a swipe.
+export function RecipeLink({ children, ...props }) {
+  function press(event) {
+    if (event.isPrimary && event.pointerType === 'touch') {
+      event.currentTarget.toggleAttribute('data-pressed', event.type === 'pointerdown');
+    }
+  }
+  return <Link {...props} onPointerDown={press} onPointerUp={press} onPointerCancel={press} onPointerLeave={press}>
+    {children}
+  </Link>;
+}
+
 export function RecipeCard({ recipe, match }) {
   const { reviews } = useStore();
   const rs = reviews.filter((r) => r.recipe === recipe.id);
   const effort = effortIndex(recipe);
   return (
     <article className="recipe-tile pixel">
-      <Link to={`/recipe/${recipe.id}`} className="card">
+      <RecipeLink to={`/recipe/${recipe.id}`} className="card">
         <div className="card-art" style={{ backgroundColor: recipe.colour }}>
           <RecipeArt recipe={recipe} size={84} />
         </div>
@@ -288,7 +308,7 @@ export function RecipeCard({ recipe, match }) {
             <RatingPill value={avgRating(rs)} count={rs.length} />
           </div>
         </div>
-      </Link>
+      </RecipeLink>
       <SaveButton recipe={recipe} compact />
     </article>
   );

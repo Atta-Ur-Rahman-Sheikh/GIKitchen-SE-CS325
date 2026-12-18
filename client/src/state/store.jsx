@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   ANNOUNCEMENT, APPLIANCE, CATEGORIES, CHALLENGE, HOSTELS, MEAL_TYPES, TAGS,
 } from '../data/meta.js';
@@ -33,6 +34,8 @@ const toggleIn = (list, id) => (list.includes(id) ? list.filter((x) => x !== id)
 const Ctx = createContext(null);
 
 export function StoreProvider({ children }) {
+  const navigate = useNavigate();
+  const pendingFavourites = useRef(new Set());
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [loadError, setLoadError] = useState('');
   const [data, setData] = useState(null);
@@ -154,11 +157,10 @@ export function StoreProvider({ children }) {
   /** Returns true if signed in; otherwise explains why and sends the user to the login page. */
   const requireLogin = useCallback((why = 'do that', returnTo) => {
     if (me) return true;
-    notify(`Log in to ${why}`, 'chefhat');
     const here = window.location.hash.replace(/^#/, '') || '/';
-    window.location.hash = `#/login?next=${encodeURIComponent(returnTo || here)}`;
+    navigate(`/login?next=${encodeURIComponent(returnTo || here)}`, { state: { loginReason: why } });
     return false;
-  }, [me, notify]);
+  }, [me, navigate]);
 
   const actions = useMemo(() => {
     const setPantry = (ids) => {
@@ -183,15 +185,20 @@ export function StoreProvider({ children }) {
       toggleAppliance: (id) => setAppliances(toggleIn(currentAppliances(), id)),
 
       toggleFav: async (id) => {
-        if (!requireLogin('save favourites')) return;
+        if (!requireLogin('save favourites') || pendingFavourites.current.has(id)) return false;
+        pendingFavourites.current.add(id);
         const on = mine.favourites.includes(id);
         patchMine((m) => ({ favourites: on ? m.favourites.filter((x) => x !== id) : [...m.favourites, id] }));
-        notify(on ? 'Removed from favourites' : 'Saved to favourites', 'heart');
         try {
           await api(`/me/favourites/${encodeURIComponent(id)}`, { method: on ? 'DELETE' : 'PUT' });
+          if (on) notify('Removed from favourites', 'heart');
+          return !on;
         } catch (err) {
           patchMine((m) => ({ favourites: on ? [...m.favourites, id] : m.favourites.filter((x) => x !== id) }));
           notify(err.message, 'warning', 'error');
+          return false;
+        } finally {
+          pendingFavourites.current.delete(id);
         }
       },
 

@@ -21,9 +21,12 @@ export default function PostLike({ post, kind }) {
 
   async function toggle() {
     if (pending !== null || !requireLogin('like this ' + noun, discussionLink(post.recipe, kind, post.id))) return;
-    setFloat(!post.liked);
+    setFloat(false);
     setPending(!post.liked);
-    try { await setPostLike(kind, post.id, !post.liked); }
+    try {
+      await setPostLike(kind, post.id, !post.liked);
+      setFloat(!post.liked);
+    }
     catch (err) { notify(err.message || 'Couldn’t save your like. Try again.', 'heart', 'error'); }
     finally { setPending(null); }
   }

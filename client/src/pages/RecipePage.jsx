@@ -433,7 +433,7 @@ function RecipeView() {
           </section>
 
           <section className="pixel panel">
-            <div className="row between" style={{ marginBottom: 6 }}>
+            <div className="row between step-heading" style={{ marginBottom: 6 }}>
               <div>
                 <h2 style={{ margin: 0 }}>Steps</h2>
                 <span className="small muted">
@@ -479,9 +479,9 @@ function RecipeView() {
               ))}
             </ol>
             {done.length === recipe.steps.length && (
-              <div className="banner" style={{ marginTop: 14, border: '3px solid var(--ink)' }}>
+              <div className="banner recipe-complete">
                 <Sprite name="chefhat" size={48} />
-                <div className="grow"><b className="px" style={{ fontSize: '1.2rem' }}>Done! Enjoy.</b></div>
+                <b className="grow px" role="status">Done! Enjoy.</b>
                 <button className="btn red" onClick={() => setSharing(true)}>Share it!</button>
               </div>
             )}

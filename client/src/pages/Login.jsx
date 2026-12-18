@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
 import { useStore } from '../state/store.jsx';
 import { HOSTELS } from '../data/meta.js';
@@ -28,6 +28,7 @@ function Err({ msg, id }) {
 export default function Login() {
   const { me, login, signup, notify } = useStore();
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
   const navigate = useNavigate();
   const next = params.get('next')?.startsWith('/') ? params.get('next') : '/';
   const mode = params.get('mode') === 'signup' ? 'signup' : 'login';
@@ -46,6 +47,7 @@ export default function Login() {
     setShowPw(false);
     setF((p) => ({ ...p, password: '', confirm: '' }));
     if (window.matchMedia('(pointer: fine)').matches) firstRef.current?.focus();
+    else window.scrollTo(0, 0);
   }, [mode]);
   useEffect(() => {
     if (serverErr.msg) alertRef.current?.scrollIntoView({ block: 'nearest' });
@@ -59,7 +61,7 @@ export default function Login() {
     const query = new URLSearchParams(params);
     if (m === 'signup') query.set('mode', m);
     else query.delete('mode');
-    setParams(query);
+    setParams(query, { state });
   };
 
   const submit = async (e) => {
@@ -98,7 +100,7 @@ export default function Login() {
       <section className="pixel panel auth-card">
         <div className="auth-head">
           <Sprite name="logo" size={64} className="float" />
-          <h1>{mode === 'login' ? 'Welcome back' : 'Join GIKitchen'}</h1>
+          <h1>{mode === 'signup' ? 'Join GIKitchen' : state?.loginReason ? `Log in to ${state.loginReason}` : 'Log in'}</h1>
         </div>
 
         <div className="tabs auth-tabs" role="group" aria-label="Account access">
