@@ -1,0 +1,99 @@
+/* Brief, local feedback. No effects are running on an idle list of recipes. */
+.heart-fx, .step-check { display: inline-grid; position: relative; pointer-events: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Keep the link and its save target in place. Only the food sprite lifts. */
+  .card:focus-visible .card-art > .sprite { animation: dish-lift .42s steps(3); }
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover .card-art > .sprite { animation: dish-lift .42s steps(3); }
+  }
+  @media (pointer: coarse) {
+    .card:active .card-art > .sprite { transform: translateY(-3px); }
+  }
+  @keyframes dish-lift {
+    35%, 60% { transform: translateY(-6px); }
+  }
+
+  /* A single pixel glint for food, two for a selected rating or medal. */
+  .card-art::after, .rating-glint::before, .rating-glint::after,
+  .badge-reveal .badge-art::before, .badge-reveal .badge-art::after {
+    position: absolute; pointer-events: none; z-index: 1; width: 12px; height: 12px;
+    background: #fff9d3; opacity: 0;
+    clip-path: polygon(40% 0,60% 0,60% 30%,70% 30%,70% 40%,100% 40%,100% 60%,70% 60%,70% 70%,60% 70%,60% 100%,40% 100%,40% 70%,30% 70%,30% 60%,0 60%,0 40%,30% 40%,30% 30%,40% 30%);
+  }
+  .card-art::after { left: calc(50% + 28px); top: calc(50% - 40px); }
+  .card:focus-visible .card-art:has(> .sprite)::after { content: ''; animation: pixel-glint .36s steps(3); }
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover .card-art:has(> .sprite)::after { content: ''; animation: pixel-glint .36s steps(3); }
+  }
+  @media (pointer: coarse) {
+    .card:active .card-art:has(> .sprite)::after { content: ''; opacity: 1; left: calc(50% + 18px); }
+  }
+  .rating-glint::before, .rating-glint::after,
+  .badge-reveal .badge-art::before, .badge-reveal .badge-art::after {
+    content: ''; top: 0; right: 0; background: var(--edge, var(--tomato));
+    animation: pixel-glint .38s steps(4);
+  }
+  .rating-glint::after, .badge-reveal .badge-art::after {
+    right: auto; left: 0; top: 22%; width: 8px; height: 8px; animation-delay: .08s;
+  }
+  @keyframes pixel-glint {
+    from { opacity: 0; transform: scale(.5); }
+    35% { opacity: 1; transform: translateY(-6px); }
+    to { opacity: 0; transform: translateY(-12px) scale(.65); }
+  }
+
+  .save-burst > svg, .like-float > svg { animation: heart-tap .24s steps(3); }
+  .save-burst::before, .save-burst::after, .like-float::after {
+    content: ''; position: absolute; top: 0; left: calc(50% - 5px); width: 10px; height: 10px;
+    background: var(--tomato); opacity: 0; --dx: 0px;
+    clip-path: polygon(0 14%,14% 14%,14% 0,43% 0,43% 14%,57% 14%,57% 0,86% 0,86% 14%,100% 14%,100% 57%,86% 57%,86% 71%,71% 71%,71% 86%,57% 86%,57% 100%,43% 100%,43% 86%,29% 86%,29% 71%,14% 71%,14% 57%,0 57%);
+    animation: heart-flight .46s steps(6);
+  }
+  .save-burst::before { --dx: -14px; --start: -6px; }
+  .save-burst::after { --dx: 14px; --start: 7px; width: 8px; height: 8px; }
+  .like-float::after { background: var(--like-text); }
+  @keyframes heart-tap { 45% { transform: scale(1.18); } }
+  @keyframes heart-flight {
+    from { opacity: 1; transform: translate(var(--start, 0px), -3px); }
+    62% { opacity: 1; }
+    to { opacity: 0; transform: translate(var(--dx), -22px); }
+  }
+
+  .step-check svg { animation: step-tick .25s steps(6); }
+  @keyframes step-tick {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+  /* Six tiny flecks stay close to the last button tapped, even out of order. */
+  .finish-burst {
+    position: absolute; left: 50%; top: 0;
+    --fleck: var(--leaf-dk); --gold: var(--action-edge);
+  }
+  [data-theme="cocoa"] .finish-burst { --fleck: #92cfac; --gold: var(--action); }
+  .finish-burst i {
+    position: absolute; width: 5px; height: 5px; background: var(--tomato);
+    box-shadow: 9px -9px var(--gold); opacity: 0;
+    animation: finish-pop .58s .12s steps(7);
+  }
+  .finish-burst i:first-child { --x: -25px; }
+  .finish-burst i:nth-child(2) { --x: 0px; top: -8px; background: var(--fleck); }
+  .finish-burst i:last-child { --x: 22px; box-shadow: 10px 7px var(--fleck); }
+  @keyframes finish-pop {
+    from { transform: translateY(2px); opacity: 0; }
+    20% { opacity: 1; }
+    54% { transform: translate(var(--x), -23px); opacity: 1; }
+    to { transform: translate(var(--x), -6px); opacity: 0; }
+  }
+
+  .badge-reveal .badge-art { position: relative; animation: medal-reveal .44s steps(5); }
+  .badge-reveal .badge-art::before, .badge-reveal .badge-art::after { animation-delay: .25s; }
+  .badge-reveal .badge-art::after { top: 72%; }
+  /* Let the reveal finish before the existing rarity motion starts. */
+  .badge-reveal .badge-art { --offset: .85s; }
+  @keyframes medal-reveal {
+    from { transform: translateY(6px) scale(.84); }
+    65% { transform: translateY(-2px) scale(1.04); }
+    to { transform: none; }
+  }
+}

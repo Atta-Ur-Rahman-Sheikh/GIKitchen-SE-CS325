@@ -194,6 +194,30 @@ textarea { resize: vertical; min-height: 80px; }
 [data-theme="cocoa"] .stall-moon { display: inline; }
 @media (prefers-reduced-motion: no-preference) {
   .stall-steam { animation: chai-steam 3.6s steps(4) infinite; }
+  /* One short wave, then three blinks during the long pause. */
+  .chef-eyes, .chef-mitten-rest, .chef-mitten-up, .chef-mitten-out {
+    animation: 14s step-end infinite;
+  }
+  .chef-eyes { animation-name: chef-blink; }
+  .chef-mitten-rest { animation-name: mitten-rest; }
+  .chef-mitten-up { animation-name: mitten-up; }
+  .chef-mitten-out { animation-name: mitten-out; }
+}
+@keyframes chef-blink {
+  22%, 54%, 90% { opacity: 0; }
+  23%, 55%, 91% { opacity: 1; }
+}
+@keyframes mitten-rest {
+  8%, 10%, 12% { opacity: 0; }
+  9%, 11%, 13% { opacity: 1; }
+}
+@keyframes mitten-up {
+  8%, 12% { opacity: 1; }
+  9%, 13% { opacity: 0; }
+}
+@keyframes mitten-out {
+  10% { opacity: 1; }
+  11% { opacity: 0; }
 }
 @keyframes chai-steam {
   0%, 100% { opacity: 0; }
@@ -216,16 +240,11 @@ textarea { resize: vertical; min-height: 80px; }
 @keyframes hop { 20%, 45% { transform: translateY(-3px); } 32%, 60% { transform: none; } }
 @keyframes heartbeat { 14%, 36% { transform: scale(1.1); } 25%, 50% { transform: none; } }
 @keyframes drift { 50% { transform: translate(1px, -3px) rotate(6deg); } }
-@keyframes wiggle { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
 
 /* ---------- Cards ---------- */
 .card { display: flex; flex-direction: column; text-decoration: none; min-width: 0; }
-.recipe-tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; transition: transform .1s steps(2); }
+.recipe-tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .recipe-tile .card:focus-visible { outline: 3px dashed var(--tomato); outline-offset: 6px; }
-@media (hover: hover) and (pointer: fine) {
-  .recipe-tile:hover, .card.pixel:hover { transform: translate(-2px, -3px); }
-  .card:hover .card-art .sprite { animation: wiggle .5s steps(2) infinite; }
-}
 .card-art { height: 120px; flex-shrink: 0; display: grid; place-items: center; border-bottom: var(--px) solid var(--ink); position: relative; }
 .recipe-tile .corner { position: absolute; top: 8px; right: 8px; }
 .card-art .badge-l { position: absolute; top: 8px; left: 8px; }
@@ -354,7 +373,10 @@ textarea { resize: vertical; min-height: 80px; }
 .effort { display: inline-flex; gap: 1px; align-items: center; }
 
 .stars { display: inline-flex; gap: 0; }
-.stars button { background: none; border: 0; padding: 0 1px; cursor: pointer; }
+.stars button { position: relative; display: grid; place-items: center; background: none; border: 0; padding: 0 1px; cursor: pointer; }
+@media (pointer: coarse) {
+  .stars button { min-height: 44px; width: clamp(36px, 11vw, 44px); }
+}
 
 .scaler { display: inline-flex; align-items: center; gap: 4px; }
 .scaler b { min-width: 26px; text-align: center; font-size: 1.2rem; }
@@ -421,7 +443,6 @@ textarea { resize: vertical; min-height: 80px; }
   .post-actions { column-gap: 6px; }
   .post-actions .post-like, .reply-toggle, .thread-toggle { font-size: 14px; gap: 4px; padding-inline: 5px; }
   .post-actions .post-like b { padding-left: 4px; }
-  .post-actions .reply-toggle svg { display: none; }
   .review-form > .row.between > .row:last-child .btn { flex-basis: 100%; }
 }
 
@@ -639,7 +660,8 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 .theme-swatch.on { background: var(--butter); box-shadow: 3px 3px 0 var(--ink); transform: translate(-1px, -1px); }
 .theme-swatch .swatch { width: 40px; height: 28px; border: 2px solid var(--ink); position: relative; }
 .theme-swatch .swatch i { position: absolute; right: 3px; bottom: 3px; width: 12px; height: 8px; border: 2px solid var(--ink); }
-.share-actions { margin-top: 20px; }
+.share-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 20px; }
+.share-actions .btn { padding-inline: 6px; }
 @media (max-width: 620px) {
   .share-layout { grid-template-columns: 1fr; justify-items: center; }
   .share-preview canvas { width: 190px; }
@@ -1270,7 +1292,7 @@ td.actions > * + * { margin-left: 4px; }
   .my-recipe-info { min-width: 0; }
   .my-recipe .my-recipe-art { width: 58px; height: 58px; }
   .my-recipe > .tag { grid-column: 1/-1; justify-self: start; }
-  .my-recipe-actions { grid-column: 1/-1; display: grid; grid-template-columns: 1fr 1fr 1.35fr; }
+  .my-recipe-actions { grid-column: 1/-1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .my-recipe-actions .btn { min-height: 40px; padding-inline: 3px; }
 }
 @media (max-width: 365px) {

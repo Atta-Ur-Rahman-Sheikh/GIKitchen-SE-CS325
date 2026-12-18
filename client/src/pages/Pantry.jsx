@@ -167,7 +167,7 @@ export default function Pantry() {
                 );
               })}
             </ul>
-            <Link to="/guide" className="btn sm white" style={{ marginTop: 10 }}><Sprite name="shop" size={16} /> All shops and prices</Link>
+            <Link to="/guide" className="btn sm white" style={{ marginTop: 10 }}>All shops and prices</Link>
           </section>
         </aside>
       </div>

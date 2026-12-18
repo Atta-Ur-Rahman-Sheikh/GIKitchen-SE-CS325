@@ -40,6 +40,7 @@ export function RatingPill({ value, count }) {
 
 export function Stars({ value, size = 18, onChange }) {
   const [hover, setHover] = useState(0);
+  const [spark, setSpark] = useState(0);
   const shown = hover || value;
   if (!onChange) {
     return (
@@ -52,8 +53,10 @@ export function Stars({ value, size = 18, onChange }) {
     <span className="stars" role="radiogroup" aria-label="Rating" onMouseLeave={() => setHover(0)}>
       {[1, 2, 3, 4, 5].map((n) => (
         <button type="button" key={n} role="radio" aria-checked={value === n} aria-label={`${n} star${n > 1 ? 's' : ''}`}
-          onMouseEnter={() => setHover(n)} onClick={() => onChange(n)}>
+          onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHover(n); }}
+          onClick={() => { setHover(0); setSpark((s) => s + 1); onChange(n); }}>
           <Sprite name="star" size={size} outline={n > shown} />
+          {spark > 0 && value === n && <span key={spark} className="rating-glint" aria-hidden="true" />}
         </button>
       ))}
     </span>
@@ -236,11 +239,32 @@ export function LoginPrompt({ sprite = 'key', title = 'Log in to continue', chil
   );
 }
 
+export function SaveButton({ recipe, compact = false }) {
+  const { me, favourites, toggleFav } = useStore();
+  const [burst, setBurst] = useState(false);
+  const fav = favourites.includes(recipe.id);
+  function toggle() {
+    // Only animate the button that was pressed, even when a recipe appears twice.
+    setBurst(!!me && !fav);
+    toggleFav(recipe.id);
+  }
+  return (
+    <button type="button" className={compact ? 'btn white icon sm corner' : `btn ${fav ? 'red' : 'white'}`}
+      disabled={!compact && recipe.status !== 'approved'} aria-pressed={fav}
+      aria-label={compact ? `Save ${recipe.title} to favourites` : undefined} onClick={toggle}>
+      <span className={burst && fav ? 'heart-fx save-burst' : 'heart-fx'}
+        onAnimationEnd={(e) => { if (e.animationName === 'heart-flight') setBurst(false); }}>
+        <Sprite name="heart" size={compact ? 18 : 20} outline={!fav} />
+      </span>
+      {!compact && (fav ? 'Saved' : 'Save')}
+    </button>
+  );
+}
+
 export function RecipeCard({ recipe, match }) {
-  const { reviews, favourites, toggleFav } = useStore();
+  const { reviews } = useStore();
   const rs = reviews.filter((r) => r.recipe === recipe.id);
   const effort = effortIndex(recipe);
-  const fav = favourites.includes(recipe.id);
   return (
     <article className="recipe-tile pixel">
       <Link to={`/recipe/${recipe.id}`} className="card">
@@ -265,10 +289,7 @@ export function RecipeCard({ recipe, match }) {
           </div>
         </div>
       </Link>
-      <button type="button" className="btn white icon sm corner" aria-pressed={fav}
-        aria-label={`Save ${recipe.title} to favourites`} onClick={() => toggleFav(recipe.id)}>
-        <Sprite name="heart" size={18} outline={!fav} />
-      </button>
+      <SaveButton recipe={recipe} compact />
     </article>
   );
 }

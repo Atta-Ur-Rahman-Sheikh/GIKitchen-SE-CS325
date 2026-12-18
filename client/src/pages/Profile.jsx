@@ -177,7 +177,7 @@ function AccountSettings({ onClose, onLogout }) {
         <label className="field"><span>Your password</span>
           <input type="password" autoComplete="current-password" value={del} onChange={(e) => { setDel(e.target.value); setErr({ ...err, del: '' }); }} className={err.del ? 'invalid' : undefined} /><E k="del" />
         </label>
-        <button type="button" className="btn white danger" disabled={!del || !!busy} onClick={() => setConfirming(true)}><Sprite name="trash" size={18} /> Delete my account</button>
+        <button type="button" className="btn white danger" disabled={!del || !!busy} onClick={() => setConfirming(true)}>Delete my account</button>
       </details>
       {confirming && (
         <ConfirmDialog title="Delete your account?" confirmLabel="Delete account" busy={busy === 'del'} onCancel={() => busy !== 'del' && setConfirming(false)} onConfirm={removeAccount}>
@@ -272,7 +272,7 @@ export default function Profile({ inbox }) {
                   <div className="row my-recipe-actions">
                     <Link className="btn sm white" to={`/recipe/${r.id}`}>View</Link>
                     <Link className="btn sm white" to={`/recipe/${r.id}/edit`}>Edit</Link>
-                    <button type="button" className="btn sm white danger" onClick={() => setToDelete(r)} aria-label={`Delete ${r.title}`}><Sprite name="trash" size={16} /> Delete</button>
+                    <button type="button" className="btn sm white danger" onClick={() => setToDelete(r)} aria-label={`Delete ${r.title}`}>Delete</button>
                   </div>
                 </div>
               ))}
@@ -282,7 +282,7 @@ export default function Profile({ inbox }) {
             <NextBadge stats={profile.stats} />
             <section className="pixel panel">
               <h2>Badges</h2>
-              <BadgeGrid stats={profile.stats} />
+              <BadgeGrid stats={profile.stats} ownerId={me.id} />
             </section>
           </div>}
           {tab === 'pantry' &&

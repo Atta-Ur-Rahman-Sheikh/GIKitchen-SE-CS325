@@ -6,6 +6,7 @@ import { StoreProvider } from './state/store.jsx';
 import { ThemeProvider } from './components/ThemePicker.jsx';
 import './styles.css';
 import './themes.css';
+import './interactions.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

@@ -4,12 +4,32 @@ const ink = '#412d29';
 const ivory = '#fff8e9';
 const shade = '#ecd8bd';
 
+// Three poses share a fixed wrist. Swapping drawings avoids rotating the pixel grid.
+function Mitten() {
+  return (
+    <>
+      <g className="chef-mitten-rest">
+        <path d="M39 54h2v-2h6v2h2v3h3v9h-5v-2h-3v-2h-3v-2h-2z"/>
+        <path fill={ivory} d="M41 55h2v-1h3v2h1v3h3v5h-2v-2h-3v-2h-2v-1h-2z"/>
+      </g>
+      <g className="chef-mitten-up" opacity="0">
+        <path d="M37 51h3v2h-3zM40 46h2v3h-2z"/>
+        <path d="M42 52h2v-2h6v2h2v14h-5v-2h-2v-3h-2v-3h-1z"/>
+        <path fill={ivory} d="M44 53h2v-1h3v2h1v10h-2v-3h-1v-2h-2v-2h-1z"/>
+      </g>
+      <g className="chef-mitten-out" opacity="0">
+        <path d="M37 56h2v-2h6v2h3v2h4v8h-5v-2h-4v-2h-4v-2h-2z"/>
+        <path fill={ivory} d="M39 57h2v-1h3v2h3v2h3v4h-2v-2h-4v-2h-4v-1h-1z"/>
+      </g>
+    </>
+  );
+}
+
 function Chef() {
   return (
     <g fill={ink}>
-      {/* Waving mitten and lid */}
-      <path d="M34 51h3v2h-3zM38 47h2v3h-2zM39 54h2v-2h6v2h2v3h3v9h-5v-2h-3v-2h-3v-2h-2z"/>
-      <path fill={ivory} d="M41 55h2v-1h3v2h1v3h3v5h-2v-2h-3v-2h-2v-1h-2z"/>
+      <Mitten />
+      {/* Lid */}
       <path d="M54 50v-2h3v-5h3v-2h28v2h3v5h3v2z"/>
       <path fill="#aa9282" d="M59 44h30v4H59z"/>
       <path fill={shade} d="M59 44h27v2H59z"/>
@@ -22,7 +42,9 @@ function Chef() {
       <path fill={ivory} d="M52 53h2v-2h2v-1h36v1h2v2h2v18H52z"/>
       <path fill={shade} d="M54 51h40v2h2v17h-4V53H54z"/>
       <path fill="var(--cooker-band)" d="M52 69h44v3H52z"/>
-      <path d="M61 57h4v5h-4zM83 57h4v5h-4zM70 61h2v2h4v-2h2v3h-2v1h-4v-1h-2z"/>
+      {/* The one-pixel eyelids remain visible during a blink. */}
+      <path d="M61 60h4v1h-4zM83 60h4v1h-4zM70 61h2v2h4v-2h2v3h-2v1h-4v-1h-2z"/>
+      <path className="chef-eyes" d="M61 57h4v5h-4zM83 57h4v5h-4z"/>
       <path fill="#f19b92" d="M57 63h6v3h-6zM85 63h6v3h-6z"/>
       <path d="M35 35h2v-2h3v2h2v-2h3v2h2v4h-2v2h-2v2h-4v-2h-2v-2h-2z"/>
       <path fill="#df6256" d="M37 35h3v2h2v-2h3v4h-2v2h-4v-2h-2z"/>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
 import BadgeArt from '../pixel/BadgeMedal.jsx';
@@ -28,9 +28,9 @@ function BadgeStatus({ badge: b }) {
   return <span className="badge-progress"><i style={{ width: (b.n / b.goal) * 100 + '%' }} /><em>{b.n} / {b.goal}</em></span>;
 }
 
-export function BadgeCard({ badge: b, onOpen }) {
+export function BadgeCard({ badge: b, onOpen, reveal = false }) {
   const Frame = onOpen ? 'button' : 'article';
-  return <Frame data-tier={b.rarity} className={`badge pixel ${b.earned ? 'earned' : 'locked'}`}
+  return <Frame data-tier={b.rarity} data-badge-id={b.id} className={`badge pixel ${b.earned ? 'earned' : 'locked'}${reveal ? ' badge-reveal' : ''}`}
     {...(onOpen && { type: 'button', 'aria-haspopup': 'dialog', onClick: () => onOpen(b.id) })}>
     <span className="rarity">{b.rarity}</span>
     <BadgeArt badge={b} />
@@ -42,7 +42,7 @@ export function BadgeCard({ badge: b, onOpen }) {
 
 function BadgeDetails({ badge: b, close }) {
   return <Modal label={b.name} onClose={close}>
-    <div className="badge-detail" data-tier={b.rarity}>
+    <div className={b.earned ? 'badge-detail badge-reveal' : 'badge-detail'} data-tier={b.rarity}>
       <span className="rarity">{b.rarity}</span>
       <BadgeArt badge={b} />
       <h2>{b.name}</h2>
@@ -53,9 +53,44 @@ function BadgeDetails({ badge: b, close }) {
   </Modal>;
 }
 
-export function BadgeGrid({ stats, earnedOnly = false }) {
+// Only spotlight one new medal on a visit to Me. Public profiles never change this history.
+function useNewBadge(ownerId, stats, grid, filter) {
+  const [fresh, setFresh] = useState(null);
+  useEffect(() => {
+    if (!ownerId || !grid.current) return;
+    const key = 'gikitchen:seen-badges:' + ownerId;
+    const ids = badgeProgress(stats).filter(b => b.earned).map(b => b.id);
+    let known;
+    try { known = new Set(JSON.parse(localStorage.getItem(key) || '[]')); }
+    catch { return; }
+    function remember() {
+      try { localStorage.setItem(key, JSON.stringify(ids)); } catch { /* Optional history. */ }
+    }
+    const added = ids.find(id => !known.has(id));
+    if (!added || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      remember();
+      return;
+    }
+    const card = [...grid.current.children].find(el => el.dataset.badgeId === added);
+    if (!card) return;
+    function reveal() { setFresh(added); remember(); }
+    if (!window.IntersectionObserver) { reveal(); return; }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio < 0.5) return;
+      observer.disconnect();
+      reveal();
+    }, { threshold: 0.5 });
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [ownerId, stats, grid, filter]);
+  return [fresh, () => setFresh(null)];
+}
+
+export function BadgeGrid({ stats, earnedOnly = false, ownerId }) {
   const [opened, setOpened] = useState(null);
   const [filter, setFilter] = useState('All');
+  const grid = useRef(null);
+  const [fresh, finishReveal] = useNewBadge(ownerId, stats, grid, filter);
   const list = badgeProgress(stats).sort((a, b) => b.earned - a.earned ||
     RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity));
   const earned = list.filter((b) => b.earned);
@@ -73,8 +108,10 @@ export function BadgeGrid({ stats, earnedOnly = false }) {
         {RARITIES.map((r) => <option key={r}>{r}</option>)}
       </select>
     </div>
-    <div className="badge-grid">
-      {visible.map((b) => <BadgeCard key={b.id} badge={b} onOpen={setOpened} />)}
+    <div className="badge-grid" ref={grid} onAnimationEnd={(e) => {
+      if (e.animationName === 'medal-reveal') finishReveal();
+    }}>
+      {visible.map((b) => <BadgeCard key={b.id} badge={b} onOpen={setOpened} reveal={b.earned && b.id === fresh} />)}
     </div>
     {selected && <BadgeDetails badge={selected} close={() => setOpened(null)} />}
     {!visible.length && <p role="status" className="muted">No matching badges.</p>}

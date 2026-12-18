@@ -243,7 +243,7 @@ export default function ShareCard({ recipe, onClose }) {
 
   return (
     <Modal onClose={onClose} label="Share recipe card">
-      <h2><Sprite name="camera" size={28} /> Share recipe</h2>
+      <h2>Share recipe</h2>
       {link && <div className="recipe-link">
         <input ref={linkField} type="text" aria-label="Recipe link" readOnly value={link} onFocus={(e) => e.target.select()} />
         <button type="button" className="btn sm" onClick={copyLink}>Copy link</button>
@@ -285,7 +285,7 @@ export default function ShareCard({ recipe, onClose }) {
           </div>
 
           <div className="row share-actions">
-            <button type="button" className="btn red" onClick={share} disabled={disabled}><Sprite name="card" size={20} /> Share</button>
+            <button type="button" className="btn red" onClick={share} disabled={disabled}>Share</button>
             <button type="button" className="btn white" onClick={download} disabled={disabled}>Download</button>
           </div>
         </div>

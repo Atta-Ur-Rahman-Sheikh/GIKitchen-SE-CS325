@@ -27,7 +27,7 @@ function PhoneHeader() {
       </form>
       <div className="home-shortcuts">
         <Link to="/pantry" className="btn red">What can I cook?</Link>
-        {me ? <Link to="/me?tab=favs" className="btn white"><Sprite name="heart" size={17} />Saved</Link>
+        {me ? <Link to="/me?tab=favs" className="btn white">Saved</Link>
           : <Link to="/explore" className="btn white">Browse all</Link>}
       </div>
     </section>
@@ -97,7 +97,7 @@ export default function Home() {
           <h1>What's cooking in your room?</h1>
           <p className="lead">Recipes for a kettle, a rice cooker, or nothing at all.</p>
           <div className="row">
-            <Link to="/pantry" className="btn red"><Sprite name="pot" size={22} /> What can I cook?</Link>
+            <Link to="/pantry" className="btn red">What can I cook?</Link>
             <Link to="/explore" className="btn white">Browse recipes</Link>
           </div>
         </div>

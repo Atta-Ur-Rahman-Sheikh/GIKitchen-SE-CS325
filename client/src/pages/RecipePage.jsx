@@ -2,7 +2,7 @@ import PostLike, { discussionLink } from '../components/PostLike.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Sprite from '../pixel/Sprite.jsx';
-import { Avatar, BackButton, ConfirmDialog, UserLink, EffortFlames, Lightbox, Modal, PieChart, RecipeArt, Stars } from '../components/ui.jsx';
+import { Avatar, BackButton, ConfirmDialog, UserLink, EffortFlames, Lightbox, Modal, PieChart, RecipeArt, SaveButton, Stars } from '../components/ui.jsx';
 import ShareCard from '../components/ShareCard.jsx';
 import { useStore } from '../state/store.jsx';
 import { ING, SHOP } from '../data/ingredients.js';
@@ -69,7 +69,7 @@ function ReviewForm({ recipe, mine }) {
   if (recipe.author === me.id) return null;
   if (!editing) return (
     <button type="button" className="btn sm write-review" onClick={() => setEditing(true)}>
-      <Sprite name="star" size={18} />{mine ? 'Edit my review' : 'Write a review'}
+      {mine ? 'Edit my review' : 'Write a review'}
     </button>
   );
 
@@ -170,7 +170,7 @@ function Thread({ post, recipe, kind }) {
         if (!requireLogin('reply', discussionLink(recipe.id, kind, post.id))) return;
         setExpanded(true);
         setWriting(true);
-      }}><Sprite name="reply" size={18} />Reply</button>}
+      }}>Reply</button>}
       {count > preview && <button type="button" className="thread-toggle" aria-expanded={showAll}
         aria-label={(showAll ? 'Collapse ' : 'Show all ') + label}
         onClick={() => setExpanded(!showAll)}>{label}</button>}
@@ -249,7 +249,7 @@ function Questions({ recipe }) {
 
 function RecipeView() {
   const { id } = useParams();
-  const { me, isMod, allRecipes, reviews, pantrySet, favourites, toggleFav, notes, setNote, notify, report, deleteRecipe, deleteReview, userOf, requireLogin } = useStore();
+  const { me, isMod, allRecipes, reviews, pantrySet, notes, setNote, notify, report, deleteRecipe, deleteReview, userOf, requireLogin } = useStore();
   const navigate = useNavigate();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const recipe = allRecipes.find((r) => r.id === id);
@@ -303,7 +303,6 @@ function RecipeView() {
   const unknown = unknownInfo(recipe);
   const appliances = recipe.appliances.map((id) => APPLIANCE[id]).filter(Boolean);
   const cost = costPerServing(recipe);
-  const fav = favourites.includes(recipe.id);
   const required = recipe.ingredients.filter((i) => !i.optional && !ING[i.id]?.always);
   const missing = required.filter((i) => !pantrySet.has(i.id));
   const reqCount = required.length;
@@ -378,9 +377,7 @@ function RecipeView() {
             <p className="small muted">Price excludes {unknown.price.join(', ')}.</p>
           )}
           <div className="recipe-actions">
-            <button className={`btn ${fav ? 'red' : 'white'}`} onClick={() => toggleFav(recipe.id)} disabled={recipe.status !== 'approved'} aria-pressed={fav}>
-              <Sprite name="heart" size={20} outline={!fav} /> {fav ? 'Saved' : 'Save'}
-            </button>
+            <SaveButton recipe={recipe} />
             <button className="btn" onClick={() => setSharing(true)}>Share</button>
             {canManage && (
               <>
@@ -455,7 +452,16 @@ function RecipeView() {
                 <li key={idx} className={done.includes(idx) ? 'done' : ''}>
                   <button type="button" className="step-toggle" aria-label={`Step ${idx + 1} complete`} aria-pressed={done.includes(idx)}
                     onClick={() => setDone((d) => d.includes(idx) ? d.filter((x) => x !== idx) : [...d, idx])}>
-                    {done.includes(idx) ? '✓' : idx + 1}
+                    {done.includes(idx) ? (
+                      <span className="step-check" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 12 12" shapeRendering="crispEdges">
+                          <path fill="currentColor" d="M1 5h2v2h2V6h1V5h1V4h1V3h1V2h2v3h-1v1H9v1H8v1H7v1H6v1H4V9H3V8H2V7H1z" />
+                        </svg>
+                        {done.length === recipe.steps.length && done.at(-1) === idx && (
+                          <span className="finish-burst"><i /><i /><i /></span>
+                        )}
+                      </span>
+                    ) : idx + 1}
                   </button>
                   <div>
                     <p style={{ margin: 0 }}>{s.text}</p>
@@ -587,7 +593,7 @@ function RecipeView() {
             )}
           </section>
           )}
-          <button className="btn sm white" onClick={() => requireLogin('report a problem') && setReporting(true)}><Sprite name="flag" size={16} /> Report a problem</button>
+          <button className="btn sm white" onClick={() => requireLogin('report a problem') && setReporting(true)}>Report a problem</button>
         </aside>
       </div>
 
