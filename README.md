@@ -185,6 +185,7 @@ The hosted version runs on **Cloudflare Workers** (site and API) and **Supabase*
 
 Whenever a release changes the database schema, run `npm run migrate:prod` before deploying.
 
+
 ---
 
 <div align="center">
