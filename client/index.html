@@ -9,6 +9,24 @@
       try {
         document.documentElement.dataset.theme = localStorage.getItem('gikitchen:theme') || 'chai';
       } catch {}
+      // An older tab may request chunks that disappeared during a deployment.
+      // Refresh once per minute, never loop if the network is actually down.
+      function recoverAsset() {
+        try {
+          const last = Number(sessionStorage.getItem('gk:asset-retry'));
+          if (navigator.onLine && Date.now() - last > 60000) {
+            sessionStorage.setItem('gk:asset-retry', Date.now());
+            location.reload();
+            return;
+          }
+        } catch {}
+        const fallback = document.getElementById('boot-retry');
+        if (fallback) fallback.hidden = false;
+      }
+      window.addEventListener('vite:preloadError', recoverAsset);
+      window.addEventListener('error', event => {
+        if (event.target?.matches?.('script[type="module"][src]')) recoverAsset();
+      }, true);
     </script>
     <meta name="description" content="Recipes for a kettle, a rice cooker, or nothing at all. Find what you can cook with what's in your room, see campus shop prices, and share your own." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -30,7 +48,10 @@
     <title>GIKitchen</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="boot-retry" hidden style="padding:2rem;text-align:center">
+      GIKitchen couldn’t load. Check your connection.
+      <button onclick="location.reload()">Retry</button>
+    </div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -1032,6 +1032,12 @@ td.actions > * + * { margin-left: 4px; }
 .inbox-head { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; font-size: 1.45rem; }
 .inbox-filters { flex: none; margin-bottom: 14px; }
 .inbox-list { flex: 1; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.device-alerts {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 9px; background: var(--bg); border-bottom: 2px solid var(--rule);
+}
+.device-alerts small { display: block; color: var(--muted); line-height: 1.35; }
+.device-alerts .btn { flex: none; min-height: 44px; }
 .inbox-item {
   display: flex; align-items: flex-start; width: 100%; gap: 12px; padding: 14px 10px;
   text-align: left; font: inherit; line-height: 1.35; color: var(--text);

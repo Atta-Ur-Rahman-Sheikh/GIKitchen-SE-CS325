@@ -10,6 +10,7 @@ import authRoutes from './routes/auth.js';
 import catalogRoutes from './routes/catalog.js';
 import bootstrapRoutes from './routes/bootstrap.js';
 import meRoutes from './routes/me.js';
+import { pushRoutes } from './push.js';
 import recipeRoutes from './routes/recipes.js';
 import reportRoutes from './routes/reports.js';
 import userRoutes from './routes/users.js';
@@ -54,6 +55,7 @@ export function createApp({ serveFiles = null } = {}) {
   api.use('/bootstrap', bootstrapRoutes);
   api.use('/catalog', catalogRoutes);
   api.use('/admin', adminRoutes);
+  api.use('/me/push', pushRoutes);
   api.use('/me', meRoutes);
   api.use('/recipes', recipeRoutes);
   api.use('/reports', reportRoutes);

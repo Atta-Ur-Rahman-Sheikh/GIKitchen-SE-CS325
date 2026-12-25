@@ -5,6 +5,8 @@ import Sprite from '../pixel/Sprite.jsx';
 import { Modal } from './ui.jsx';
 import { useStore } from '../state/store.jsx';
 import { api } from '../lib/api.js';
+import DeviceAlerts from './DeviceAlerts.jsx';
+import { setUnread, enabledFor } from '../lib/push.js';
 
 const verbs = { replies: 'replied to your review on', answers: 'answered your question on', reviews: 'reviewed', questions: 'asked a question on' };
 const keyOf = (item) => item.kind + item.id;
@@ -38,6 +40,7 @@ function summary(item) {
 }
 
 export function useInbox(userId) {
+  const navigate = useNavigate();
   const [state, setState] = useState({});
   const [retry, setRetry] = useState(0);
   const seen = useRef(null);
@@ -58,7 +61,7 @@ export function useInbox(userId) {
         if (previous?.userId === userId) {
           const fresh = items.filter((row) => !row.read && (!previous.keys.has(keyOf(row)) ||
             (row.likes && row.notified_at > previous.keys.get(keyOf(row)))));
-          if (fresh.length) notify(<Link to="/me?inbox=1">{fresh.length === 1 ? summary(fresh[0]) : fresh.length + ' new notifications'} · View inbox</Link>, 'bell');
+          if (fresh.length && !enabledFor(userId)) notify(<Link to="/me?inbox=1">{fresh.length === 1 ? summary(fresh[0]) : fresh.length + ' new notifications'} · View inbox</Link>, 'bell');
         }
         seen.current = { userId, keys: new Map(items.map((row) => [keyOf(row), row.notified_at])) };
         setState({ userId, items });
@@ -67,11 +70,23 @@ export function useInbox(userId) {
       } finally { loading = false; }
     }
     load();
-    const timer = setInterval(load, 20000);
+    const timer = setInterval(load, enabledFor(userId) ? 90000 : 20000);
     document.addEventListener('visibilitychange', load);
     return () => { active = false; clearInterval(timer); document.removeEventListener('visibilitychange', load); };
   }, [userId, retry, notify]);
+  useEffect(() => {
+    function onMessage(event) {
+      if (event.data === 'open-inbox') navigate('/me?inbox=1');
+      if (event.data === 'inbox-updated' || event.data === 'open-inbox') setRetry(n => n + 1);
+    }
+    navigator.serviceWorker?.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker?.removeEventListener('message', onMessage);
+  }, [navigate]);
   const items = state.userId === userId ? state.items || [] : [];
+  const unread = items.filter(r => !r.read).length;
+  useEffect(() => {
+    if (userId && userId === state.userId && !state.error) void setUnread(unread);
+  }, [userId, state, unread]);
   function applyRead(matches) {
     // Invalidate earlier polls and preserve arrivals during the write, even a new like on the same post.
     revision.current++;
@@ -90,7 +105,7 @@ export function useInbox(userId) {
     await api('/me/notifications/read-all', { method: 'PUT', body: { through } });
     applyRead((r) => r.notified_at <= through);
   }
-  return { items, unread: items.filter((r) => !r.read).length, loading: state.userId !== userId,
+  return { items, unread, loading: state.userId !== userId,
     error: state.userId === userId && state.error, reload: () => setRetry((n) => n + 1), markRead, markAllRead };
 }
 
@@ -159,6 +174,7 @@ function InboxPanel({ inbox, onClose }) {
       </button>
     </div>
     <div className="inbox-list" ref={list} aria-busy={inbox.loading || !!busy}>
+      <DeviceAlerts unread={inbox.unread} />
       {(error || inbox.error) && <div className="inbox-error" role="alert">
         {error || inbox.error}
         {inbox.error && <button className="btn sm white" onClick={() => { setError(''); inbox.reload(); }}>Retry</button>}

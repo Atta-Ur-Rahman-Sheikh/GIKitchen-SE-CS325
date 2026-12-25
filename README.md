@@ -33,6 +33,10 @@ It was built for **CS325 Software Engineering** at GIKI by Group 11.
 
 **Profiles.** Save favourites, track what you've submitted and cooked, customize your public profile and collect badges. The inbox in Me shows new activity on your posts.
 
+**Device alerts.** Sign in and open Me → Notifications → Device alerts → Turn on. Grant permission on each device. On iPhone or iPad, first add the site to your Home Screen and launch it from there. Badges depend on the browser and device. The push message contains only the unread count. Open the inbox to see details.
+
+For existing databases, apply migration 011 before deploying the new Worker. It generates a stable VAPID identity and keeps device subscriptions in PostgreSQL. Keep the private key and subscription records private. The Worker checks for new unread activity once a minute, as does the local Node server. Use HTTPS or localhost. Signing out disconnects the device.
+
 **Moderation.** Moderators review submissions, reports, new ingredients and shop prices. Admins can also manage shops, accounts, site settings and badge rules, and give individual awards.
 
 <details>

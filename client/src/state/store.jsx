@@ -5,6 +5,7 @@ import {
 } from '../data/meta.js';
 import { ING, applyCatalog } from '../data/ingredients.js';
 import { api, setUnauthorizedHandler, tokenStore } from '../lib/api.js';
+import { checkDevice, disablePush } from '../lib/push.js';
 
 // App state, loaded from the GIKitchen API. Guests can still browse and keep a pantry on this device;
 // everything else needs an account.
@@ -74,12 +75,13 @@ export function StoreProvider({ children }) {
       let next;
       for (let attempt = 0; ; attempt++) {
         try {
-          next = await api('/bootstrap');
+          if (mine !== reqId.current) return;
+          next = await api('/bootstrap', { timeout: initial ? 6500 + attempt * 1500 : 20000 });
           break;
         } catch (err) {
-          const retryable = !err.status || err.status >= 500;
-          if (!initial || !retryable || attempt >= 4 || mine !== reqId.current) throw err;
-          await new Promise((r) => setTimeout(r, 1200));
+          const retryable = !err.status || err.status === 408 || err.status >= 500;
+          if (!initial || !retryable || attempt >= 2 || mine !== reqId.current || !navigator.onLine) throw err;
+          await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
         }
       }
       if (mine !== reqId.current) return;
@@ -99,7 +101,8 @@ export function StoreProvider({ children }) {
     }
   }, [notify, flush]);
 
-  const endSession = useCallback(() => {
+  const endSession = useCallback(({ unsubscribed = false } = {}) => {
+    if (!unsubscribed) void disablePush({ localOnly: true }).catch(() => {});
     tokenStore.set(null);
     setData(null);
     setToast(null);
@@ -113,9 +116,23 @@ export function StoreProvider({ children }) {
       endSession();
       notify(msg || 'Please log in again.', 'warning', 'error');
     });
-    refresh({ initial: true });
+    const start = setTimeout(() => refresh({ initial: true }), 0);
+    return () => clearTimeout(start);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (status !== 'error') return;
+    const recover = () => {
+      if (navigator.onLine && !document.hidden) refresh({ initial: true });
+    };
+    window.addEventListener('online', recover);
+    document.addEventListener('visibilitychange', recover);
+    return () => {
+      window.removeEventListener('online', recover);
+      document.removeEventListener('visibilitychange', recover);
+    };
+  }, [status, refresh]);
 
   // Guest pantry lives on this device.
   useEffect(() => {
@@ -124,6 +141,9 @@ export function StoreProvider({ children }) {
 
   const me = data?.me || null;
   const mine = data?.mine;
+  useEffect(() => {
+    if (status === 'ready') checkDevice(me?.id).catch(() => {});
+  }, [status, me?.id]);
 
   const patchMine = useCallback((fn) => setData((d) => (d?.mine ? { ...d, mine: { ...d.mine, ...fn(d.mine) } } : d)), []);
 
@@ -297,7 +317,8 @@ export function StoreProvider({ children }) {
       },
       logout: async () => {
         await flush();
-        await endSession();
+        await disablePush().catch(() => {});
+        await endSession({ unsubscribed: true });
       },
       changePassword: async (current, next) => {
         await api('/auth/password', { method: 'PATCH', body: { current, next } });

@@ -55,22 +55,14 @@ router.get('/', ah(async (req, res) => {
   };
 
   if (me) {
-    const [pantry, appliances, favs, notes, made, reports] = await Promise.all([
-      query('SELECT ingredient_id FROM pantry WHERE user_id = $1', [me.id]),
-      query('SELECT appliance_id FROM user_appliances WHERE user_id = $1', [me.id]),
-      query('SELECT recipe_id FROM favourites WHERE user_id = $1', [me.id]),
-      query('SELECT recipe_id, text FROM notes WHERE user_id = $1', [me.id]),
-      query('SELECT recipe_id FROM made_it WHERE user_id = $1 ORDER BY created_at', [me.id]),
-      query('SELECT count(*)::int AS n FROM reports WHERE user_id = $1', [me.id]),
-    ]);
-    out.mine = {
-      pantry: pantry.rows.map((r) => r.ingredient_id),
-      appliances: appliances.rows.map((r) => r.appliance_id),
-      favourites: favs.rows.map((r) => r.recipe_id),
-      notes: Object.fromEntries(notes.rows.map((r) => [r.recipe_id, r.text])),
-      madeIt: made.rows.map((r) => r.recipe_id),
-      reportCount: reports.rows[0].n,
-    };
+    const { rows } = await query(`SELECT
+      ARRAY(SELECT ingredient_id FROM pantry WHERE user_id=$1) AS pantry,
+      ARRAY(SELECT appliance_id FROM user_appliances WHERE user_id=$1) AS appliances,
+      ARRAY(SELECT recipe_id FROM favourites WHERE user_id=$1) AS favourites,
+      COALESCE((SELECT json_object_agg(recipe_id,text) FROM notes WHERE user_id=$1),'{}') AS notes,
+      ARRAY(SELECT recipe_id FROM made_it WHERE user_id=$1 ORDER BY created_at) AS "madeIt",
+      (SELECT count(*)::int FROM reports WHERE user_id=$1) AS "reportCount"`, [me.id]);
+    out.mine = rows[0];
   }
 
   if (isMod) {

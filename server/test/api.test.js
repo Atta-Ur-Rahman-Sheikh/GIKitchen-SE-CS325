@@ -10,6 +10,8 @@ const { createApp } = await import('../src/app.js');
 const { closeDb } = await import('../src/db.js');
 const { seed } = await import('../db/seed.js');
 const { config } = await import('../src/config.js');
+const { deliverPush } = await import('../src/push.js');
+const { query } = await import('../src/db.js');
 const { INGREDIENTS } = await import('../src/shared.js');
 const { RECIPES } = await import('../../client/src/data/recipes.js');
 const UPLOAD_DIR = await (await import('../src/images.js')).uploadDir();
@@ -20,6 +22,59 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCA
 let server;
 let base;
 const tokens = {};
+
+test('device alerts use authenticated subscriptions, encrypted delivery, deduplication and cleanup', async () => {
+  const path = '/api/me/push';
+  const as = 'demo';
+  assert.equal((await call('GET', path)).status, 401);
+  const { data } = await call('GET', path, { as });
+  assert.deepEqual(Object.keys(data), ['publicKey']);
+  const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const keys = {
+    p256dh: Buffer.from(await crypto.subtle.exportKey('raw', pair.publicKey)).toString('base64url'),
+    auth: Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64url'),
+  };
+  const endpoint = 'https://fcm.googleapis.com/fcm/send/test';
+  const body = { endpoint, keys };
+  assert.equal((await call('PUT', path, { as, body: { keys, endpoint: 'https://example.org/test' } })).status, 400);
+  assert.equal((await call('PUT', path, { as, body })).status, 200);
+  const add = () => query("INSERT INTO community_updates(recipient,title,text) VALUES('demo','test','private')");
+  const sent = [];
+  const fake = async (url, req) => {
+    sent.push({ url, req });
+    return new Response(null, { status: 201 });
+  };
+  await deliverPush(fake);
+  assert.equal(sent.length, 0);
+  await add();
+  await call('DELETE', path, { as: 'hamza', body });
+  await Promise.all([deliverPush(fake), deliverPush(fake)]);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].url, endpoint);
+  assert.equal(sent[0].req.redirect, 'error');
+  assert.equal(new Headers(sent[0].req.headers).get('content-encoding'), 'aes128gcm');
+  assert.ok(!Buffer.from(sent[0].req.body).includes('private'));
+  await deliverPush(fake);
+  assert.equal(sent.length, 1);
+  await add();
+  await call('PUT', '/api/me/notifications/read-all', { as, body: {} });
+  await deliverPush(fake);
+  assert.equal(sent.length, 1);
+  await add();
+  await deliverPush(async () => new Response(null, { status: 503 }));
+  await deliverPush(fake);
+  assert.equal(sent.length, 1);
+  await query('UPDATE push_devices SET retry_at=now()');
+  await deliverPush(fake);
+  assert.equal(sent.length, 2);
+  await add();
+  await deliverPush(async () => new Response(null, { status: 410 }));
+  assert.equal((await query('SELECT * FROM push_devices')).rowCount, 0);
+  await call('PUT', path, { as, body });
+  await call('DELETE', path, { as, body });
+  assert.equal((await query('SELECT * FROM push_devices')).rowCount, 0);
+  await query("DELETE FROM community_updates WHERE title='test'");
+});
 
 async function call(method, url, { body, as } = {}) {
   const headers = { 'content-type': 'application/json' };

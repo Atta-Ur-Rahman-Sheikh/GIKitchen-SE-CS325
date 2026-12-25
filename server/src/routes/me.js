@@ -9,7 +9,7 @@ import { appliancesSchema, noteSchema, pantrySchema } from '../validate.js';
 const router = Router();
 router.use(requireAuth);
 
-function inboxQuery() {
+export function inboxQuery() {
   const activity = ['questions', 'reviews'].map((table) => `
     SELECT '${table}' AS kind, a.id, a.text, a.owner_read AS read, a.notified_at,
            r.id AS recipe, r.title, u.name, NULL::int AS likes

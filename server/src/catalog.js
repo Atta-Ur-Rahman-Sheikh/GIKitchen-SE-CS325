@@ -25,19 +25,25 @@ export const shopOut = (s) => ({ id: s.id, name: s.name, where: s.location, hour
 /** All site settings, stored values over defaults. */
 export async function getSettings() {
   const { rows } = await query('SELECT key, value FROM settings');
+  return settingsFrom(rows);
+}
+
+function settingsFrom(rows) {
   const out = structuredClone(SETTING_DEFAULTS);
   for (const r of rows) if (r.key in out) out[r.key] = r.value;
   return out;
 }
 
 export async function loadCatalog() {
-  const [ings, shops, prices, settings] = await Promise.all([
-    query('SELECT * FROM ingredients ORDER BY lower(name)'),
-    query('SELECT * FROM shops ORDER BY position, name'),
-    query('SELECT ingredient_id AS ingredient, shop_id AS shop, price, in_stock AS "inStock", confirmed FROM prices'),
-    getSettings(),
-  ]);
-  return { ingredients: ings.rows.map(ingredientOut), shops: shops.rows.map(shopOut), prices: prices.rows, settings };
+  // One database round trip. Aggregate each collection separately to avoid a cross product.
+  const { rows: [r] } = await query(`SELECT
+    (SELECT json_agg(i ORDER BY lower(i.name)) FROM ingredients i) AS ingredients,
+    (SELECT json_agg(s ORDER BY position, name) FROM shops s) AS shops,
+    (SELECT json_agg(p) FROM (SELECT ingredient_id AS ingredient, shop_id AS shop,
+      price, in_stock AS "inStock", confirmed FROM prices) p) AS prices,
+    (SELECT json_agg(s) FROM settings s) AS settings`);
+  return { ingredients: (r.ingredients || []).map(ingredientOut), shops: (r.shops || []).map(shopOut),
+    prices: r.prices || [], settings: settingsFrom(r.settings || []) };
 }
 
 /** Throws a field error for any ingredient id that doesn't exist. */

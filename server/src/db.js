@@ -17,7 +17,7 @@ export function getPool() {
 
 /** Runs `fn` with its own database pool, closed afterwards. */
 export async function withOwnPool(fn) {
-  const p = new pg.Pool({ connectionString: config.databaseUrl, max: 3 });
+  const p = new pg.Pool({ connectionString: config.databaseUrl, max: 3, connectionTimeoutMillis: 5000 });
   try {
     return await scoped.run(p, fn);
   } finally {
@@ -27,7 +27,7 @@ export async function withOwnPool(fn) {
 
 /** Express middleware: a per-request pool, closed when the response is done. */
 export function requestDb(req, res, next) {
-  const p = new pg.Pool({ connectionString: config.databaseUrl, max: 3 });
+  const p = new pg.Pool({ connectionString: config.databaseUrl, max: 3, connectionTimeoutMillis: 5000 });
   let closed = false;
   const close = () => { if (!closed) { closed = true; p.end().catch(() => {}); } };
   res.on('finish', close);

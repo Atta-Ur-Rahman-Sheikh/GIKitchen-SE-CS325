@@ -22,9 +22,10 @@ export default {
     return handler.fetch(request, env, ctx);
   },
 
-  // Daily ping so a free Supabase project never counts as inactive and gets paused.
+  // Deliver unread inbox activity independently of open tabs.
   async scheduled(event, env, ctx) {
-    const { query, withOwnPool } = await import('./db.js');
-    ctx.waitUntil(withOwnPool(() => query('SELECT 1')));
+    const { withOwnPool } = await import('./db.js');
+    const { deliverPush } = await import('./push.js');
+    ctx.waitUntil(withOwnPool(() => deliverPush()));
   },
 };

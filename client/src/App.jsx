@@ -49,7 +49,7 @@ const TITLES = [
 ];
 
 /** Tab titles, so history and shared tabs say where you are. Recipe pages use the recipe's name. */
-function PageTitle() {
+function PageTitle({ unread }) {
   const { pathname } = useLocation();
   const { allRecipes } = useStore();
   useEffect(() => {
@@ -58,8 +58,8 @@ function PageTitle() {
       try { recipe = decodeURIComponent(recipe); } catch { recipe = ''; }
     }
     const name = recipe ? allRecipes.find((r) => r.id === recipe)?.title : TITLES.find(([re]) => re.test(pathname))?.[1];
-    document.title = name ? `${name} · GIKitchen` : 'GIKitchen: hostel cooking at GIKI';
-  }, [pathname, allRecipes]);
+    document.title = (unread ? '(' + unread + ') ' : '') + (name ? `${name} · GIKitchen` : 'GIKitchen: hostel cooking at GIKI');
+  }, [pathname, allRecipes, unread]);
   return null;
 }
 
@@ -124,7 +124,7 @@ export default function App() {
   return (
     <>
       <ScrollTop />
-      <PageTitle />
+      <PageTitle unread={inbox.unread} />
       <header className="topbar">
         <div className="container">
           <Link to="/" className="brand" aria-label="GIKitchen home">

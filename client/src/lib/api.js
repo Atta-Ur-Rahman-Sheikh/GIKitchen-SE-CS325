@@ -4,6 +4,7 @@ const TOKEN_KEY = 'gikitchen:token';
 export class ApiError extends Error {
   constructor(message, { status = 0, fields } = {}) {
     super(message);
+    this.name = 'ApiError';
     this.status = status;
     this.fields = fields || {};
   }
@@ -30,7 +31,7 @@ export const tokenStore = {
 let onUnauthorized = () => {};
 export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn; };
 
-export async function api(path, { method = 'GET', body, auth = true, keepalive = false } = {}) {
+export async function api(path, { method = 'GET', body, auth = true, keepalive = false, timeout } = {}) {
   const headers = {};
   if (body !== undefined) headers['content-type'] = 'application/json';
   const token = auth ? tokenStore.get() : null;
@@ -39,7 +40,7 @@ export async function api(path, { method = 'GET', body, auth = true, keepalive =
   const payload = body === undefined ? undefined : JSON.stringify(body);
   const controller = new AbortController();
   // Allow extra time for photo uploads on mobile connections.
-  const timer = setTimeout(() => controller.abort(), payload?.length > 100000 ? 90000 : 20000);
+  const timer = setTimeout(() => controller.abort(), timeout ?? (payload?.length > 100000 ? 90000 : 20000));
   let res, data = null;
   try {
     res = await fetch(`/api${path}`, { method, headers, keepalive, body: payload, signal: controller.signal });

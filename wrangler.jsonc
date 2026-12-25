@@ -17,6 +17,6 @@
   // one long hop per request instead of one per database round trip.
   "placement": { "mode": "targeted", "region": "aws:ap-northeast-1" },
   // Daily database ping so the free Supabase project is never paused for inactivity.
-  "triggers": { "crons": ["17 3 * * *"] },
+  "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true }
 }

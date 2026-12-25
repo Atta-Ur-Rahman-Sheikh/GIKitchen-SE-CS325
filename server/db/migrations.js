@@ -286,6 +286,31 @@ export const MIGRATIONS = [
         [b.id,b.name,b.desc,b.sprite,b.rarity,b.stat,b.goal]);
     },
   },
+  {
+    id: '011-web-push',
+    async up(c) {
+      // One stable application identity per database. Never expose the signing key via the API.
+      await c.query(`
+        CREATE TABLE push_identity (
+          singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+          public_key text NOT NULL, private_key jsonb NOT NULL
+        );
+        CREATE TABLE push_devices (
+          endpoint text PRIMARY KEY, user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          keys jsonb NOT NULL, delivered timestamptz NOT NULL DEFAULT now(),
+          retry_at timestamptz NOT NULL DEFAULT now(), failures int NOT NULL DEFAULT 0
+        );
+        CREATE INDEX push_by_user ON push_devices(user_id);
+        ALTER TABLE push_devices ENABLE ROW LEVEL SECURITY;
+        ALTER TABLE push_identity ENABLE ROW LEVEL SECURITY;
+        REVOKE ALL ON push_identity, push_devices FROM PUBLIC;
+      `);
+      const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+      const pub = Buffer.from(await crypto.subtle.exportKey('raw', pair.publicKey)).toString('base64url');
+      const key = await crypto.subtle.exportKey('jwk', pair.privateKey);
+      await c.query('INSERT INTO push_identity(public_key,private_key) VALUES ($1,$2)', [pub, key]);
+    },
+  },
 ];
 
 /** Applies every migration not yet recorded. Returns the ids it ran. */
